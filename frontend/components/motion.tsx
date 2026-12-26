@@ -33,7 +33,7 @@ export function SmoothScroll() {
     let gone = false;
     import("lenis").then(({ default: Lenis }) => {
       if (gone) return;
-      const lenis = new Lenis({ autoRaf: true, lerp: 0.12, anchors: { offset: -88 } });
+      const lenis = new Lenis({ autoRaf: true, lerp: 0.12, anchors: true });
       stop = () => lenis.destroy();
     });
     return () => { gone = true; stop(); };

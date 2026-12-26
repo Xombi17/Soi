@@ -56,6 +56,7 @@
 .pay .timer[data-low] { background: var(--persimmon); color: var(--ink); }
 .pay .timer[data-low] :is(b, .icon) { color: var(--ink); }
 .pay .timer[data-low] .timer-bar { background: var(--ink); }
+.progress .split-lead .art { margin-block: 1rem; }
 .progress .split-lead .art.turning { animation: turn-over 6s ease-in-out infinite; }
 @keyframes turn-over { 0%, 35% { transform: rotate(0deg); } 50%, 85% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
 .progress .after > * { animation: fade-in var(--sheet) both; }

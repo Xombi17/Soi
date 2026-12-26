@@ -66,7 +66,7 @@ export function PriceTry() {
   );
 }
 
-const SCREENS: { tab: string; title: string; steps: [string, string][]; ground?: "ink"; screen: ReactNode }[] = [
+const SCREENS: { tab: string; title: string; steps: [string, string][]; dark?: true; screen: ReactNode }[] = [
   {
     tab: "Connect", title: "Connect your wallet",
     steps: [["Open Soi in your browser", "There is no app to install and no account to make."], ["Connect the wallet you already use", "Your money stays in it. We only ask before each payment."]],
@@ -78,7 +78,7 @@ const SCREENS: { tab: string; title: string; steps: [string, string][]; ground?:
     screen: <><h3>Top up<Dot /></h3><p className="ph-field"><span>Add, in USD</span><b>10</b></p><p className="ph-field"><span>From</span><b>USDC on Base</b></p><Note icon="network">You get about <b>8.00 USDC on Optimism</b>, plus the ETH.</Note><span className="btn go small">Add 10.00 USD</span></>,
   },
   {
-    tab: "Scan", title: "Scan or book", ground: "ink",
+    tab: "Scan", title: "Scan or book", dark: true,
     steps: [["Point your camera at the shop's QR", "Or upload a picture of it. Soi reads the baht amount."], ["Or pick a local experience", "Classes, tours and scooters are held until they happen."]],
     screen: <><h3>Scan a PromptPay QR</h3><div className="ph-finder"><Icon name="qr" /><i className="finder-corners" /><i className="scan-line" /></div></>,
   },
@@ -111,7 +111,7 @@ export function HowTabs() {
           <h3>{s.title}</h3>
           <ol>{s.steps.map(([t, d]) => <li key={t}><b>{t}</b><p>{d}</p></li>)}</ol>
         </div>
-        <div className="phone" aria-hidden inert><div className="phone-screen" data-ground={s.ground ?? "paper"} key={at}>{s.screen}</div></div>
+        <div className="phone" aria-hidden inert><div className="phone-screen" data-dark={s.dark} key={at}>{s.screen}</div></div>
       </div>
     </div>
   );
