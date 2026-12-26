@@ -22,7 +22,7 @@ created: 2026-12-26
 **Stopped At:** 04-02 task 4, waiting for the ruling of dispute 261. Team view: `.planning/CHECKLIST.md`
 **Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
-**Decided 26 Dec, 19:10 (Varad):** the website stays on demo data, no real testnet payments from the app for now. Piyush runs everything on chain: give him the commands, not Varad.
+**Decided 26 Dec, 19:10 (Varad):** the website stays on demo data, no real testnet payments from the app for now. Piyush runs everything on chain: give him the commands, not Varad. First one: `booking-testnet.mjs refund`, a third dispute meant to show a refund (260 ruled 0 and executed; 261 voted 1).
 
 **Next, in order:**
 1. Phase 4: 04-01 and 04-03 are done, merged into `varad` and deployed in mock mode (16:37: remote smoke 19 of 19, CORS for both frontends). 04-02 comes last.

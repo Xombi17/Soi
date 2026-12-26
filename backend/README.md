@@ -137,7 +137,7 @@ BOOKING_FROM_BLOCK=341183149
 ARBITRUM_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
 ```
 
-Live booking also needs Redis, `PUBLIC_API_URL` (the https address jurors open) and the seller in `ALLOWED_QR_OR_WALLETS`. Reads have been checked against the deployed contract: a released booking, an unknown id and the 0.00081 ETH arbitration cost. One testnet booking has been offered, accepted and disputed through this server (dispute 261, court 8), with no ruling yet. Nothing is deployed on Arbitrum One.
+Live booking also needs Redis, `PUBLIC_API_URL` (the https address jurors open) and the seller in `ALLOWED_QR_OR_WALLETS`. Reads have been checked against the deployed contract: a released booking, an unknown id and the 0.00081 ETH arbitration cost. One testnet booking has been offered, accepted and disputed through this server (dispute 261, court 8). Nothing is deployed on Arbitrum One.
 
 Order of calls:
 
@@ -178,7 +178,7 @@ node backend/scripts/booking-testnet.mjs evidence <bookingId> <evidenceUri> # on
 node backend/scripts/booking-testnet.mjs check <bookingId>                  # once ruled: do the payments match?
 ```
 
-Settings, from the shell: `API_URL`, `BOOKING_ADDRESS`, `TEST_PAYER_KEY` (not for `check`), `TEST_SELLER_KEY` (filing only), and optionally `ARBITRUM_SEPOLIA_RPC_URL`. Filing needs 0.002 ETH and 1 USDC on the payer, 0.0002 ETH on the seller. Never commit a key.
+Settings, from the shell: `API_URL`, `BOOKING_ADDRESS`, `TEST_PAYER_KEY` (not for `check` or `seller`), `TEST_SELLER_KEY` (filing and `seller`), and optionally `ARBITRUM_SEPOLIA_RPC_URL`. Filing needs 0.002 ETH and 1 USDC on the payer, 0.0002 ETH on the seller. Never commit a key.
 
 ### If a dispute is stuck
 
