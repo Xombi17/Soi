@@ -9,6 +9,7 @@ Foundry project for the contracts in `docs/SPEC.md` (PromptPay PayFi + Protected
 - 55 Foundry tests pass (27 PromptPayTreasury + 28 ProtectedBooking).
 - Shared package `@ethcm/contracts` (`shared/contracts/`) has `addresses.json`, generated ABIs for both contracts, EIP-712 helpers and 12 tests.
 - Optimism Sepolia and Arbitrum Sepolia deployments are live; mainnet is not deployed (needs explicit approval).
+- Court 8 test dispute `260` ruled `0` at 19:01 +07 (seller paid 0.10 USDC in full, payer 0.00); refund-path dispute `262` filed 19:25 +07 (booking `0x2685f9ab…21266d`, 0.1 USDC, refund evidence submitted); disputes `261` and `262` are Disputed.
 
 ## Commands
 
@@ -51,7 +52,7 @@ Refund timing verified on the live 60-second testnet deployment (26 Dec, 17:43�
 - Order A `0x55d6ea6870e637b0e10475a7e321408f741dcefbe91b37ddca16a0c90bb40085` (0.01 USDC): paid tx `0xddefe38fe05ea93c84d7322b5bd2ae1fcfaaf0327117b089a0d297f710ae04ee`; payer refund before the timer reverted `not authorized`; refund after the 60s timer tx `0x2e47dc8f743db75b849ad467bfaa045139caefb8a6ac2601aa1c6bcf822885f2` set status `Refunded` (4) and restored payer USDC.
 - Order B `0xa6a9836ce0c74ee4b4e5d54969fda5152714f3e24003c85c35224949c299f2c0` (0.01 USDC): paid tx `0xab128508fba19cf47ca1bd7d9ce923520e4158e295554606bb32123b50ffb649`; operator `markProcessing` tx `0xe67e0120b97721784985d64ef6a4a1ac3ffdd51479fb71b64fd964c71db4b6d0`; payer refund while Processing reverted `not authorized`; refund after the processing timeout tx `0x676e7aa4801fbe58879ff838c00bba9fb2557bff64d34aef77c8c6a50d5e7492` set status `Refunded` (4) and restored payer USDC.
 - Test setup intentionally shortened `processingTimeout` to 30s and temporarily used our test quoteSigner/operator; after the test the owner restored team `quoteSigner` `0x0B0D130f8123856c1Bc69E4c8219F51AF74779Bf`, `operator` `0xf9492B2a471Fe73137e5a44431003Be47e3cA670`, and `processingTimeout` 600 (restore txs `0x3b4cbdcf2488d3aac8c6bdfb77a3cc755890d0ec5d178c9a9a41b24249ba4201`, `0x670b752f61226b7cb18f32abb0f8db1322eb0e47d5dda43a87853c0003c6e2fb`, `0xdef4ad809d832a098e2f407909c295a468b8173575f4f12f1e3efbf89ca0bb8b`). `refundDelay` remains 60s; payer USDC 9 USDC before and after.
-- Branch state: open PR #13 `piyush → mergedTest`; `origin/piyush` at `ae2a72a` plus this docs commit.
+- Branch state: PR #13 merged; docs PRs #22/#23 merged into `mergedTest`/`main` at 18:58 +07; flow GUI and these ruling records are on `piyush`.
 
 ## Arbitrum Sepolia deployment
 
@@ -72,7 +73,22 @@ Refund timing verified on the live 60-second testnet deployment (26 Dec, 17:43�
 - Test Court 8 dispute `260` was filed from this contract for booking `0x48a5b6f947dec5695439e4428678efb6f6a9c08cda346d82dbdfb5761fa506c6` (0.1 USDC; template 216):
   - dispute tx: `0x3fba20fb63f4a8085ca17421b89329c94235a8a2ca7973b8ddbd2628092d040e` (block 341188532)
   - evidence tx to EvidenceModule: `0x228c2cc81bc4c94897aac254009e620dbe7539fa6fa1058f3a37ec9a72b57848` (block 341188722)
-  - booking status `4` (Disputed); awaiting Court 8 ruling (`currentRuling` 0/tied at check).
+  - ruled at 19:01 +07 (block `341206692`): ruling `0` — seller paid `0.10 USDC` in full, payer `0.00`; booking status `5` (Ruled).
+  - Ruled / BookingStatusChanged tx: `0x20a83f06267617e7180124d380be1d38eecd6c42dca052e60e45fa8a7b88cf22`.
+- Court 8 dispute `261` (backend booking `0x2f269ab924cd90e28ad27e45bc97b234de36b799e755f8f9550c3b5f984fc756`) was still `Disputed` (status 4) at 19:05 +07.
+
+### Refund-path dispute 262 (19:25 +07)
+
+- Booking `0x2685f9ab4549993360daefe70ed8f51fec5e8fa509d0cd16da55175b3321266d`: 0.1 USDC (100,000 raw units), payer `0x86C23956e64C9Af42Df26a83765102da10F0aFe1`, seller `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`, serviceTime/acceptDeadline `1798287887`, complaintWindow `86400` (1 day), termsHash `0xb6834059326224a9e84243683e77b8e7cdfc8248a5dfadbab8e56fedac6558e9`.
+- approve USDC: `0xe81224c1181dfbe53284f3155c7a1e2510d26bb90be1870d4e1175e519cae0da` (block `341211972`, 19:24:40 +07)
+- offer: `0x11d1a77f9e247886927efb081af5807e1a49b916cc7d6b03b809c45701cb2657` (block `341211985`, 19:24:43 +07)
+- accept: `0x4a87b8683a89f4ede57be874cfbf7f99648ee66df152451854661582f6e3a11c` (block `341211991`, 19:24:45 +07)
+- dispute: `0xc256ff751d83be4a872b8d03f34869804bb1b8e0b0f50fc90a980e70c664859b` (block `341212212`, 19:25:42 +07) — `disputeId` `262`, court 8, 3 jurors, template 216, extraData `abi.encode(8,3,1)`, fee 0.00081 ETH; `disputeToBooking(262) = 0x2685f9ab…21266d`.
+- Evidence: `0xb0678705d1c9edcfc92ac06e98bb759a88f5d77d06a7b7986090b657510eb70e` (block `341212324`, 19:26:10 +07), submitted to Kleros EvidenceModule `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397`; JSON evidence `{"name":"Payer refund claim - booking not delivered","title":"Refund claim: seller did not deliver the booking","description":"The payer escrowed 0.1 USDC for a Chiang Mai booking (booking 0x2685f9ab4549993360daefe70ed8f51fec5e8fa509d0cd16da55175b3321266d) using ProtectedBooking. The seller accepted the booking. The agreed service time has passed, but the seller did not provide the booked service or deliver the booking as described. The payer did not receive what was paid for, and the seller has provided no evidence of delivery. The payer requests a full refund of the 0.1 USDC escrow under answer 0x02 (Refund the payer)."}`.
+- Event log from EvidenceModule (payer evidence): topic0 `0x39935cf45244bc296a03d6aef1cf17779033ee27090ce9c68d432367ce106996`; indexed dispute ID `262`, submitter `0x86C239…aFe1`; evidence text hash tied to the tx above.
+- Seller statement evidence submitted from seller `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795` at 19:31 +07: tx `0x59ff198a94b4e0183bf016e11ebbce448d14e6bf25e2f37465f28bfafead2d94` (block `341213526`, status 1). EvidenceModule event topic0 `0x39935cf45244bc296a03d6aef1cf17779033ee27090ce9c68d432367ce106996`, indexed dispute ID `262`, submitter `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`; JSON confirms the seller accepted booking `0x2685f9ab…21266d`, service time `2026-12-26T12:24:47Z` / unix `1798287887` passed before the dispute, did not provide the booked service, has no delivery evidence, and agrees ruling 2 (full refund to payer).
+- State at 19:27 +07: booking status `4` (Disputed), `ruling` 0 (unset), contract USDC 1.1 (includes this 0.1), payer 8.7 USDC; watcher `aut_2b2518045001VG8kAP8gw2V0yP` every 10 min; ruling expected ~21:00 +07.
+- Flow GUI headless check at 19:27 +07: 4 bookings (262 latest Disputed 0.10 USDC, 260 Ruled, 261 Disputed, smoke Released); 14/14 config rows OK.
 - `shared/contracts/addresses.json` records the address, deployBlock and templateId; `abi/ProtectedBooking.json` is generated by `sync-abi.mjs`.
 - Template registration happens in the constructor. Varad's backend can file further Court 8 disputes via the live backend; evidence is submitted separately via Kleros EvidenceModule.
 
@@ -85,7 +101,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 # open http://127.0.0.1:4173/blockchain/flow-gui/
 ```
 
-It reads events and config directly from the Optimism Sepolia and Arbitrum Sepolia public RPCs, lights up the state diagrams, shows config mismatch checks and a live event trace. No wallet or writes. Details in `blockchain/flow-gui/README.md`.
+It reads events and config directly from the Optimism Sepolia and Arbitrum Sepolia public RPCs, lights up the state diagrams, shows config mismatch checks and a live event trace. No wallet or writes. Details in `blockchain/flow-gui/README.md`. Headless check at 19:05 +07 confirmed it renders booking `0x48a5…06c6` as **Ruled**, ruling 0, seller 0.10 / payer 0.00, with the Ruled tx link; at 19:27 +07 it showed 4 bookings (262 latest, Disputed 0.10 USDC) and 14/14 config rows OK.
 
 ## Keys
 
@@ -94,5 +110,5 @@ All role keys live only in `blockchain/.env` (mode 600, gitignored). Forge loads
 ## Not yet done
 
 - Optimism mainnet deploy (requires explicit approval; spends funds) and Arbitrum One deploy only if the sponsor confirms Court 34.
-- Court 8 test dispute and ruling by the backend/frontend; Kleros usually takes 60–95 minutes.
-- `docs/SPEC.md` §3.2 and §0 row 7 still show the 2-word `extraData`/old interface; all three agreed to the changes, but the shared spec edit waits for the user's separate PR go-ahead.
+- Court 8 disputes `261` (backend) and `262` (refund-path example) awaiting rulings.
+- `docs/SPEC.md` §3.2/§0 and the root README testnet section are already updated via merged PRs #22/#23.
