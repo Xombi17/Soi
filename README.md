@@ -124,7 +124,8 @@ Money amounts are transmitted as **decimal strings** (never floats). Errors retu
 - **Smart contract tests:** **55 Foundry tests** pass in `blockchain/` (27 `PromptPayTreasury`, 28 `ProtectedBooking`) covering EIP-712 quote signatures, optional permit fallback, refund timing rules, pause and role controls, booking lifecycle, dispute fees, rulings `0–3`, split rounding, idempotency, template registration, and 3-word `extraData`.
 - **Shared contract tests:** **12 `@ethcm/contracts` tests** verify the EIP-712 typehash/digest vector, signer recovery, addresses/checksums, and ABI sync.
 - **Optimism Sepolia (on-chain):** Smoke payments and live-backend settlements reached `Settled` with USDC transferred to the treasury. Refund timing was verified on the 60-second test deployment (early refund reverted; refund after `refundDelay` succeeded; refund during `Processing` reverted; refund after `processingTimeout` succeeded), and team signer/operator keys and `600s` timeout were restored afterward.
-- **Arbitrum Sepolia (on-chain):** Smoke booking (`0.1 USDC`) completed `offer` -> `accept` -> `release`. Court `8` dispute `260` ruled `0` (seller paid `0.10 USDC`, payer `0.00`). Court `8` dispute `261` (filed through the live backend) and dispute `262` (refund-path booking with payer evidence and seller non-delivery statement) were filed and submitted to Kleros EvidenceModule.
+- **Arbitrum Sepolia (on-chain):** Smoke booking (`0.1 USDC`) completed `offer` -> `accept` -> `release`. Court `8` dispute `260` ruled `0` (seller paid `0.10 USDC`, payer `0.00`). Court `8` dispute `261`, filed through the live API, ruled `1`: the contract paid the seller the full `1 USDC` ([ruling tx](https://sepolia.arbiscan.io/tx/0xae7aee96051c1447cea7d48126b249890a57d100b124a5de16621c2612f4da13)), and `GET /api/booking/:id` shows it. Dispute `262` (a claim filed after the service time, with a non-delivery statement from the seller) is awaiting its ruling as of 26 Dec 2026, 19:55 (+07).
+- **Who played whom:** the team ran both the payer and the seller wallets in these test bookings. The jurors, the rulings and the payouts were Kleros and the contract, not us.
 - **Read-only Flow Monitor:** Serve [`blockchain/flow-gui/`](blockchain/flow-gui/) locally to inspect live contract config checks, state diagrams, dispute periods, and event timelines directly from public testnet RPCs (no wallet or writes):
 
   ```bash
@@ -143,7 +144,7 @@ Money amounts are transmitted as **decimal strings** (never floats). Errors retu
   - **Token scope:** Smart contracts accept **USDC only**. "Pay with any token" and the in-app bridge/top-up exist only in demo mode.
   - **Allowlist:** Quotes and bookings accept only allowlisted test QR proxy IDs and seller addresses.
 - **Trust model:** If the operator does nothing, the payer can reclaim escrowed funds after `refundDelay` (or `processingTimeout` once `Processing`) without permission. However, `PromptPayTreasury` cannot verify an off-chain bank transfer — `recordSettlement` releases USDC on the operator's call, leaving a public on-chain record rather than cryptographic proof of THB payout.
-- **Legal position:** This is a hackathon prototype modeled on Thailand's **TouristDigiPay** regulatory sandbox (SEC + Bank of Thailand, licensed digital asset operators only). It is **not registered**, is not approved to operate, and must never be used to pay real merchants.
+- **Legal position:** This is a hackathon prototype for the use case of Thailand's [**TouristDigiPay**](https://www.sec.or.th/EN/Pages/Shortcut/TouristDigiPay.aspx) sandbox, in which SEC-licensed digital asset operators, together with e-money providers, convert foreign tourists' digital assets to baht for spending in Thailand. We are not a participant: this prototype is **not licensed or registered**, is not approved to operate, and must never be used to pay real merchants.
 
 ### Comparison with WORPT
 
@@ -151,13 +152,15 @@ Quick Pay explores a self-custodial, lower-spread PromptPay leg rather than clon
 
 | Dimension | Soi Prototype (Quick Pay) | WORPT |
 | --- | --- | --- |
-| Custody | Self-custodial wallet until payment; escrow in contract | Custodial / regulated platform flow |
-| Conversion Fee / Spread | `0.4%` (`40 bps`) spread in quote | `1.5%` conversion fee (incl. VAT); verify current terms at [worpt.com/fee](https://www.worpt.com/fee) |
-| Payout Failure Handling | On-chain payer-initiated refund timers | Platform support / regulated settlement |
-| Dispute-Protected Bookings | Built-in `ProtectedBooking` escrow with Kleros v2 | Out of scope (QR payment product) |
-| Status | Testnet hackathon prototype (simulated THB payout) | Commercial tourist payment service |
+| Status | Testnet hackathon prototype (simulated THB payout) | Live for foreign tourists in the TouristDigiPay sandbox ([announcement, 26 Oct 2026](https://www.prnewswire.com/apac/news-releases/worpt-now-available-under-thailands-tourist-digipay-regulatory-sandbox-302919257.html)) |
+| Who runs it | A smart contract plus our operator; no licence | Waanx (SEC-licensed exchange and broker) and Wipay (e-money provider licensed by the Bank of Thailand) |
+| Where funds sit | In the user's own wallet until payment, then in the contract until settlement or refund | Deposited in the WORPT app, converted to a baht e-money balance |
+| Conversion cost | `0.4%` (`40 bps`) spread in the quote, plus network fees | `1.5%` conversion fee (incl. VAT) |
+| QR payment fee | None | `0 THB` (regular `5 THB`, covered by WORPT through 31 Mar 2028) |
+| If the payout fails | The payer can take the USDC back on-chain after a timer | Not stated on its fee page |
+| Protected bookings | `ProtectedBooking` escrow with Kleros v2 disputes | Not mentioned in the sources linked here |
 
-*(Fee comparison is indicative only; confirm live rates, limits, and exemptions on [worpt.com/fee](https://www.worpt.com/fee).)*
+*WORPT fees are from [worpt.com/fee](https://www.worpt.com/fee), read on 26 Dec 2026; check again before quoting them. Our spread is a demo setting, not a commercial price: it covers no licence, compliance or bank payout costs.*
 
 ---
 
