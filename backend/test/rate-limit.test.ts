@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { POST as postEvidence } from "@/app/api/booking/[id]/evidence/route";
+import { POST as postDispute } from "@/app/api/booking/[id]/dispute/route";
+import { GET as getEvidence, POST as postEvidence } from "@/app/api/booking/[id]/evidence/route";
+import { GET as getStatus } from "@/app/api/booking/[id]/route";
+import { GET as getSeller } from "@/app/api/booking/[id]/seller/route";
+import { GET as getTerms } from "@/app/api/booking/[id]/terms/route";
 import { POST as postBooking } from "@/app/api/booking/route";
+import { GET as getPayout } from "@/app/api/order/[id]/payout/route";
+import { GET as getOrder } from "@/app/api/order/[id]/route";
 import { POST as postPreview } from "@/app/api/quote/preview/route";
 import { POST as postQuote } from "@/app/api/quote/route";
+import { POST as postSettle } from "@/app/api/settle/route";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { createMemoryStore } from "@/lib/store/memory";
 
@@ -34,6 +41,9 @@ describe("rateLimit", () => {
     ["booking", 10],
     ["evidence", 10],
     ["me", 60],
+    ["settle", 30],
+    ["dispute", 10],
+    ["read", 240],
   ] as const)("lets %s through %i times a minute, then answers 429", async (route, limit) => {
     const t = setup();
     for (let i = 0; i < limit; i++) await t.hit("1.1.1.1", route);
@@ -97,6 +107,8 @@ describe("limited routes", () => {
     ["preview", 20, (req: Request) => postPreview(req, undefined)],
     ["booking", 10, (req: Request) => postBooking(req, undefined)],
     ["evidence", 10, (req: Request) => postEvidence(req, context)],
+    ["settle", 30, (req: Request) => postSettle(req, undefined)],
+    ["dispute", 10, (req: Request) => postDispute(req, context)],
   ])("POST %s answers 429 BUSY after %i requests", async (_, limit, post) => {
     // The bodies are invalid on purpose: a refused request must not count for less.
     for (let i = 0; i < limit; i++) expect((await post(request("3.3.3.3"))).status).toBe(400);
@@ -104,5 +116,30 @@ describe("limited routes", () => {
     const res = await post(request("3.3.3.3"));
     expect(res.status).toBe(429);
     expect(await res.json()).toMatchObject({ error: { code: "BUSY" } });
+  });
+
+  const reads: [string, (req: Request) => Promise<Response>][] = [
+    ["order", (req) => getOrder(req, context)],
+    ["payout", (req) => getPayout(req, context)],
+    ["booking status", (req) => getStatus(req, context)],
+    ["terms", (req) => getTerms(req, context)],
+    ["evidence", (req) => getEvidence(req, context)],
+    ["seller answer", (req) => getSeller(req, context)],
+  ];
+  const get = (address: string) =>
+    new Request("http://test/api", { headers: { "x-forwarded-for": address } });
+
+  it("counts every read on one counter, apart from settle and from other addresses", async () => {
+    for (let i = 0; i < LIMITS.read; i++) {
+      expect((await reads[i % reads.length]![1](get("4.4.4.4"))).status).not.toBe(429);
+    }
+    for (const [name, read] of reads) {
+      expect((await read(get("4.4.4.4"))).status, name).toBe(429);
+    }
+    expect((await postSettle(request("4.4.4.4"), undefined)).status).toBe(400);
+    expect((await reads[0]![1](get("5.5.5.5"))).status).not.toBe(429);
+
+    vi.setSystemTime(Date.now() + 60_000);
+    expect((await reads[0]![1](get("4.4.4.4"))).status).not.toBe(429);
   });
 });

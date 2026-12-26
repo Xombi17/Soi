@@ -13,6 +13,10 @@ export const LIMITS = {
   bank: 20,
   seller: 20,
   me: 60,
+  settle: 30,
+  dispute: 10,
+  // One counter for all the reads. The app polls them, and a venue shares one address.
+  read: 240,
 } as const;
 
 async function count(

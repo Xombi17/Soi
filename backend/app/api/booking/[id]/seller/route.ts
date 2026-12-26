@@ -19,7 +19,8 @@ export const POST = route(async (req, { params }: Context) => {
   return Response.json(await askSeller(sellerDeps(), id));
 });
 
-export const GET = route(async (_req, { params }: Context) => {
+export const GET = route(async (req, { params }: Context) => {
+  await rateLimit(getStore(), req, "read");
   const { id } = await params;
   const { store } = sellerDeps();
   return Response.json(await sellerAnswer(store, id));

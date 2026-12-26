@@ -26,6 +26,7 @@ export const POST = route(async (req, { params }: Context) => {
 
 // Not in spec 3.3: the URI is opaque to clients, and jurors have to be able to open it.
 export const GET = route(async (req, { params }: Context) => {
+  await rateLimit(getStore(), req, "read");
   const { id } = await params;
   const hash = new URL(req.url).searchParams.get("e");
   return Response.json(await readEvidence(getBookingStore(), id, hash), {
