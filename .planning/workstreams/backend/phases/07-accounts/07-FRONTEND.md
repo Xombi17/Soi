@@ -16,7 +16,7 @@ Project `soi-chiangmai`. Email with password and Google are on; `ethchiangmai.ve
 Passwords go from the browser to Firebase only. Never send one to our API, log it or store it.
 
 ## 2. Screens
-- `/signup`: email, password (at least 10 characters), Google. Then send the verification email.
+- `/signup`: email, password (at least 6 characters, as Firebase asks), Google. Then send the verification email.
 - `/login`: email, password, Google, "Forgot password".
 - Reset: always say "If that address has an account, we sent a link". Never say whether an email is registered, on any screen.
 - "Check your email": resend, and "I have verified". After verifying call `user.reload()` and then `getIdToken(true)`: the old token still says unverified.
