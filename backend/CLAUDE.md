@@ -28,9 +28,9 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - `VERCEL_ENV=production` with `CHAIN_MODE` unset throws.
 - `ALLOWED_QR_OR_WALLETS`: comma-separated PromptPay proxy ids (as in tag 29) and 0x sellers. Empty disables signing. `POST /api/quote/preview` accepts any supported PromptPay QR for estimates only. It creates no order or signature.
 - `thbPerUsdc` is the mid-market rate; the 40 bps spread is applied to `tokenAmount`, not to the rate.
-- Settle (`lib/settle.ts`) takes status from the chain, never the store. `payout:<orderId>` is SET NX with no expiry: keep it so. `chain/live.ts` waits out stale RPC nodes and for 60 s reports no status older than it has seen; its waits add up to 114.5 s at worst: keep them under `maxDuration` (120 s, itself below the 150 s lock).
-- Booking (`lib/booking.ts`): terms are written once and served as stored; `termsHash` covers those bytes. Kept until 90 days after the complaint window.
-- Evidence: 20 per booking, one SET NX slot each, so parallel requests cannot pass the limit. Text is keyed by its hash and never overwritten. `GET .../evidence?e=<hash>` (not in spec 3.3) serves jurors the text, every line quoted, then the terms.
+- Settle (`lib/settle.ts`) takes status from the chain. It saves the verified payment hash and receipt fields before settlement writes. Live recovery and `payout:<orderId>` are SET NX with no expiry. `chain/live.ts` waits out stale RPC nodes and keeps its waits below `maxDuration` (120 s, below the 150 s lock).
+- Booking terms are stored until 90 days after the complaint window. Status reads the contract's ruling and includes payout amounts only when the matching mined `Ruled` event is available.
+- Evidence POST verifies a short-lived signature from the on-chain payer before using one of 20 slots. Identical text reuses the same hash, slot and URI. Public `GET .../evidence?e=<hash>` serves the claim and terms to jurors.
 - Dispute: accepts only the exact evidence URI this server returned, and refuses an on-chain `termsHash` other than the stored terms'. It does not check on-chain status: the contract does. Jurors see only EvidenceModule events, so the payer's wallet then sends `submitEvidence` (README).
 - Links use `PUBLIC_API_URL`, else the origin of `req.url`. Validate ids from the URL with `bytes32` before they go into a store key.
 - Bank rail (`lib/bank`): `getBankRail()` is `simulated` (offline default) or, with `BANK_MODE=sandbox`, `BANK_PROVIDER=kbank|scb` (`BANK_PROVIDER` is ignored in simulated mode). Settle's payout calls `createPayout`; every provider keeps the `DEMO-` ref and answers "SIMULATED: no money was sent". Routes: `/api/bank/health` (503 when the token call fails), `/api/bank/slip/verify` (rate limit `bank`; `expectedThb` sets `amountMatches`), `/api/order/:id/payout` (reads `payout:` and optional processing/settlement tx hashes, 404 TX_NOT_FOUND when none). Shapes live in `lib/bank/types.ts`, not `@ethcm/api`.
@@ -51,9 +51,9 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 ## Traps
 - The deployed Quick Pay treasury enforces 5 USDC per payment in contract code. Raising the API quote limit requires a replacement treasury deployment and a coordinated cutover.
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change. https://sepolia.optimism.io refuses `eth_getLogs` over more than 10,000 blocks.
-- Live health checks the RPC chain, the code at the address and that both keys are the contract's, not the operator's gas nor Redis. The log says why it failed.
+- Live Quick Pay health checks the RPC chain, contract code, key holders, positive operator ETH balance and a read-only Redis probe. It returns 503 on failure and logs the reason. A positive balance does not guarantee enough ETH for the next transaction.
 - Testnet payments have settled through a local live server (`DEMO-0001`) and the deployed API (`DEMO-0002`, `DEMO-0003`). Live booking works end to end on Arbitrum Sepolia: dispute 261 (court 8) ruled 1 and paid out.
 - Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it. With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
 - Tests use `test/fake-upstash.ts` (no network). Route tests that POST often need their own `x-forwarded-for`.
 - `next start` puts `localhost` in `req.url`, whatever host the client used. A client on another device needs `PUBLIC_API_URL` set, or its links will not open. Not checked on Vercel. `agentRules` and `experimental.agentUpgrade` are off in `next.config.ts`; with them on, `next dev` writes `backend/AGENTS.md`.
-- Anyone who knows a booking id (public on chain) can post evidence and use up its 20 places. There is no auth.
+- Evidence submission requires wallet signing in the client. The testnet runner and agent CLI support it. Telegram links to the browser dispute form, whose signing integration is pending.

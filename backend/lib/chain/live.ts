@@ -58,7 +58,7 @@ export const NONCE_CLASH = /nonce too low|replacement transaction underpriced|al
 
 /** Quick Pay only: booking has its own client in booking-live.ts. */
 export type LiveChainClient = Pick<ChainClient, "mode" | "treasury"> & {
-  /** Rejects unless the RPC is on the chain, the contract has code and both keys are its own. */
+  /** Checks the RPC chain, contract code, key holders and operator's ETH balance. */
   check(): Promise<void>;
 };
 
@@ -382,6 +382,13 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
         if (!isAddressEqual(signer, signing.address)) {
           throw chainError(`QUOTE_SIGNER_KEY is not the key of the contract's quoteSigner ${signer}`);
         }
+        const balance = await Promise.race([
+          reader.getBalance({ address: account.address }).catch((e: unknown) => {
+            throw chainError("could not read the operator's ETH balance", e);
+          }),
+          late,
+        ]);
+        if (balance === 0n) throw chainError("the operator has no ETH for gas");
       } finally {
         clearTimeout(timer);
       }

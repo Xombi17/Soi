@@ -31,7 +31,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/bank/slip/verify` | `{transRef, sendingBank, expectedThb?}`. KBank or SCB sandbox slip verification (or the local simulator); checks the amount when `expectedThb` is given. Never moves money. |
 | `POST /api/booking`, `GET /api/booking/:id` | Status is always `none` on mock booking. |
 | `GET /api/booking/:id/terms` | The exact bytes `termsHash` covers. |
-| `POST /api/booking/:id/evidence` | Up to 20 per booking. `GET` on the returned URI serves `{name, description}`: the description is Markdown, the payer's text quoted line by line, then the stored terms. |
+| `POST /api/booking/:id/evidence` | Requires the booking payer's signature. Up to 20 distinct submissions per booking. `GET` on the returned URI serves `{name, description}` with the claim quoted line by line and the stored terms. |
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 | `POST /api/booking/:id/seller`, `GET` | Asks the [seller agent](#seller-agent) to answer a booking; `GET` returns its last answer. |
 
@@ -39,14 +39,14 @@ Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle 
 
 ## After a lost connection
 
-Call `POST /api/settle` again with the same `orderId` and `txHash`, at any time: the server resumes from the on-chain status and pays out once. It keeps an order for 7 days from the quote.
+Call `POST /api/settle` again with the original `orderId` and `txHash`. The server checks the on-chain status and resumes the same order. In live mode it saves the verified payment in Redis before making settlement transactions. Subsequent requests can use that record after the seven-day quote expires. First submissions and older orders without a recovery record still depend on the original quote.
 
 - `settled` (with the receipt) and `refunded` are final.
 - `paid` or `processing` can mean that another request, or a server that stopped half way, holds the order's lock. The lock ends within 150 s: call again.
-- On `CHAIN_ERROR` or `TX_NOT_FOUND`, call again after a few seconds. `QUOTE_EXPIRED` means no payment is on the contract.
+- On `CHAIN_ERROR` or `TX_NOT_FOUND`, check the original order and hash before retrying. A temporary RPC failure can make a valid payment unavailable. `QUOTE_EXPIRED` means the submission was outside the grace period and the contract showed no payment.
 - In live mode one call waits out RPC nodes that are behind and can take close to 120 s at worst: do not time the request out sooner.
 
-`GET /api/order/:id` only reads. An order moves on only through settle.
+`GET /api/order/:id` reads the current status and any available receipt. A client must retry `POST /api/settle` to advance an interrupted order.
 
 ## Demo QR and seller
 
@@ -130,7 +130,7 @@ curl -sS -X POST http://localhost:3001/api/bank/slip/verify -H 'content-type: ap
 
 Send only sandbox references. Use a decimal string for `expectedThb`. Check `amountMatches` separately from `verified`.
 
-The live site exposes `/demo` when both frontend modes are live. The sample slip is independent of the payment. Optional `processingTx` and `settlementTx` links expire with the order after seven days. The payout reference and hash persist.
+The live site exposes `/demo` when both frontend modes are live. The sample slip is independent of the payment. The payout reference and hash persist. The backend keeps `processingTx` and `settlementTx` for new live settlement writes when their hashes are available. Older entries and mock entries can expire after seven days.
 
 After a Quick Pay settle, `GET /api/order/:id/payout` shows `provider`/`mode` beside the `DEMO-` ref. Default (`BANK_MODE` unset) is the local simulator, so tests and deploys need no network. `BANK_PROVIDER` is ignored unless `BANK_MODE=sandbox`.
 
@@ -204,9 +204,26 @@ Order of calls:
 
 1. `POST /api/booking`.
 2. From the payer's wallet, `approve` the USDC to the booking contract, then `offer`; from the seller's wallet, `accept`. Pass `bookingId`, `termsHash`, `serviceTime`, `acceptDeadline` and `complaintWindow` from the response unchanged, and `seller` and the amount as sent in the request. The amount is in 6-decimal units: `"1.00"` is `1000000`. A booking offered with another `termsHash` gets no dispute tx; a wrong amount is not caught by the API.
-3. `POST /api/booking/:id/evidence`.
+3. Sign and submit the evidence as described below.
 4. `POST /api/booking/:id/dispute`, then send the returned `tx` from the payer's wallet.
 5. Send the evidence transaction, below.
+
+### Authorize an evidence submission
+
+Send `POST /api/booking/:id/evidence` with the existing JSON body `{ "text": "…" }` after the booking exists on-chain. The payer's wallet signs the following UTF-8 message using `signMessage`. Use the chain ID and contract for the booking, lower-case hex values, and the Keccak-256 digest of the exact UTF-8 text in the body. Join the six lines with a newline and omit a trailing newline.
+
+~~~text
+Soi booking evidence authorization
+Chain ID: <decimal chain ID>
+Booking contract: <lower-case booking contract address>
+Booking ID: <lower-case booking ID>
+Evidence hash: <lower-case evidence digest>
+Expires at: <decimal Unix time in seconds>
+~~~
+
+Send the decimal expiry in `X-Evidence-Expires-At` and the hex signature in `X-Evidence-Signature`. Use an expiry up to five minutes in the future. The signer must be the payer recorded on the booking. The backend supports externally owned accounts for this authorization.
+
+Retry the same text with the same unexpired signature, or sign it again with a fresh expiry. The submission reuses the existing evidence URI and slot. Existing public evidence links still open. The Telegram bot links to the dispute form. The browser must support wallet authorization before this backend replaces the deployed API.
 
 ### The evidence transaction
 
@@ -223,7 +240,9 @@ Jurors see only the events of the Kleros EvidenceModule, not the string given to
 
 Send it at once: the evidence period is 15 minutes in court 8 and 10 in court 34. Evidence sent before the dispute exists is lost. It is public and permanent, so use demo data only.
 
-The ruling is read on each `GET /api/booking/:id`, so a client asks about every 15 s. `ruled` is final; before that a status may step back for one poll.
+`GET /api/booking/:id` reads the ruling from the booking contract. In `ruled` status, `ruling` may be `0`, `1`, `2` or `3`. When the backend finds the matching mined `Ruled` event, the response also includes `rulingPayout` with `payerPaidUsdc`, `sellerPaidUsdc` and `txHash`. The amounts are decimal USDC strings taken from the event and exclude the ETH arbitration fee.
+
+If the RPC cannot provide the matching event, the response still reports the contract's ruling and omits `rulingPayout`. The client can poll again after about 15 seconds. An absent payout should be displayed as unavailable.
 
 ### Scripts
 

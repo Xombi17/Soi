@@ -134,12 +134,12 @@ fi
 headers=$(curl -s --max-time 10 -D - -o /dev/null -X OPTIONS \
   -H 'Origin: http://localhost:3000' \
   -H 'Access-Control-Request-Method: POST' \
-  -H 'Access-Control-Request-Headers: content-type' \
-  "$BASE/api/quote" | tr -d '\r') || true
+  -H 'Access-Control-Request-Headers: content-type, x-evidence-expires-at, x-evidence-signature' \
+  "$BASE/api/booking/$(random_hex32)/evidence" | tr -d '\r') || true
 if grep -q '^HTTP/[0-9.]* 20[04]' <<<"$headers" &&
   grep -qi '^access-control-allow-origin: .' <<<"$headers" &&
   grep -qi '^access-control-allow-methods: .*POST' <<<"$headers" &&
-  grep -qi '^access-control-allow-headers: .*content-type' <<<"$headers"; then
+  grep -qi '^access-control-allow-headers: .*content-type.*x-evidence-expires-at.*x-evidence-signature' <<<"$headers"; then
   ok "CORS preflight"
 else
   fail "CORS preflight" "$headers"
@@ -231,21 +231,16 @@ else
   fail "terms hash matches termsHash" "HTTP $STATUS termsHash $terms_hash, got $hash"
 fi
 
-text="Smoke test evidence"
-request POST "$BASE/api/booking/$BOOKING/evidence" "$(jq -nc --arg t "$text" '{text: $t}')"
-expect "evidence stored" 200 '.evidenceUri | length > 0'
-evidence_uri=$(field .evidenceUri)
+request POST "$BASE/api/booking/$BOOKING/evidence" '{"text":"Smoke test evidence"}'
+expect "unsigned evidence is rejected" 403 '.error.code == "NOT_ALLOWED"'
 
+evidence_uri="$BASE/api/booking/$BOOKING/evidence?e=$ZERO_HASH"
 request GET "$evidence_uri"
-expect "evidence URI opens" 200 \
-  '(.description | contains($t)) and (.description | contains("Protected booking terms"))' \
-  --arg t "$text"
+expect "unknown evidence returns 404" 404 '.error.code == "TX_NOT_FOUND"'
 
 request POST "$BASE/api/booking/$BOOKING/dispute" \
   "$(jq -nc --arg u "$evidence_uri" '{evidenceUri: $u}')"
-expect "dispute tx pays arbitrationCost, extraData is 96 bytes" 200 \
-  '.tx.value == .arbitrationCost and (.arbitrationCost | tonumber) > 0 and (.extraData | length) == 194
-   and (.tx.data | startswith("0x")) and (.tx.to | length) == 42'
+expect "dispute requires stored evidence" 400 '.error.code == "NOT_ALLOWED"'
 
 request GET "$BASE/api/booking/$BOOKING"
 expect "booking status is none" 200 '.status == "none"'

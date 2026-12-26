@@ -5,6 +5,16 @@ created: 2026-12-26
 
 # Project State
 
+**Booking dispute integration** · The local fixture test exercises signed evidence, an idempotent retry, dispute transaction preparation, the transition to a mined ruling fixture, and the exact Telegram reply. It uses fake Redis and Arbitrum RPC responses. Browser wallet authorization and live Telegram delivery remain separate checks.
+
+**Booking ruling reconciliation** · The `varad` API reads the contract ruling and includes the payer and seller USDC payouts from a matching mined `Ruled` event. Event read failures leave the ruling visible with payout details unavailable. The new response field is optional for existing clients.
+
+**Booking evidence authorization** · The `varad` backend requires an expiring payer signature for evidence submissions and returns the existing record for identical authorized text. The booking testnet runner and agent CLI send the new headers. Telegram directs the payer to the dispute form. Browser signing is still pending with Shreysh.
+
+**Quick Pay recovery follow-up** · The `varad` branch saves verified payment metadata before settlement writes. Retrying with the original order ID and payment hash can resume a live order after the quote expires. Receipt reads use the durable record when present. Older orders still use the existing quote and payment hash keys. Treasury cutover and migration are separate work.
+
+**Quick Pay readiness follow-up** · The `varad` branch adds a bounded, read-only Redis probe and checks for an operator ETH balance in the live health endpoint. The HTTP response shape stays the same. All 623 backend tests, typecheck and build passed locally. A replacement treasury is still needed for the requested Quick Pay cap removal.
+
 **Receipt layout:** Payment summary first, technical details collapsed. The original scanned PromptPay ID is masked and kept only on the scanning device for new payments. The receipt identifies the actual testnet recipient and preserves the THB simulation disclosure. No bank, contract or API configuration changes.
 
 **Phase 6:** branch `phase6` holds the USDC bridge (hidden unless `NEXT_PUBLIC_BRIDGE=on`), the seller agent (off without `SELLER_AGENT_KEY`), honest juror wording, the agent's story first on `/demo`, icon and link preview, and Shreysh's PR 55. Merged through PRs #66 and #67; API and frontend deployed from `defc1a9` on 26 Dec, about 23:45, with both switches unset. Checked live: all pages, health, team QR, demo seller, `/demo` order, bridge hidden, seller agent answers 403 off. Roll back with `vercel rollback` to `ethchiangmai-5e8dll44d` (frontend) and `ethchiangmai-api-dm417nnxt` (API). 27 Dec, about 00:25: frontend deployed again from `ccbb018` (PR #69) with the new `/top-up` and the hidden `/move` (`06-04-SUMMARY.md`); roll back to `ethchiangmai-2cz1fjfx9`. Next: Varad tests, one real transfer, one real accept. See `phases/06-usdc-bridge/06-01-SUMMARY.md` and `06-02-SUMMARY.md`.

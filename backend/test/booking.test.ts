@@ -6,6 +6,7 @@ import type {
   Hex,
 } from "@ethcm/api";
 import { decodeFunctionData, keccak256, parseAbi, toHex, zeroHash } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as postDispute } from "@/app/api/booking/[id]/dispute/route";
@@ -22,12 +23,17 @@ import {
   readEvidence,
 } from "@/lib/booking";
 import type { ChainBooking, ChainClient } from "@/lib/chain";
+import { getChain } from "@/lib/chain";
 import { createMockChain } from "@/lib/chain/mock";
 import { ApiException } from "@/lib/errors";
+import { evidenceMessage } from "@/lib/evidence-message";
 import { getBookingStore } from "@/lib/store";
+import type { Store } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
 
 const SELLER = "0x000000000000000000000000000000000000dEaD";
+const payer = privateKeyToAccount(generatePrivateKey());
+const otherPayer = privateKeyToAccount(generatePrivateKey());
 const OTHER_SELLER = "0x000000000000000000000000000000000000bEEF";
 const BASE = "http://api.test";
 const NOW = 1_800_000_000;
@@ -37,6 +43,23 @@ const UNKNOWN = `0x${"ab".repeat(32)}` as Hex;
 const ABI = parseAbi(["function dispute(bytes32 bookingId, string evidenceUri) payable"]);
 const CLAIM_HEADING = `## Payer's claim (not checked by the server; each of its lines starts with ">")`;
 const TERMS_HEADING = "## Booking terms (stored by the server when the booking was created)";
+
+const offeredBooking = { status: "accepted", payer: payer.address, txHashes: [] } satisfies ChainBooking;
+
+async function authorize(
+  { chainId, contract }: ChainClient["booking"],
+  bookingId: Hex,
+  text: string,
+  expiresAt: number,
+  signer = payer,
+) {
+  const signature = await signer.signMessage({
+    message: evidenceMessage({
+      chainId, contract, bookingId, evidenceHash: keccak256(toHex(text)), expiresAt,
+    }),
+  });
+  return { signature, expiresAt: String(expiresAt) };
+}
 
 const evidenceDocument = (quoted: string[], terms: string) =>
   [CLAIM_HEADING, "", ...quoted, "", TERMS_HEADING, "", terms].join("\n");
@@ -58,7 +81,10 @@ function setup() {
   };
   const book = (changes: Partial<BookingRequest> = {}) =>
     createBooking(deps, request(changes), BASE);
-  return { deps, book, advance: (seconds: number) => void (time += seconds) };
+  const add = async (bookingId: Hex, text: string) =>
+    addEvidence(deps, bookingId, text, BASE, await authorize(deps.chain.booking, bookingId, text, time + 60));
+  const offer = (bookingId: Hex) => deps.chain.setBooking(bookingId, offeredBooking);
+  return { deps, book, add, offer, advance: (seconds: number) => void (time += seconds) };
 }
 
 const hashOf = (uri: string) => new URL(uri).searchParams.get("e");
@@ -172,7 +198,8 @@ describe("evidence", () => {
   async function booked() {
     const context = setup();
     const { bookingId } = await context.book();
-    const add = (text: string) => addEvidence(context.deps.store, bookingId, text, BASE);
+    await context.offer(bookingId);
+    const add = (text: string) => context.add(bookingId, text);
     return { ...context, bookingId, add };
   }
   const texts = (count: number) => Array.from({ length: count }, (_, i) => `item ${i}`);
@@ -188,6 +215,74 @@ describe("evidence", () => {
       name: `Evidence for booking ${bookingId}`,
       description: evidenceDocument(["> The guide never came."], terms),
     });
+  });
+
+  it("rejects missing, expired, forged and out-of-scope authorization before writing", async () => {
+    const { deps, bookingId } = await booked();
+    const { booking } = deps.chain;
+    const text = "The guide never came.";
+    const expiresAt = deps.now() + 60;
+    const auth = await authorize(booking, bookingId, text, expiresAt);
+    const set = vi.fn(deps.store.set);
+    const guarded = { ...deps, store: { ...deps.store, set } };
+    for (const invalid of [
+      { expiresAt: null, signature: null },
+      { ...auth, signature: "0x12" },
+      await authorize(booking, bookingId, text, deps.now()),
+      await authorize(booking, bookingId, text, deps.now() + 301),
+      await authorize(booking, bookingId, text, expiresAt, otherPayer),
+      await authorize(booking, bookingId, "different text", expiresAt),
+      await authorize(booking, UNKNOWN, text, expiresAt),
+      await authorize({ ...booking, chainId: 421614 }, bookingId, text, expiresAt),
+      await authorize({ ...booking, contract: SELLER }, bookingId, text, expiresAt),
+    ]) {
+      await expect(addEvidence(guarded, bookingId, text, BASE, invalid))
+        .rejects.toMatchObject({ code: "NOT_ALLOWED", status: 403 });
+    }
+    expect(set).not.toHaveBeenCalled();
+    await expect(addEvidence(guarded, bookingId, text, BASE, auth)).resolves.toBeDefined();
+  });
+
+  it("requires the chain payer and refuses mismatched terms", async () => {
+    const { deps, book } = setup();
+    const { bookingId, termsHash } = await book();
+    const auth = await authorize(deps.chain.booking, bookingId, "late", deps.now() + 60);
+    const add = () => addEvidence(deps, bookingId, "late", BASE, auth);
+    await expect(add()).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    await deps.chain.setBooking(bookingId, { status: "accepted", txHashes: [] });
+    await expect(add()).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    await deps.chain.setBooking(bookingId, { ...offeredBooking, termsHash: zeroHash });
+    await expect(add()).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    expect(await deps.store.get(`booking:${bookingId}:slot:1`)).toBeNull();
+    await deps.chain.setBooking(bookingId, { ...offeredBooking, termsHash });
+    await expect(add()).resolves.toBeDefined();
+  });
+
+  it("recovers a claimed slot after the evidence write fails and returns a saved URI without writing", async () => {
+    const { deps, bookingId, add, advance } = await booked();
+    const text = "late";
+    const auth = await authorize(deps.chain.booking, bookingId, text, deps.now() + 60);
+    const failingStore: Store = {
+      ...deps.store,
+      set: async (key, value, options) =>
+        key.includes(":evidence:") ? false : deps.store.set(key, value, options),
+    };
+    await expect(addEvidence({ ...deps, store: failingStore }, bookingId, text, BASE, auth))
+      .rejects.toThrow("evidence was not stored");
+    expect(await deps.store.get(`booking:${bookingId}:slot:1`)).toBe(keccak256(toHex(text)));
+    expect(await deps.store.get(`booking:${bookingId}:slot:2`)).toBeNull();
+
+    const saved = await add(text);
+    advance(61);
+    const fresh = await authorize(deps.chain.booking, bookingId, text, deps.now() + 60);
+    const set = vi.fn(deps.store.set);
+    await expect(addEvidence(
+      { ...deps, store: { ...deps.store, set } }, bookingId, text, BASE, fresh,
+    )).resolves.toEqual(saved);
+    await expect(addEvidence(deps, bookingId, text, BASE, auth))
+      .rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    expect(set).not.toHaveBeenCalled();
+    expect(await deps.store.get(`booking:${bookingId}:slot:2`)).toBeNull();
   });
 
   it.each(["\n", "\r\n", "\r", "\u2028", "\u2029", "\u0085", "\v", "\f"])(
@@ -245,10 +340,12 @@ describe("evidence", () => {
   });
 
   it("counts each booking on its own", async () => {
-    const { deps, book, add } = await booked();
+    const { book, add, offer, deps } = await booked();
     await Promise.all(texts(20).map(add));
     const other = await book();
-    await expect(addEvidence(deps.store, other.bookingId, "new", BASE)).resolves.toBeDefined();
+    await offer(other.bookingId);
+    const auth = await authorize(deps.chain.booking, other.bookingId, "new", deps.now() + 60);
+    await expect(addEvidence(deps, other.bookingId, "new", BASE, auth)).resolves.toBeDefined();
   });
 
   it("never changes what a URI shows", async () => {
@@ -274,7 +371,8 @@ describe("buildDispute", () => {
   async function disputable() {
     const context = setup();
     const { bookingId, termsHash } = await context.book();
-    const { evidenceUri } = await addEvidence(context.deps.store, bookingId, "late", BASE);
+    await context.offer(bookingId);
+    const { evidenceUri } = await context.add(bookingId, "late");
     return { ...context, bookingId, termsHash, evidenceUri };
   }
 
@@ -364,9 +462,10 @@ describe("buildDispute", () => {
     ["an added parameter", (uri) => uri.replace("?e=", "?x=1&e=")],
     ["something that is not a URI", () => "hello"],
   ])("rejects %s", async (_, forge) => {
-    const { deps, book, bookingId, evidenceUri } = await disputable();
+    const { deps, book, add, offer, bookingId, evidenceUri } = await disputable();
     const other = await book();
-    const theirs = await addEvidence(deps.store, other.bookingId, "other", BASE);
+    await offer(other.bookingId);
+    const theirs = await add(other.bookingId, "other");
     await expect(
       buildDispute(deps, bookingId, forge(evidenceUri, theirs.evidenceUri), BASE),
     ).rejects.toMatchObject({ code: "NOT_ALLOWED" });
@@ -376,10 +475,10 @@ describe("buildDispute", () => {
 describe("booking routes", () => {
   // A new client each time, so these tests stay under the rate limit.
   let clients = 0;
-  const post = (path: string, body: unknown) =>
+  const post = (path: string, body: unknown, headers?: Record<string, string>) =>
     new Request(`${BASE}${path}`, {
       method: "POST",
-      headers: { "x-forwarded-for": `client-${clients++}` },
+      headers: { "x-forwarded-for": `client-${clients++}`, ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
   const get = (path: string) => new Request(`${BASE}${path}`);
@@ -391,6 +490,16 @@ describe("booking routes", () => {
     const res = await postBooking(post("/api/booking", body()), undefined);
     expect(res.status).toBe(200);
     return (await res.json()) as BookingResponse;
+  }
+
+  async function postSignedEvidence(bookingId: Hex, text: string) {
+    const chain = getChain() as ReturnType<typeof createMockChain>;
+    await chain.setBooking(bookingId, offeredBooking);
+    const auth = await authorize(chain.booking, bookingId, text, Math.floor(Date.now() / 1000) + 60);
+    return postEvidence(post("/x", { text }, {
+      "X-Evidence-Expires-At": auth.expiresAt,
+      "X-Evidence-Signature": auth.signature,
+    }), context(bookingId));
   }
 
   it("serves terms whose bytes hash to termsHash", async () => {
@@ -432,7 +541,8 @@ describe("booking routes", () => {
 
   it("takes evidence, serves it and builds the dispute tx", async () => {
     const { bookingId } = await create();
-    const added = await postEvidence(post("/x", { text: "no show" }), context(bookingId));
+    const added = await postSignedEvidence(bookingId, "no show");
+    expect(added.status).toBe(200);
     const { evidenceUri } = (await added.json()) as EvidenceResponse;
 
     const shown = await getEvidence(new Request(evidenceUri), context(bookingId));
@@ -448,6 +558,13 @@ describe("booking routes", () => {
     expect(dispute.tx.value).toBe(dispute.arbitrationCost);
     expect(dispute.tx.chainId).toBe(42161);
     expect(dispute.extraData).toHaveLength(2 + 192);
+  });
+
+  it("requires authorization headers for evidence submission", async () => {
+    const { bookingId } = await create();
+    const res = await postEvidence(post("/x", { text: "no show" }), context(bookingId));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: { code: "NOT_ALLOWED" } });
   });
 
   it.each<[string, Record<string, unknown>]>([
@@ -502,7 +619,7 @@ describe("booking routes", () => {
 
   it("takes 5000 Thai characters of evidence", async () => {
     const { bookingId } = await create();
-    const res = await postEvidence(post("/x", { text: "ก".repeat(5000) }), context(bookingId));
+    const res = await postSignedEvidence(bookingId, "ก".repeat(5000));
     expect(res.status).toBe(200);
   });
 
