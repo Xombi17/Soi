@@ -31,7 +31,7 @@ export default function Landing() {
         <SiteBar />
         <main>
           <WalletHero>
-            <div className="hero-words">
+            <Reveal className="hero-words">
               <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
               <p>Scan a Thai QR or protect a booking, and pay in USDC.</p>
               <div className="hero-act">
@@ -39,11 +39,11 @@ export default function Landing() {
                 <a className="btn line" href="#how">How it works</a>
               </div>
               <p className="mono">Shop payouts are simulated.</p>
-            </div>
+            </Reveal>
           </WalletHero>
 
           <section className="band local" id="features" data-place="local">
-            <Reveal><h2>Made for travellers. Spend like a local<Dot /></h2></Reveal>
+            <Reveal><h2 data-scan>Made for travellers. Spend like a local<Dot /></h2></Reveal>
             <Bits />
           </section>
 
@@ -54,11 +54,11 @@ export default function Landing() {
           <TwoModes />
 
           <section className="band questions" id="faq" data-place="airport">
-            <Reveal><h2><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
-            <Reveal><Questions /></Reveal>
+            <Reveal><h2 data-scan><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
+            <Questions />
           </section>
 
-          <section className="last">
+          <Reveal as="section" className="last">
             <div className="last-words">
               <h2><span>Next stop</span> Chiang Mai</h2>
               <p>{LAST}</p>
@@ -68,7 +68,7 @@ export default function Landing() {
               <Picture src={street} sizes="(min-width: 56rem) min(58.8vw, 1100px), min(94vw, 495px)" />
               <StreetRoute />
             </div>
-          </section>
+          </Reveal>
         </main>
         <footer className="site-foot" id="footer">
           <div className="site-foot-main">

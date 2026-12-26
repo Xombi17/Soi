@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/soi";
 
-export function Copy({ text, label, className = "btn line small" }: { text: string; label: string; className?: string }) {
+export function Copy({ text, label, className = "btn line small", iconOnly }: { text: string; label: string; className?: string; iconOnly?: boolean }) {
   const [result, setResult] = useState<"Copied" | "Could not copy" | null>(null);
   const reset = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(reset.current), []);
@@ -14,7 +14,7 @@ export function Copy({ text, label, className = "btn line small" }: { text: stri
   };
   return (
     <>
-      <button type="button" className={className} onClick={copy}><Icon name={result === "Copied" ? "check" : "paste"} />{result ?? label}</button>
+      <button type="button" className={className} onClick={copy} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}><Icon name={result === "Copied" ? "check" : "paste"} />{!iconOnly && (result ?? label)}</button>
       <p className="sr" role="status">{result}</p>
     </>
   );

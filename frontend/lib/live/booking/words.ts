@@ -1,5 +1,5 @@
 /** The contract's and the wallet's reasons for refusing, in plain words. */
-export function reasonWords(reason: string | undefined): string {
+export function reasonWords(reason: string | undefined, network = "Arbitrum Sepolia"): string {
   if (!reason) return "The network would not accept it.";
   const known: Record<string, string> = {
     "booking exists": "This booking is already on the network.",
@@ -15,7 +15,7 @@ export function reasonWords(reason: string | undefined): string {
     "insufficient funds": "There is not enough test ETH for the network fee.",
     "cancelled in the wallet": "You cancelled it in your wallet.",
     "no wallet connected": "No wallet is connected.",
-    "wrong network": "Your wallet is on another network. Switch to Arbitrum Sepolia.",
+    "wrong network": `Your wallet is on another network. Switch to ${network}.`,
   };
   if (Object.hasOwn(known, reason)) return known[reason];
   if (/allowance/i.test(reason)) return "The allowed USDC was not seen yet. Try again in a moment.";

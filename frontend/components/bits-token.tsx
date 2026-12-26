@@ -10,7 +10,7 @@ const PRICE = satangToUsdcMicro(6000n);
 export function Pick() {
   const [{ pick, last, x, y }, set] = useState<{ pick?: TokenId; last?: TokenId; x: number; y: number }>({ x: 0, y: 0 });
   const [fan, setFan] = useState(false);
-  const [ref, live] = useScene(650, () => setFan(true));
+  const [ref, live] = useScene(650, () => setFan(true), () => setFan(false));
   const name = useId();
 
   // The colour grows from the middle of the coin that was chosen.

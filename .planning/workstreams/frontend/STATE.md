@@ -21,3 +21,5 @@ created: 2026-12-26
 
 **Stopped At:** Waiting for people: ten minutes on a real phone with the camera (05-01), a real payment (03-01), a real booking (04-01)
 **Resume File:** None
+
+**Plan 05-02 (motion, phone cropping):** done on `shreysh-motion`, with 05-01 and `main` merged in. Every screen audited at 320, 360, 390 and 768 wide, on its side and with reduced motion. Left: a look on a real phone

@@ -8,7 +8,13 @@ for (const flag of ["NEXT_PUBLIC_QUICKPAY", "NEXT_PUBLIC_BOOKING"])
 // The @ethcm packages ship TypeScript source, so Next has to compile them.
 const config: NextConfig = {
   // Written into the build even when unset, so a demo build drops the wallet code.
-  env: { NEXT_PUBLIC_QUICKPAY: process.env.NEXT_PUBLIC_QUICKPAY || "mock", NEXT_PUBLIC_BOOKING: process.env.NEXT_PUBLIC_BOOKING || "mock" },
+  env: { NEXT_PUBLIC_QUICKPAY: process.env.NEXT_PUBLIC_QUICKPAY || "mock", NEXT_PUBLIC_BOOKING: process.env.NEXT_PUBLIC_BOOKING || "mock", NEXT_PUBLIC_BRIDGE: process.env.NEXT_PUBLIC_BRIDGE || "off" },
+  // No CSP: it would have to list every wallet and RPC address.
+  headers: async () => [{ source: "/:path*", headers: [
+    { key: "X-Frame-Options", value: "DENY" },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  ] }],
   agentRules: false, experimental: { agentUpgrade: false }, transpilePackages: ["@ethcm/api", "@ethcm/contracts", "@ethcm/qr"], images: {
   // WebP only: Next encodes AVIF at 5/8 of the quality asked, which is visibly softer on these pictures.
   formats: ["image/webp"],

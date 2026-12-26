@@ -4,7 +4,7 @@ import { useScene } from "@/components/bits-use";
 export function Own() {
   const [ok, setOk] = useState(false);
   const [peek, setPeek] = useState(false);
-  const [ref, live] = useScene(1550, () => setPeek(true));
+  const [ref, live] = useScene(1550, () => setPeek(true), () => { setPeek(false); setOk(false); });
 
   return (
     <article ref={ref} data-bit="own" data-live={live || undefined}>

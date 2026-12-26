@@ -21,7 +21,7 @@ function steps(b: Booking, now: number): Step[] {
   if (b.status === "disputed") return [
     { title: "Filed", note: when(b.disputedAt!), state: "done" },
     { title: "Evidence submitted", note: "Your description of what happened", state: "done" },
-    { title: "Ruling pending", note: "Jurors read the evidence and decide", state: "now" },
+    { title: "Ruling pending", note: "A Kleros court reads the evidence and decides", state: "now" },
   ];
   const at = clock(b, now);
   const accepted = b.status === "accepted";
@@ -114,7 +114,7 @@ export default function DemoDetail() {
 
           {controls.length > 0 && <details className="bk-demo">
             <summary>Demo controls</summary>
-            <p>{disputed ? "Pick the ruling the jurors give." : "Play the seller and move this booking's clock."}</p>
+            <p>{disputed ? "Pick the ruling the court gives." : "Play the seller and move this booking's clock."}</p>
             <div>{controls.map(([label, change, done]) => <button key={label} type="button" onClick={() => { setDeclined(false); setPlayed((n) => n + 1); act(b.id, change); done?.(); }}>{label}</button>)}</div>
           </details>}
         </section>

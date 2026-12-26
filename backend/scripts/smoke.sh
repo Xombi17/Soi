@@ -50,7 +50,7 @@ if [[ -z $BASE ]]; then
     next_bin=$(node -p 'require.resolve("next/dist/bin/next")')
     # Set but empty, so Next does not fill them from .env.local and write to the real database.
     BANK_MODE=simulated CHAIN_MODE=mock BOOKING_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
-      UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= \
+      UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= SELLER_AGENT_KEY= \
       exec node "$next_bin" start -H 127.0.0.1 -p "$port"
   ) >"$TMP/server.log" 2>&1 &
   SERVER_PID=$!
@@ -249,6 +249,12 @@ expect "dispute tx pays arbitrationCost, extraData is 96 bytes" 200 \
 
 request GET "$BASE/api/booking/$BOOKING"
 expect "booking status is none" 200 '.status == "none"'
+
+request POST "$BASE/api/booking/$BOOKING/seller"
+expect "seller agent is off on mock" 403 \
+  '.error.code == "NOT_ALLOWED" and .error.message == "the seller agent is off"'
+request GET "$BASE/api/booking/$BOOKING/seller"
+expect "seller answer is off on mock" 403 '.error.code == "NOT_ALLOWED"'
 
 echo "smoke: $CHECKS checks, $FAILED failed"
 ((FAILED == 0))

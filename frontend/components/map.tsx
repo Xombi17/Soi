@@ -157,7 +157,8 @@ export function MapLayer() {
       const gone = landing ? clamp((scrollY - heroEnd + innerHeight) / innerHeight, 0, 1) : 1;
       base.style.opacity = marks.style.opacity = (0.6 + 0.4 * gone).toFixed(3);
 
-      if (landing && !still) {
+      // Narrow screens do not show the walk, so they do not pay for it.
+      if (landing && !still && w >= 896) {
         const tops = new Map<Element | null, number>([[null, -scrollY]]);
         for (const b of words) if (!tops.has(b.pin)) tops.set(b.pin, b.pin!.getBoundingClientRect().top);
         // The walk never runs through words: dots that would are left out.
@@ -216,6 +217,8 @@ export function MapLayer() {
 
     el.toggleAttribute("data-route", landing);
     measure();
+    // Words may still be on their way in; read their places again once they have landed.
+    const settled = window.setTimeout(measure, 1200);
     // Page height and content both move the words about.
     const grown = new ResizeObserver(soon);
     grown.observe(document.documentElement);
@@ -236,6 +239,7 @@ export function MapLayer() {
       document.documentElement.removeEventListener("pointerleave", off);
       clearTimeout(idle);
       clearTimeout(later);
+      clearTimeout(settled);
       cancelAnimationFrame(frame);
     };
   }, [path]);

@@ -16,11 +16,11 @@ const IDS = ["scooter", "cooking", "tour"] as const;
 const PICTURES = { scooter, cooking, tour: passes };
 const NAMES = ["Scooter", "Cooking class", "Tour"];
 const STEPS = ["You book", "It happens", "It doesn't"];
-const HOLDER = ["Held", "Released", "Jurors"];
+const HOLDER = ["Held", "Released", "Court"];
 const SAYS = [
   "A contract holds your money, so the host cannot take it yet.",
   "You release the payment, and the host gets paid.",
-  "Report it within 24 hours and independent jurors decide who gets the money. There is a court fee.",
+  "Report it within 24 hours and a Kleros court decides who gets the money. There is a court fee.",
 ];
 
 /**
@@ -57,7 +57,7 @@ export function ModeBook() {
   const [was, setWas] = useState(-1);
   const [step, setStep] = useState(0);
   const [seen, setSeen] = useState(false);
-  const [ref] = useScene(500, () => setSeen(true));
+  const [ref] = useScene(500, () => setSeen(true), () => setSeen(false));
   const id = IDS[at];
   const item = ITEMS[id];
   const pick = (i: number) => { if (i !== at) { setWas(at); setAt(i); } };
@@ -74,7 +74,7 @@ export function ModeBook() {
           </div>
           <div className="scales"><Art src={scales} sizes="(min-width: 56rem) 16vw, 32vw" /></div>
           <b className="pass-stamp" data-on={step === 1 || undefined}>Host paid</b>
-          <b className="pass-stamp jurors" data-on={step === 2 || undefined}>Jurors decide</b>
+          <b className="pass-stamp jurors" data-on={step === 2 || undefined}>Court decides</b>
         </div>
       </div>
 

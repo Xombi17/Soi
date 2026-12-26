@@ -18,7 +18,7 @@ export default function DemoRuling() {
 
   const title = b.ruling === 3 ? "Split ruling" : b.ruling === 2 ? "You were refunded" : "The seller was paid";
   const line = b.ruling === 3 ? "The payment is split in half." : b.ruling === 2 ? "The full payment came back to you."
-    : b.ruling === 0 ? "The jurors did not pick a side, so the seller receives the full payment." : "The full payment went to the seller.";
+    : b.ruling === 0 ? "The court did not decide, so the seller receives the full payment." : "The full payment went to the seller.";
 
   return (
     <Screen ground={b.ruling === 3 ? "ink" : "paper"} className="split bk-ruling">
@@ -37,7 +37,7 @@ export default function DemoRuling() {
           <div className="bk-bar" aria-hidden>
             <i style={{ flex: Number(paid.payer) }} /><i style={{ flex: Number(paid.seller) }} />
           </div>
-          <p>Kleros jurors decide. In this demo you picked the result.</p>
+          <p>A Kleros court decides. In this demo you picked the result.</p>
           <p>The {COURT_FEE} court fee is not returned.</p>
           <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
         </section>

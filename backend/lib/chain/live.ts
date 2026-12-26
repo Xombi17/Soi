@@ -54,7 +54,7 @@ const REVERT_WAIT_MS = 5_000;
 const CHECK_MS = 5_000;
 const SEND_ATTEMPTS = 3;
 // Another tx of the operator holds the nonce this one was given.
-const NONCE_CLASH = /nonce too low|replacement transaction underpriced|already known/i;
+export const NONCE_CLASH = /nonce too low|replacement transaction underpriced|already known/i;
 
 /** Quick Pay only: booking has its own client in booking-live.ts. */
 export type LiveChainClient = Pick<ChainClient, "mode" | "treasury"> & {

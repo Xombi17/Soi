@@ -160,6 +160,21 @@ export function createMockChain({
         return disputeId === undefined ? booking : { ...booking, disputeId: BigInt(disputeId) };
       },
 
+      // Nothing is offered on the mock, so there are no offer fields to give.
+      async getOffer(id) {
+        const stored = await store().get<StoredBooking>(bookingKey(id));
+        return {
+          status: stored?.status ?? "none",
+          seller: zeroAddress,
+          amount: 0n,
+          serviceTime: 0n,
+          acceptDeadline: 0n,
+          complaintWindow: 0n,
+          termsHash: stored?.termsHash ?? zeroHash,
+          chainTime: BigInt(now()),
+        };
+      },
+
       async arbitrationCost() {
         return ARBITRATION_COST;
       },

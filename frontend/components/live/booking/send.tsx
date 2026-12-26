@@ -48,14 +48,16 @@ export function SendButton({ send, onClick, children, className = "btn go wide" 
 }
 
 /** A button that sends needs a wallet on Arbitrum Sepolia first. */
-export function Gate({ wallet, children }: { wallet: ReturnType<typeof useWallet>; children: ReactNode }) {
+export function Gate({ wallet, children, network = "Arbitrum Sepolia", why = `Bookings use ${network}, a test network.` }: {
+  wallet: ReturnType<typeof useWallet>; children: ReactNode; network?: string; why?: string;
+}) {
   const [stayed, setStayed] = useState(false);
   if (!wallet.ready) return <button type="button" className="btn go wide" disabled aria-busy>Checking your wallet <span className="spin" aria-hidden /></button>;
   if (!wallet.address) return <ConnectButton />;
   if (!wallet.rightChain) return (
     <>
       <button type="button" className="btn go wide" onClick={async () => { setStayed(false); setStayed(!(await wallet.switchChain())); }}>Switch network</button>
-      <p className="bk-under" role="status">{stayed ? "The network did not change. Switch to Arbitrum Sepolia in your wallet." : "Bookings use Arbitrum Sepolia, a test network."}</p>
+      <p className="bk-under" role="status">{stayed ? `The network did not change. Switch to ${network} in your wallet.` : why}</p>
     </>
   );
   return children;
