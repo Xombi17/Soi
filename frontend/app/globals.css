@@ -17,6 +17,7 @@ p { text-wrap: pretty; }
 .mono { font: 500 var(--t-s)/1.4 var(--mono); }
 .icon { width: 1.5rem; height: 1.5rem; flex: none; }
 .art { display: block; width: 100%; height: auto; }
+.pic { pointer-events: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
 .dot { color: var(--persimmon); }
 .logo { font-size: 2.125rem; font-weight: 800; letter-spacing: -0.07em; line-height: 1; white-space: nowrap; }
 .logo i { color: var(--persimmon); margin-left: 0.04em; letter-spacing: -0.14em; padding-right: 0.14em; }

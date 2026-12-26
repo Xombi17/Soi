@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import classArt from "@/art/class.webp";
 import cup from "@/art/cup.webp";
-import lock from "@/art/lock-cut.webp";
+import lock from "@/art/lock.webp";
 import passes from "@/art/passes.webp";
 import street from "@/art/street.webp";
 import { Bits } from "@/components/bits";
@@ -11,6 +10,7 @@ import { HowTabs } from "@/components/how";
 import { Facts, PriceTry, Questions, SiteBar } from "@/components/landing";
 import { MapCrop } from "@/components/map-art";
 import { Drift, Reveal, SmoothScroll } from "@/components/motion";
+import { Picture } from "@/components/picture";
 import { Art, Dot, Icon, Logo, PageMotion, Track } from "@/components/soi";
 import { WalletHero } from "@/components/wallet-open";
 import "./landing.css";
@@ -56,7 +56,7 @@ export default function Landing() {
           </section>
 
           <section className="way" id="quick-pay" data-place="bazaar">
-            <Drift className="way-art" by={90}><Art src={cup} /></Drift>
+            <Drift className="way-art" by={90}><Art src={cup} sizes="(min-width: 56rem) min(28vw, 20rem), min(56vw, 14rem)" /></Drift>
             <Reveal>
               <h2>Pay like a local<Dot /></h2>
               <p>Point your camera at a PromptPay QR, see the price in baht and in your token, and confirm. If the price runs out while you order, you get a new one before anything is sent.</p>
@@ -73,7 +73,7 @@ export default function Landing() {
                 <p>A cooking class, a temple tour, a scooter for the day. Your money is held in a contract until it happens, and the seller is paid after.</p>
                 <Link className="btn paper" href="/bookings">Book with protection <Icon name="go" /></Link>
               </Reveal>
-              <Drift className="booking-art" by={70}><Art src={lock} /></Drift>
+              <Drift className="booking-art" by={70}><Art src={lock} sizes="(min-width: 56rem) min(18vw, 17rem), min(42vw, 17rem)" /></Drift>
               <Reveal className="booking-track">
                 <Track steps={[
                   { title: "You book", note: "The contract holds the money, not the seller.", state: "done" },
@@ -88,12 +88,12 @@ export default function Landing() {
             <Reveal><h2>Good for the other side, too<Dot /></h2></Reveal>
             <div className="hosts-two">
               <Reveal>
-                <Drift by={36}><Art src={passes} /></Drift>
+                <Drift by={36}><Art src={passes} sizes="(min-width: 40rem) min(45vw, 22rem), min(90vw, 22rem)" /></Drift>
                 <h3>Shops</h3>
                 <p>Nothing new at the counter. The shop keeps its QR and is meant to receive ordinary baht, without touching a token.</p>
               </Reveal>
               <Reveal>
-                <Drift by={36}><Art src={classArt} /></Drift>
+                <Drift by={36}><Art src={classArt} sizes="(min-width: 40rem) min(45vw, 22rem), min(90vw, 22rem)" /></Drift>
                 <h3>Hosts and guides</h3>
                 <p>The money is already set aside before the day starts. If a guest reports a problem, the jurors hear the host as well.</p>
               </Reveal>
@@ -115,7 +115,7 @@ export default function Landing() {
 
           <section className="last">
             <Reveal className="last-words"><h2>Your first coffee is on the demo<Dot /></h2><Link className="btn go" href="/wallet">Open your wallet <Icon name="out" /></Link></Reveal>
-            <Drift className="last-art" by={28}><Reveal><Image src={street} alt="" quality={90} sizes="(min-width: 56rem) min(60vw, 1100px), 100vw" /></Reveal></Drift>
+            <Drift className="last-art" by={28}><Reveal><Picture src={street} sizes="(min-width: 56rem) min(60vw, 1100px), 100vw" /></Reveal></Drift>
           </section>
         </main>
         <footer className="site-foot">

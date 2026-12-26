@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 import cast from "@/art/wallet/cast.webp";
@@ -8,11 +7,13 @@ import front from "@/art/wallet/front.webp";
 import orange from "@/art/wallet/orange.webp";
 import pocket from "@/art/wallet/pocket.webp";
 import strap from "@/art/wallet/strap.webp";
-import { Icon } from "@/components/soi";
 import { calm } from "@/components/motion";
+import { Picture } from "@/components/picture";
+import { Icon } from "@/components/soi";
 
 const LAYERS = { cast, pocket, orange, cream, front, strap };
-const SIZES = "(min-width: 56rem) 61vw, 100vw";
+// On wide screens the wallet is also held to the screen's height.
+const SIZES = "(min-width: 56rem) min(61vw, 115vh), 100vw";
 
 const part = (p: number, from: number, to: number) => Math.max(0, Math.min(1, (p - from) / (to - from)));
 const out = (t: number) => 1 - (1 - t) ** 3;
@@ -58,7 +59,7 @@ export function WalletHero({ children }: { children: ReactNode }) {
           <div className="stage">
             <div className="open-wallet">
               {Object.entries(LAYERS).map(([name, src]) => (
-                <Image key={name} src={src} alt="" data-layer={name} sizes={SIZES} quality={90} priority={name !== "cast"} />
+                <Picture key={name} src={src} data-layer={name} sizes={SIZES} first fetchPriority={name === "front" ? "high" : undefined} />
               ))}
             </div>
           </div>

@@ -76,8 +76,8 @@ export default function Detail() {
       <main>
         <section className="split-lead">
           {disputed
-            ? <><h1>In dispute<Dot /></h1><Art src={scales} className="bk-art" first /></>
-            : <div className="bk-head"><h1>Booking detail<Dot /></h1><Art src={lock} first /></div>}
+            ? <><h1>In dispute<Dot /></h1><Art src={scales} className="bk-art" first sizes="(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)" /></>
+            : <div className="bk-head"><h1>Booking detail<Dot /></h1><Art src={lock} first sizes="(min-width: 56rem) 12rem, clamp(5.5rem, 28vw, 9rem)" /></div>}
           <p className={disputed ? "sr" : "bk-pill"} role="status"><span key={statusWords(b, now)}>{statusWords(b, now)}</span></p>
           <div>
             <p className="bk-amount">{price}</p>
