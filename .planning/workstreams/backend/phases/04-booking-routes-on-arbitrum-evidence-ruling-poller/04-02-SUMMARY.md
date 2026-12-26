@@ -1,7 +1,7 @@
 ---
 phase: 04-booking-routes-on-arbitrum-evidence-ruling-poller
 plan: 02
-status: in_progress
+status: complete
 subsystem: backend
 tags: [kleros, arbitrum-sepolia, protected-booking, abi]
 requires:
@@ -178,8 +178,10 @@ Checked on chain apart from the script: the dispute tx has `DisputeRequest` for 
 
 Not opened from a second network: the terms and evidence links.
 
-## Task 4: open
+## Task 4: the ruling shows and the money moved (testnet, court 8)
 
-Wait for `node backend/scripts/watch-dispute.mjs sepolia 261` to print "(final)", then:
-`API_URL=https://ethchiangmai-api.vercel.app BOOKING_ADDRESS=0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e node backend/scripts/booking-testnet.mjs check 0x2f269ab924cd90e28ad27e45bc97b234de36b799e755f8f9550c3b5f984fc756` (needs no key).
-The payer has 0.0028 ETH left on Arbitrum Sepolia, enough for one more try.
+Dispute 261 was ruled **1, pay the seller**, and executed about 19:45 on 26 Dec, 2 h after filing. `GET /api/booking/:id` reads `ruled` with ruling 1, the same as `watch-dispute.mjs`. `booking-testnet.mjs check` exits 0: 1 USDC to the seller, "the payments match the ruling". Ruling tx `0xae7aee96051c1447cea7d48126b249890a57d100b124a5de16621c2612f4da13`.
+
+The juror's reason: the payer's claim had no support beyond the payer's own word. It called the answer "Unlabelled option 1", so the labels of template 216 do not reach the juror; Piyush is looking into it.
+
+Other disputes on the same contract, filed directly by Piyush, so our API does not know their bookings: 260 ruled 0 (no terms in the evidence; seller paid 0.1 USDC, tx `0x20a83f06267617e7180124d380be1d38eecd6c42dca052e60e45fa8a7b88cf22`), and 262, meant to end in a refund, with a statement from the seller; in commit at 19:45.
