@@ -24,6 +24,7 @@ import {
 import { isAllowedSeller } from "@/lib/allowlist";
 import type { ChainClient } from "@/lib/chain";
 import { BOOKING_ABI } from "@/lib/chain/booking-abi";
+import { decryptText, encryptText } from "@/lib/crypto";
 import { ApiException } from "@/lib/errors";
 import { evidenceMessage } from "@/lib/evidence-message";
 import { bytes32 } from "@/lib/http";
@@ -50,11 +51,32 @@ export type BookingDeps = {
   now: () => number;
 };
 
-type StoredBooking = { terms: string };
+/** `terms` is the legacy plaintext shape; new writes store `termsEnc`. */
+type StoredBooking = { termsEnc?: string; terms?: string };
+/** `textEnc` is the encrypted shape; legacy records are plaintext strings. */
+type StoredEvidence = { textEnc?: string };
 
 const bookingKey = (id: Hex) => `booking:${id}`;
 const evidenceKey = (id: Hex, hash: Hex) => `${bookingKey(id)}:evidence:${hash}`;
 const slotKey = (id: Hex, slot: number) => `${bookingKey(id)}:slot:${slot}`;
+const termsContext = (id: Hex) => `booking:${id}:terms`;
+const evidenceContext = (id: Hex, hash: Hex) => `booking:${id}:evidence:${hash}`;
+
+function decryptTerms(id: Hex, booking: StoredBooking): string {
+  if (booking.termsEnc) return decryptText(booking.termsEnc, termsContext(id));
+  if (typeof booking.terms === "string") return booking.terms;
+  throw new ApiException("TX_NOT_FOUND", "unknown booking");
+}
+
+async function readEvidenceText(store: Store, id: Hex, hash: Hex): Promise<string | null> {
+  const stored = await store.get<string | StoredEvidence>(evidenceKey(id, hash));
+  if (stored === null) return null;
+  if (typeof stored === "string") return stored; // legacy plaintext record
+  if (stored && typeof stored === "object" && typeof stored.textEnc === "string") {
+    return decryptText(stored.textEnc, evidenceContext(id, hash));
+  }
+  throw new Error("invalid stored evidence");
+}
 
 /** The origin that terms and evidence links are built on. */
 export function apiBase(req: Request): string {
@@ -68,12 +90,12 @@ const evidenceUrl = (base: string, id: Hex, hash: Hex) =>
 export async function loadBooking(
   store: Store,
   bookingId: string,
-): Promise<StoredBooking & { id: Hex }> {
+): Promise<{ id: Hex; terms: string }> {
   // Checked here because the id becomes part of a store key.
   const id = bytes32.safeParse(bookingId);
   const booking = id.success ? await store.get<StoredBooking>(bookingKey(id.data)) : null;
   if (!id.success || !booking) throw new ApiException("TX_NOT_FOUND", "unknown booking");
-  return { ...booking, id: id.data };
+  return { id: id.data, terms: decryptTerms(id.data, booking) };
 }
 
 function invalid(message: string): never {
@@ -156,7 +178,7 @@ export async function createBooking(
     complaintWindow,
   });
   // Counted from the end of the complaint window: jurors need the terms after it.
-  await store.set(bookingKey(bookingId), { terms } satisfies StoredBooking, {
+  await store.set(bookingKey(bookingId), { termsEnc: encryptText(terms, termsContext(bookingId)) } satisfies StoredBooking, {
     ex: serviceTime + complaintWindow - current + RETENTION_SECONDS,
   });
 
@@ -248,8 +270,11 @@ export async function addEvidence(
 
   await claimSlot(store, id, hash);
   // NX: what a link already shows must never change.
-  await store.set(key, text, { nx: true, ex: RETENTION_SECONDS });
-  if ((await store.get<string>(key)) === null) throw new Error("evidence was not stored");
+  await store.set(key, { textEnc: encryptText(text, evidenceContext(id, hash)) } satisfies StoredEvidence, {
+    nx: true,
+    ex: RETENTION_SECONDS,
+  });
+  if ((await readEvidenceText(store, id, hash)) === null) throw new Error("evidence was not stored");
   return result;
 }
 
@@ -278,7 +303,7 @@ export async function readEvidence(
 ): Promise<{ name: string; description: string }> {
   const { id, terms } = await loadBooking(store, bookingId);
   const wanted = bytes32.safeParse(hash);
-  const text = wanted.success ? await store.get<string>(evidenceKey(id, wanted.data)) : null;
+  const text = wanted.success ? await readEvidenceText(store, id, wanted.data) : null;
   if (text === null) throw new ApiException("TX_NOT_FOUND", "unknown evidence");
   return { name: `Evidence for booking ${id}`, description: evidenceDocument(text, terms) };
 }

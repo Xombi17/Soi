@@ -1,9 +1,11 @@
 import { z } from "zod";
 
-import { requireAccount, requireApp } from "@/lib/auth";
+import { auditRefusal, recordAuditEvent } from "@/lib/audit";
 import { apiBase, createBooking } from "@/lib/booking";
+import { requireApprovedCustomer } from "@/lib/compliance";
 import { address, decimalString, readJson, route, UNSAFE_TEXT } from "@/lib/http";
 import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
+import { assertAddressAllowed } from "@/lib/screening";
 import { getBookingStore, getStore } from "@/lib/store";
 import { unixNow } from "@/lib/time";
 
@@ -25,11 +27,33 @@ const Body = z.object({
 });
 
 export const POST = route(async (req) => {
-  await rateLimit(getStore(), req, "booking");
-  await requireApp(req);
-  const account = await requireAccount(req);
-  if (account) await rateLimitAccount(getStore(), account.uid, "booking");
-  const input = await readJson(req, Body, "NOT_ALLOWED");
-  const deps = { store: getBookingStore(), now: unixNow };
-  return Response.json(await createBooking(deps, input, apiBase(req)));
+  const store = getStore();
+  await rateLimit(store, req, "booking");
+  let uid: string | undefined;
+  let seller: string | undefined;
+  try {
+    const account = await requireApprovedCustomer(req);
+    uid = account?.uid;
+    if (account) await rateLimitAccount(store, account.uid, "booking");
+    const input = await readJson(req, Body, "NOT_ALLOWED");
+    seller = input.seller;
+    assertAddressAllowed(seller);
+    const deps = { store: getBookingStore(), now: unixNow };
+    const booking = await createBooking(deps, input, apiBase(req));
+    await recordAuditEvent(store, {
+      action: "booking",
+      status: "allowed",
+      ...(uid ? { uid } : {}),
+      address: input.seller,
+      amount: input.amountUsdc,
+      asset: "USDC",
+    });
+    return Response.json(booking);
+  } catch (error) {
+    await auditRefusal(store, "booking", error, {
+      ...(uid ? { uid } : {}),
+      ...(seller ? { address: seller } : {}),
+    });
+    throw error;
+  }
 });

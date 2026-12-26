@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { DELETE, GET, PATCH } from "@/app/api/me/route";
 import { PUT } from "@/app/api/me/traveller-check/route";
 import { readAccount } from "@/lib/account";
+import { decryptText } from "@/lib/crypto";
 import { getAccountStore } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
 import { createRedisClient, createRedisStore } from "@/lib/store/redis";
@@ -98,7 +99,7 @@ describe("/api/me", () => {
     expect(await account(await get(ana))).toEqual(first);
     expect(await getAccountStore().get("account:uid-ana")).toEqual({
       createdAt: first.createdAt,
-      name: null,
+      nameEnc: null,
     });
   });
 
@@ -128,7 +129,7 @@ describe("/api/me", () => {
       travellerCheck: null,
     });
     expect(await getAccountStore().get(`account:${googleIdentity.sub}`)).toMatchObject({
-      name: null,
+      nameEnc: null,
     });
   });
 
@@ -168,11 +169,36 @@ describe("/api/me", () => {
     expect((await account(await get(await signer.sign({ name })))).name).toBeNull();
   });
 
-  it("stores a trimmed name of up to 80 characters", async () => {
+  it("stores a trimmed name of up to 80 characters encrypted, never as raw plaintext", async () => {
     const name = "น".repeat(80);
     const res = await account(await rename(ana, { name: `  ${name}  ` }));
     expect(res.name).toBe(name);
-    expect(await getAccountStore().get("account:uid-ana")).toMatchObject({ name });
+    const stored = await getAccountStore().get<{ nameEnc?: string; name?: string }>("account:uid-ana");
+    expect(stored).toMatchObject({ nameEnc: expect.stringMatching(/^enc:v1:/) });
+    expect(stored?.name).toBeUndefined();
+    expect(JSON.stringify(stored)).not.toContain(name);
+    expect(decryptText(stored!.nameEnc!, "account:uid-ana:name")).toBe(name);
+    // Legacy plaintext profiles remain readable.
+    await getAccountStore().set("account:uid-legacy", { createdAt: 1, name: "Legacy Name" });
+    const legacy = await readAccount({ store: getAccountStore(), now: () => 2 }, {
+      uid: "uid-legacy", email: null, emailVerified: true, name: null,
+    });
+    expect(legacy.name).toBe("Legacy Name");
+  });
+
+  it("stores the simulated traveller outcome encrypted and reads legacy plaintext checks", async () => {
+    await check(ana, { outcome: "approved" });
+    const stored = await getAccountStore().get<{ outcomeEnc?: string; outcome?: string }>("check:uid-ana");
+    expect(stored).toMatchObject({ outcomeEnc: expect.stringMatching(/^enc:v1:/) });
+    expect(stored?.outcome).toBeUndefined();
+    expect(JSON.stringify(stored)).not.toContain("approved");
+    expect(decryptText(stored!.outcomeEnc!, "check:uid-ana:outcome")).toBe("approved");
+
+    await getAccountStore().set("check:uid-legacy", { outcome: "pending", checkedAt: 1 });
+    const legacy = await readAccount({ store: getAccountStore(), now: () => 2 }, {
+      uid: "uid-legacy", email: null, emailVerified: true, name: null,
+    });
+    expect(legacy.travellerCheck).toEqual({ outcome: "pending", checkedAt: 1, simulated: true });
   });
 
   it.each<[string, unknown]>([

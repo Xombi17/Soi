@@ -64,7 +64,7 @@ export function LiveTopUp() {
           {BOOKED && <Funds side="arbitrum" wallet={booked} />}
         </div>
         {BRIDGE && <p className="funds-move">USDC on the wrong network? <Link href="/move">Move it</Link></p>}
-        {TUSD_BRIDGE && <p className="funds-move">Bridging from Ethereum Sepolia? <Link href="/bridge">Bridge ETH → tUSD</Link></p>}
+        {TUSD_BRIDGE && <p className="funds-move">Bridging from Ethereum Sepolia? <Link href="/bridge">Bridge &amp; Convert ETH → tUSD</Link></p>}
         {QUICK && waiting && <Link className="funds-back" href="/pay" transitionTypes={["back"]}>Back to your payment <Icon name="go" /></Link>}
       </main>
     </Screen>

@@ -9,13 +9,13 @@ ready prompt for Claude to do the research and integration.
 ### KBank OpenAPI sandbox — works live with public Try API credentials
 
 - Base URL: `https://openapi-sandbox.kasikornbank.com`
-- Credentials published on KBank's API portal "Try API" page (public sandbox values, not secrets):
-  - `consumer_key`: `a2FzaWtvcm5iYW5rdXNlcg==`
-  - `consumer_secret`: `a2FzaWtvcm5iYW5rcGFzc3dvcmQ=`
-  - Basic header: `Basic YTJGemFXdHZjbTVpWVc1cmRYTmxjZz09OmEyRnphV3R2Y201aVlXNXJjR0Z6YzNkdmNtUT0=`
+- Credentials: set them via backend env (`KBANK_CONSUMER_KEY`, `KBANK_CONSUMER_SECRET`); never commit literal values. The former Try API literals were removed from this file:
+  - `consumer_key`: `<KBANK_CONSUMER_KEY>`
+  - `consumer_secret`: `<KBANK_CONSUMER_SECRET>`
+  - Basic header: `Basic <base64(KBANK_CONSUMER_KEY:KBANK_CONSUMER_SECRET)>`
 - Token: `POST /v2/oauth/token`, `Content-Type: application/x-www-form-urlencoded`, body
   `grant_type=client_credentials`. Response: `{access_token, token_type: "Bearer", expires_in: "1799", status: "approved"}`.
-  (The sandbox returns a static token `a2FzaWtvcm5iYW5rdG9rZW4=`, expires_in is a string.)
+  (The sandbox returns a static token `<access_token from response>`, expires_in is a string.)
 - Slip verification: `POST /v1/verslip/kbank/verify`, `Authorization: Bearer <token>`,
   `Content-Type: application/json`, body:
   `{"rqUID":"<32 hex>","rqDt":"<ISO with +07:00>","data":{"sendingBank":"014","transRef":"TESTREF001"}}`
@@ -105,8 +105,8 @@ Task: research and integrate the KBank and SCB OpenAPI sandbox behind an optiona
 in backend/, for sandbox/demo purposes only. Work only in Varad's folders (backend/, shared/api/,
 agent/, .planning/workstreams/backend/, Varad's section of handover.md).
 
-First verify the brief's live facts yourself with curl (KBank sandbox token + slip verify using the
-public Try API credentials; SCB token returns 401 without keys). Then, if the facts hold, implement
+First verify the brief's live facts yourself with curl (KBank sandbox token + slip verify using
+env-provided KBank sandbox credentials; SCB token returns 401 without keys). Then, if the facts hold, implement
 the design in the brief: lib/bank with simulated (default), kbank and scb rails; env switches
 BANK_MODE/BANK_PROVIDER; additive routes /api/bank/health, /api/bank/slip/verify and
 /api/order/:id/payout; wire settle's payout through createPayout without changing the stored payout

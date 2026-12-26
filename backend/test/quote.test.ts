@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as postPreview } from "@/app/api/quote/preview/route";
 import { POST } from "@/app/api/quote/route";
+import { readAuditEvents } from "@/lib/audit";
 import { createMockChain } from "@/lib/chain/mock";
 import { createQuote, type QuoteDeps, type StoredOrder } from "@/lib/quote";
 import type { Rate } from "@/lib/rate";
+import { getStore } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
 
 import { DEMO_PROXY, qrPayload } from "./qr-payload";
@@ -273,5 +275,21 @@ describe("POST /api/quote", () => {
     const res = await post(input);
     expect(res.status).toBe(status);
     expect(await res.json()).toMatchObject({ error: { code } });
+  });
+
+  it("refuses a payer on the demo block list and audits the attempt", async () => {
+    vi.stubEnv("BLOCKED_ADDRESSES", PAYER.toLowerCase());
+    const res = await post(body);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({
+      error: { code: "NOT_ALLOWED", message: "This address is on the demo block list" },
+    });
+    const events = await readAuditEvents(getStore(), 5);
+    expect(events[0]).toMatchObject({
+      action: "quote",
+      status: "blocked",
+      reason: "blocked_address",
+      address: PAYER,
+    });
   });
 });

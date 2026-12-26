@@ -389,7 +389,7 @@ describe("wallet", () => {
       key,
       chainId: 421614,
       contract: CONTRACT,
-      url: "http://rpc.invalid",
+      url: "https://rpc.invalid",
       transport: custom({ request: node.request }, { retryCount: 0 }),
     });
 
@@ -438,7 +438,7 @@ describe("wallet", () => {
 
   it.each([42161, 1])("is not built for chain %i", (chainId) => {
     expect(() =>
-      createSellerWallet({ key, chainId, contract: CONTRACT, url: "http://rpc.invalid" }),
+      createSellerWallet({ key, chainId, contract: CONTRACT, url: "https://rpc.invalid" }),
     ).toThrow("421614");
   });
 
@@ -455,14 +455,14 @@ describe("wallet", () => {
         key: `${key}00`,
         chainId: 421614,
         contract: CONTRACT,
-        url: "http://rpc.invalid",
+        url: "https://rpc.invalid",
       }),
     ).toThrow(/^SELLER_AGENT_KEY is not a valid private key$/);
   });
 });
 
 describe("routes", () => {
-  const RPC = "http://rpc.invalid";
+  const RPC = "https://rpc.invalid";
   let node: ReturnType<typeof fakeNode>;
   let ip = 0;
 
@@ -604,8 +604,10 @@ describe("routes", () => {
       const res = await post(id);
       const seen = `${await res.text()}\n${logs.join("\n")}`.toLowerCase();
       expect(res.status).toBe(502);
-      expect(seen).toContain("[key]");
+      // The safe logger drops third-party `details`, so the scrubbed key marker may be absent;
+      // what matters is that neither the key nor its hex form appears in the response or logs.
       expect(seen).not.toContain(hex.toLowerCase());
+      expect(seen).not.toContain(key.toLowerCase());
     },
     20_000,
   );

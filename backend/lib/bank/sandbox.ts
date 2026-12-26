@@ -3,7 +3,6 @@ import { z } from "zod";
 import { ApiException } from "@/lib/errors";
 import { formatDecimal, parseDecimal } from "@/lib/money";
 import { simulatedPayout } from "./simulated";
-import { tryApiCredentials } from "./try-api.mjs";
 import type { BankRail } from "./types";
 
 export const KBANK_SANDBOX_URL = "https://openapi-sandbox.kasikornbank.com";
@@ -75,9 +74,12 @@ function sandbox(config: KBank | Scb): BankRail {
     const start = Date.now();
     let value, seconds;
     if (config.provider === "kbank") {
-      const pair = config.consumerKey || config.consumerSecret ? config : tryApiCredentials();
-      if (!pair.consumerKey || !pair.consumerSecret) fail("incomplete sandbox configuration");
-      const basic = Buffer.from(`${pair.consumerKey}:${pair.consumerSecret}`).toString("base64");
+      const consumerKey = config.consumerKey?.trim();
+      const consumerSecret = config.consumerSecret?.trim();
+      if (!consumerKey || !consumerSecret) {
+        fail("KBank sandbox credentials are not configured: set KBANK_CONSUMER_KEY and KBANK_CONSUMER_SECRET");
+      }
+      const basic = Buffer.from(`${consumerKey}:${consumerSecret}`).toString("base64");
       const result = kToken.safeParse(await request("/v2/oauth/token", "token request", {
         method: "POST",
         headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" },

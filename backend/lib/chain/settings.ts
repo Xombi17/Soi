@@ -5,6 +5,7 @@ import { getAddress, isAddress, zeroAddress } from "viem";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 
 import { ApiException } from "@/lib/errors";
+import { requireSecureUrl } from "@/lib/url";
 
 export function required(name: string): string {
   const value = process.env[name];
@@ -30,11 +31,7 @@ export function contractAddress(name: string): Hex {
 }
 
 export function rpcUrl(name: string): string {
-  const url = required(name);
-  if (!/^https?:\/\//.test(url) || !URL.canParse(url)) {
-    throw new Error(`${name} is not an http(s) URL`);
-  }
-  return url;
+  return requireSecureUrl(name, required(name));
 }
 
 export function chainError(message: string, cause?: unknown): ApiException {
