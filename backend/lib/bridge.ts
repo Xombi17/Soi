@@ -67,7 +67,13 @@ export const ETH_BRIDGE_ABI = [
 ] as const;
 const DEFAULT_BRIDGE_RPC_URL = "https://sepolia.optimism.io";
 const RATE_CACHE_MS = 30_000;
-const MAX_ETH_WEI = 1_000n * 10n ** 18n;
+/** Testnet demo cap per bridge transaction: 0.01 ETH. */
+export const BRIDGE_MAX_ETH_WEI = 10_000_000_000_000_000n;
+/** Testnet demo circuit breaker; set BRIDGE_PAYOUTS_PAUSED=on to stop new bridge quotes and conversions. */
+export function bridgePaused(): boolean {
+  const raw = process.env.BRIDGE_PAYOUTS_PAUSED?.trim().toLowerCase();
+  return raw === "on" || raw === "1" || raw === "true";
+}
 
 let cachedRate: { value: bigint; at: number; rpcUrl: string } | undefined;
 
@@ -81,11 +87,11 @@ export type BridgeQuote = {
   tusd: Hex;
 };
 
-/** Parses a positive ETH amount in wei from a decimal string, capped at 1,000 ETH. */
+/** Parses a positive ETH amount in wei from a decimal string, capped at the demo limit (0.01 ETH). */
 export function parseEthWei(raw: string): bigint | null {
   if (!/^\d{1,30}$/.test(raw)) return null;
   const value = BigInt(raw);
-  if (value <= 0n || value > MAX_ETH_WEI) return null;
+  if (value <= 0n || value > BRIDGE_MAX_ETH_WEI) return null;
   return value;
 }
 

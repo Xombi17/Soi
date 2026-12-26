@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { bridgePaused } from "@/lib/bridge";
 import { convertBridge, createBridgePayoutDeps } from "@/lib/bridge-payout";
 import { requireApprovedCustomer } from "@/lib/compliance";
 import { ApiException } from "@/lib/errors";
@@ -22,6 +23,7 @@ export const POST = route(async (req) => {
   await rateLimit(store, req, "bridge");
   const account = await requireApprovedCustomer(req);
   if (account) await rateLimitAccount(store, account.uid, "bridge");
+  if (bridgePaused()) throw new ApiException("NOT_ALLOWED", "bridge payouts are paused", 403);
   const { txHash } = await readJson(req, Body, "NOT_ALLOWED");
 
   let deps;
@@ -30,5 +32,5 @@ export const POST = route(async (req) => {
   } catch (error) {
     throw new ApiException("CHAIN_ERROR", "bridge payout is not configured", 502, { cause: error });
   }
-  return Response.json(await convertBridge(deps, txHash));
+  return Response.json(await convertBridge(deps, txHash, { uid: account?.uid }));
 });

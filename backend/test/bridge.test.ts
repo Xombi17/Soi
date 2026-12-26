@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   BRIDGE_CHAIN_ID,
+  BRIDGE_MAX_ETH_WEI,
   BRIDGE_TEAM_RECIPIENT,
   bridgeQuote,
   buildEthBridgeQuote,
@@ -22,9 +23,12 @@ import {
 import { verifySourceBridgeTx } from "@/lib/bridge-payout";
 
 describe("bridge quote helpers", () => {
-  it("parses positive ETH wei strings and rejects bad ones", () => {
+  it("parses positive ETH wei strings and rejects bad or over-cap ones", () => {
+    expect(BRIDGE_MAX_ETH_WEI).toBe(10_000_000_000_000_000n);
     expect(parseEthWei("200000000000000")).toBe(200_000_000_000_000n);
-    expect(parseEthWei("1000000000000000000")).toBe(10n ** 18n);
+    expect(parseEthWei("10000000000000000")).toBe(10_000_000_000_000_000n);
+    expect(parseEthWei("10000000000000001")).toBeNull();
+    expect(parseEthWei("1000000000000000000")).toBeNull();
     expect(parseEthWei("0")).toBeNull();
     expect(parseEthWei("-1")).toBeNull();
     expect(parseEthWei("1.5")).toBeNull();
@@ -89,13 +93,13 @@ describe("bridge payout verification", () => {
   const sender = getAddress("0x86c23956e64c9af42df26a83765102da10f0afe1");
   const sourceTx = `0x${"11".repeat(32)}` as const;
 
-  function bridgeInput(recipient: string = BRIDGE_TEAM_RECIPIENT): `0x${string}` {
+  function bridgeInput(recipient: string = BRIDGE_TEAM_RECIPIENT, amount: bigint = 200_000_000_000_000n): `0x${string}` {
     return encodeFunctionData({
       abi: ETH_BRIDGE_ABI,
       functionName: "wrapAndTransferEthWithRelay",
       args: [
         ETH_BRIDGE_SOURCE_RELAYER,
-        200_000_000_000_000n,
+        amount,
         10005,
         pad(recipient as `0x${string}`, { size: 32 }),
         0,
@@ -155,5 +159,19 @@ describe("bridge payout verification", () => {
       { from: sender, to: ETH_BRIDGE_RELAYER_WITH_REFERRER, input: bridgeInput(), value: 206_999_762_500_000n },
       "reverted",
     )).toThrow(/bridge transaction failed/);
+  });
+
+  it("refuses a source bridge above the 0.01 ETH demo cap", () => {
+    const tooMuch = BRIDGE_MAX_ETH_WEI + 1n;
+    expect(() => verifySourceBridgeTx(
+      sourceTx,
+      { from: sender, to: ETH_BRIDGE_RELAYER_WITH_REFERRER, input: bridgeInput(BRIDGE_TEAM_RECIPIENT, tooMuch), value: tooMuch },
+      "success",
+    )).toThrow(/bridge amount is invalid/);
+    expect(verifySourceBridgeTx(
+      sourceTx,
+      { from: sender, to: ETH_BRIDGE_RELAYER_WITH_REFERRER, input: bridgeInput(BRIDGE_TEAM_RECIPIENT, BRIDGE_MAX_ETH_WEI), value: BRIDGE_MAX_ETH_WEI },
+      "success",
+    ).ethWei).toBe(BRIDGE_MAX_ETH_WEI);
   });
 });

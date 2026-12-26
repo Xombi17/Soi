@@ -13,6 +13,7 @@ import {
   convertBridge,
   ethBridgeCall,
   formatMoney,
+  MAX_BRIDGE_ETH_WEI,
   parseEthInput,
   quoteBridge,
   quoteEthBridge,
@@ -29,6 +30,12 @@ const PENDING_KEY = "tusd-bridge-pending";
 
 const ETH_STEP = 100_000_000_000_000n; // 0.0001 ETH: compact, roughly $0.30 at $3,000/ETH
 const trim = (value: string) => value.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") || "0";
+type CodedError = { code?: unknown; message?: unknown };
+const coded = (error: unknown): CodedError | null => (error && typeof error === "object" ? error as CodedError : null);
+const apiMessage = (error: unknown, fallback: string) => {
+  const e = coded(error);
+  return e && ["OVER_CAP", "NOT_ALLOWED", "BUSY"].includes(String(e.code)) && typeof e.message === "string" ? e.message : fallback;
+};
 
 const ethText = (wei: bigint | undefined) => (wei === undefined ? "…" : `${formatMoney(wei, 18, 4)} ETH`);
 const tusdText = (raw: bigint | string | undefined) =>
@@ -164,9 +171,16 @@ export function TusdBridgeScreen() {
           refresh();
           return;
         }
-      } catch {
-        // Keep the Processing state; transient backend/RPC errors retry silently.
+      } catch (error) {
         if (stopped) return;
+        if (coded(error)?.code === "OVER_CAP") {
+          // The daily demo cap is reached: stop processing instead of polling forever.
+          setPending(undefined);
+          try { localStorage.removeItem(PENDING_KEY); } catch { /* storage unavailable */ }
+          setNotice(apiMessage(error, "Daily bridge limit reached."));
+          return;
+        }
+        // Keep the Processing state; transient backend/RPC errors retry silently.
         failed = true;
       }
       timer = setTimeout(() => { void poll(); }, failed ? 5_000 : POLL_MS);
@@ -180,8 +194,8 @@ export function TusdBridgeScreen() {
 
   const ethWei = parseEthInput(amountText);
   const bridgeQuote = useQuery({
-    queryKey: ["eth-bridge-quote", ethWei?.toString() ?? "none"],
-    queryFn: ({ signal }) => quoteEthBridge(ethWei as bigint, signal),
+    queryKey: ["eth-bridge-quote", ethWei?.toString() ?? "none", address ?? ""],
+    queryFn: ({ signal }) => quoteEthBridge(ethWei as bigint, address, signal),
     enabled: ethWei !== null,
     staleTime: 15_000,
     refetchInterval: 30_000,
@@ -219,7 +233,8 @@ export function TusdBridgeScreen() {
   const setMax = () => {
     if (source.eth === undefined) return;
     const fee = bridgeFee ?? 0n;
-    const max = source.eth > SOURCE_GAS_RESERVE + fee ? source.eth - SOURCE_GAS_RESERVE - fee : 0n;
+    const available = source.eth > SOURCE_GAS_RESERVE + fee ? source.eth - SOURCE_GAS_RESERVE - fee : 0n;
+    const max = available < MAX_BRIDGE_ETH_WEI ? available : MAX_BRIDGE_ETH_WEI;
     if (max > 0n) setAmountText(trim(formatEther(max >= ETH_STEP ? (max / ETH_STEP) * ETH_STEP : max)));
   };
 
@@ -232,9 +247,9 @@ export function TusdBridgeScreen() {
     try {
       let fresh: EthBridgeQuote;
       try {
-        fresh = await quoteEthBridge(ethWei);
-      } catch {
-        setNotice("Could not refresh the quote. Try again.");
+        fresh = await quoteEthBridge(ethWei, address);
+      } catch (error) {
+        setNotice(apiMessage(error, "Could not refresh the quote. Try again."));
         return;
       }
       if (fresh.totalValueWei !== bridgeQuote.data.totalValueWei) {
@@ -316,14 +331,14 @@ export function TusdBridgeScreen() {
               <span className="bridge-unit">ETH</span>
               <button type="button" onClick={setMax} disabled={!source.eth || busy}>Max</button>
             </div>
-            {invalid && <p className="bridge-problem" role="alert">Enter an amount above 0.</p>}
+            {invalid && <p className="bridge-problem" role="alert">Enter an amount above 0, up to 0.01 ETH.</p>}
             {shortGas && <p className="bridge-problem">Not enough Sepolia ETH for the amount plus gas.</p>}
           </div>
 
           {ethWei !== null && (
             <div className="bridge-summary" aria-live="polite">
-              {bridgeQuote.isError && !bridgeReady ? <p className="bridge-problem">Could not get a bridge quote. Try again.</p>
-                : tusdQuote.isError && !tusdReady ? <p className="bridge-problem">Could not get a tUSD quote. Try again.</p>
+              {bridgeQuote.isError && !bridgeReady ? <p className="bridge-problem">{apiMessage(bridgeQuote.error, "Could not get a bridge quote. Try again.")}</p>
+                : tusdQuote.isError && !tusdReady ? <p className="bridge-problem">{apiMessage(tusdQuote.error, "Could not get a tUSD quote. Try again.")}</p>
                 : !bridgeReady || !tusdReady ? <p>Checking…</p>
                 : bridgeQuote.data && tusdQuote.data && bridgeFee !== undefined && bridgeTotal !== undefined ? (
                   <>

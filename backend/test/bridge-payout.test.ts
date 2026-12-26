@@ -9,6 +9,7 @@ import {
   ETH_BRIDGE_RELAY_INSTRUCTIONS,
   ETH_BRIDGE_SOURCE_RELAYER,
 } from "@/lib/bridge";
+import { BRIDGE_DAILY_ADDRESS_WEI, readBridgeUsage, reserveBridgeVolume } from "@/lib/bridge-limits";
 import { convertBridge, type BridgePayoutDeps } from "@/lib/bridge-payout";
 import { createMemoryStore } from "@/lib/store/memory";
 
@@ -103,6 +104,17 @@ describe("bridge tUSD payout", () => {
     expect(again).toEqual(paid);
     expect(d.getTransaction).toHaveBeenCalledTimes(1);
     expect(d.writeContract).toHaveBeenCalledTimes(2);
+    // Retrying a paid request does not count the bridge volume twice.
+    expect(await readBridgeUsage(d.store, { address: sender, now: 1_000 })).toEqual({
+      accountWei: 0n, addressWei: amount, globalWei: amount,
+    });
+  });
+
+  it("refuses conversion when the demo daily wallet cap is already used", async () => {
+    const d = deps();
+    await reserveBridgeVolume(d.store, { address: sender, ethWei: BRIDGE_DAILY_ADDRESS_WEI, now: 1_000 });
+    await expect(convertBridge(d.client, sourceTx)).rejects.toMatchObject({ code: "OVER_CAP", status: 400 });
+    expect(d.writeContract).not.toHaveBeenCalled();
   });
 
   it("waits for the bridged ETH when the operator balance is too low", async () => {

@@ -22,6 +22,7 @@ import {
 import { optimismSepolia, sepolia } from "viem/chains";
 
 import {
+  BRIDGE_MAX_ETH_WEI,
   BRIDGE_TEAM_RECIPIENT,
   ETH_BRIDGE_ABI,
   ETH_BRIDGE_DST_RELAYER,
@@ -32,6 +33,7 @@ import {
   TUSD_ADDRESS,
   readTusdPerEth,
 } from "@/lib/bridge";
+import { reserveBridgeVolume } from "@/lib/bridge-limits";
 import { keyAccount, required } from "@/lib/chain/settings";
 import { ApiException } from "@/lib/errors";
 import type { Store } from "@/lib/store";
@@ -39,7 +41,6 @@ import { unixNow } from "@/lib/time";
 
 const DEFAULT_ETHEREUM_SEPOLIA_RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
 const DEFAULT_BRIDGE_RPC_URL = "https://sepolia.optimism.io";
-const MAX_ETH_WEI = 1_000n * 10n ** 18n;
 const GAS_RESERVE_WEI = 300_000_000_000_000n; // 0.0003 ETH left in the operator for gas
 const REQUEST_PREFIX = "bridge:request:";
 const PAYOUT_LOCK = "bridge:payout:lock";
@@ -57,6 +58,7 @@ const TUSD_ERC20_ABI = parseAbi([
 
 export type BridgePayoutRecord = {
   sourceTx: Hex;
+  uid?: string;
   sender: Address;
   ethWei: string;
   status: "pending" | "paid";
@@ -169,7 +171,7 @@ export function verifySourceBridgeTx(
   ) {
     throw new ApiException("NOT_ALLOWED", "the bridge transaction is not for our wallet", 400);
   }
-  if (amount <= 0n || amount > MAX_ETH_WEI || tx.value < amount) {
+  if (amount <= 0n || amount > BRIDGE_MAX_ETH_WEI || tx.value < amount) {
     throw new ApiException("NOT_ALLOWED", "the bridge amount is invalid", 400);
   }
 
@@ -326,7 +328,11 @@ async function advanceBridgePayout(
  * ETH-to-tUSD swap when it has enough balance; otherwise the request stays pending until the
  * bridged ETH arrives in the team wallet.
  */
-export async function convertBridge(deps: BridgePayoutDeps, txHash: Hex): Promise<BridgePayoutResult> {
+export async function convertBridge(
+  deps: BridgePayoutDeps,
+  txHash: Hex,
+  opts: { uid?: string } = {},
+): Promise<BridgePayoutResult> {
   const hash = txHash.toLowerCase() as Hex;
   const key = requestKey(hash);
   let record = await deps.store.get<BridgePayoutRecord>(key);
@@ -334,8 +340,16 @@ export async function convertBridge(deps: BridgePayoutDeps, txHash: Hex): Promis
 
   if (!record) {
     const verified = await fetchVerifiedSourceTx(deps, hash);
+    // Count the verified source transaction toward the daily caps before creating the request.
+    await reserveBridgeVolume(deps.store, {
+      uid: opts.uid,
+      address: verified.sender,
+      ethWei: verified.ethWei,
+      now: deps.now(),
+    });
     const fresh: BridgePayoutRecord = {
       sourceTx: hash,
+      ...(opts.uid ? { uid: opts.uid } : {}),
       sender: verified.sender,
       ethWei: verified.ethWei.toString(),
       status: "pending",

@@ -7,6 +7,7 @@ import {
   ETH_TO_TUSD_SWAP,
   ethBridgeCall,
   formatMoney,
+  MAX_BRIDGE_ETH_WEI,
   parseEthInput,
   TUSD_ADDRESS,
   TUSD_CHAIN_ID,
@@ -20,10 +21,14 @@ test("bridge constants point at the OP Sepolia tUSD stack and the Sepolia source
   assert.equal(TUSD_ADDRESS, "0x4c14629dAfF3CBd8968F42c574eDb278986CFB96");
 });
 
-test("parses ETH decimal input and rejects bad amounts", () => {
+test("parses ETH decimal input and rejects amounts over the 0.01 ETH demo cap", () => {
+  assert.equal(MAX_BRIDGE_ETH_WEI, 10_000_000_000_000_000n);
   assert.equal(parseEthInput("0.0002"), 200_000_000_000_000n);
   assert.equal(parseEthInput(" 0.001 "), 1_000_000_000_000_000n);
-  assert.equal(parseEthInput("1"), 10n ** 18n);
+  assert.equal(parseEthInput("0.01"), 10_000_000_000_000_000n);
+  assert.equal(parseEthInput("0.02"), null);
+  assert.equal(parseEthInput("0.010000000000000001"), null);
+  assert.equal(parseEthInput("1"), null);
   assert.equal(parseEthInput(""), null);
   assert.equal(parseEthInput("0"), null);
   assert.equal(parseEthInput("-1"), null);
