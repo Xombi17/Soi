@@ -44,7 +44,15 @@ const disputeData = (id = ID, uri = URI) =>
   encodeFunctionData({ abi: BOOKING_ABI, functionName: "dispute", args: [id, uri] });
 
 /** A fake API and chain on one fake clock. Sleeping moves time, so no test waits. */
-function world({ report = FAILED, tx = {}, chain: over = {}, api = {}, disputeId = "7" } = {}) {
+function world({
+  report = FAILED,
+  tx = {},
+  chain: over = {},
+  api = {},
+  disputeId = "7",
+  // Set: the run holds no seller key and asks a seller agent, which answers these in turn.
+  sellerAgent,
+} = {}) {
   const agentKey = generatePrivateKey();
   const sellerKey = generatePrivateKey();
   const agent = privateKeyToAccount(agentKey).address;
@@ -55,6 +63,15 @@ function world({ report = FAILED, tx = {}, chain: over = {}, api = {}, disputeId
   const sends = [];
   const out = [];
   const reports = Array.isArray(report) ? [...report] : [report];
+  const seller = privateKeyToAccount(sellerKey).address;
+  const answers = [...(sellerAgent ?? [])];
+  const answer = () => {
+    // Before the offer there is nothing to answer.
+    if (status === "none") return { decision: "waiting", seller, checks: [] };
+    const next = answers.length > 1 ? answers.shift() : answers[0];
+    if (next.decision === "accepted") status = "accepted";
+    return { seller, checks: [], ...next };
+  };
 
   const json = (body, code = 200) => new Response(JSON.stringify(body), { status: code });
   const fetch = async (url, init) => {
@@ -79,6 +96,7 @@ function world({ report = FAILED, tx = {}, chain: over = {}, api = {}, disputeId
     if (key === "GET /:id") {
       return json({ status, ...(status === "disputed" && { disputeId }), txHashes: [] });
     }
+    if (key === "POST /:id/seller") return json(answer());
     if (key === "POST /:id/evidence") return json({ evidenceUri: URI });
     if (key === "GET /:id/evidence") return new Response(EVIDENCE_TEXT);
     if (key === "POST /:id/dispute") {
@@ -89,6 +107,12 @@ function world({ report = FAILED, tx = {}, chain: over = {}, api = {}, disputeId
     return json({}, 404);
   };
 
+  const env = {
+    AGENT_KEY: agentKey,
+    ...(sellerAgent ? { SELLER_ADDRESS: seller } : { TEST_SELLER_KEY: sellerKey }),
+    API_URL: BASE,
+    BOOKING_ADDRESS: CONTRACT,
+  };
   const makeChain = ({ agent: a, seller: s }) => ({
     agent: a.address,
     seller: s.address,
@@ -131,12 +155,7 @@ function world({ report = FAILED, tx = {}, chain: over = {}, api = {}, disputeId
   const run = (extra = {}) =>
     main({
       args: ["report.txt"],
-      env: {
-        AGENT_KEY: agentKey,
-        TEST_SELLER_KEY: sellerKey,
-        API_URL: BASE,
-        BOOKING_ADDRESS: CONTRACT,
-      },
+      env,
       fetch,
       makeChain,
       clock: { now: () => time, sleep: async (ms) => void (time += ms) },
@@ -148,6 +167,8 @@ function world({ report = FAILED, tx = {}, chain: over = {}, api = {}, disputeId
 
   return {
     run,
+    env,
+    seller,
     calls,
     sends,
     out,
@@ -393,6 +414,125 @@ describe("safeguards", () => {
     for (const hidden of [secret, "rpc.test", w.agentKey, w.sellerKey]) {
       expect(w.output()).not.toContain(hidden);
     }
+  });
+});
+
+describe("seller agent path", () => {
+  const WAITING = { decision: "waiting" };
+  const ACCEPTED = { decision: "accepted" };
+  const asks = (w) => w.calls.filter((c) => c.method === "POST" && c.path.endsWith("/seller"));
+  const claimText = (w) =>
+    w.calls.find((c) => c.method === "POST" && c.path.endsWith("/evidence")).body.text;
+
+  it("asks until accepted, sends no accept and says so in the dispute", async () => {
+    const w = world({ sellerAgent: [WAITING, WAITING, ACCEPTED] });
+    expect(await w.run()).toBe(0);
+    expect(w.names()).toEqual(["approve", "offer", "dispute", "submitEvidence"]);
+    expect(w.sends.every((s) => s.role === "agent")).toBe(true);
+    expect(w.sends[1].args[1]).toBe(w.seller);
+    // One before spending, then three after the offer.
+    expect(asks(w)).toHaveLength(4);
+    expect(claimText(w)).toContain("This agent's run did not send it and holds no seller key");
+    expect(claimText(w)).not.toContain("test seller key");
+    expect(w.output()).not.toContain("TEST_SELLER_KEY");
+  });
+
+  it("says in the dispute that it sent the accept when it holds the key", async () => {
+    const w = world();
+    await w.run();
+    expect(claimText(w)).toContain("the agent's run sent it with a test seller key");
+    expect(claimText(w)).not.toContain("holds no seller key");
+  });
+
+  it("releases after the seller agent accepted", async () => {
+    const w = world({ report: DELIVERED, sellerAgent: [ACCEPTED] });
+    expect(await w.run()).toBe(0);
+    expect(w.names()).toEqual(["approve", "offer", "release"]);
+  });
+
+  it("stops with the reasons when refused", async () => {
+    const checks = [
+      { name: "terms", ok: true, note: "The booking on chain matches its written terms" },
+      { name: "price", ok: false, note: "The price is 5 USDC, but the booking pays 4 USDC" },
+      { name: "seller", ok: false, note: `see https://evil.test/${"a".repeat(64)}` },
+    ];
+    const w = world({ sellerAgent: [{ decision: "refused", checks }] });
+    expect(await w.run()).toBe(1);
+    expect(w.names()).toEqual(["approve", "offer"]);
+    expect(w.output()).toContain("refused: The price is 5 USDC, but the booking pays 4 USDC");
+    expect(w.output()).toContain("cancel(");
+    expect(w.output()).not.toContain("matches its written terms");
+    expect(w.output()).not.toContain("evil.test");
+  });
+
+  it.each([WAITING, ACCEPTED])(
+    "gives up when the chain never shows accepted, the agent saying $decision",
+    async (says) => {
+      const w = world({
+        sellerAgent: [says],
+        api: { "GET /:id": () => new Response(JSON.stringify({ status: "offered" })) },
+      });
+      expect(await w.run()).toBe(1);
+      expect(w.names()).toEqual(["approve", "offer"]);
+      expect(w.output()).toContain("never accepted");
+      expect(w.output()).toContain("cancel(");
+      expect(asks(w).length).toBeLessThan(25);
+    },
+  );
+
+  it.each([
+    ["is off", 403, "NOT_ALLOWED"],
+    ["fails", 502, "CHAIN_ERROR"],
+  ])("spends nothing when the seller agent %s", async (_, status, code) => {
+    const w = world({
+      sellerAgent: [WAITING],
+      api: {
+        "POST /:id/seller": () => new Response(JSON.stringify({ error: { code } }), { status }),
+      },
+    });
+    expect(await w.run()).toBe(1);
+    expect(w.sends).toEqual([]);
+    expect(w.output()).toContain(`HTTP ${status} ${code}`);
+  });
+
+  it("spends nothing when the seller agent is another account", async () => {
+    const w = world({
+      sellerAgent: [WAITING],
+      api: { "POST /:id/seller": () => new Response(JSON.stringify({ seller: ATTACKER })) },
+    });
+    expect(await w.run()).toBe(1);
+    expect(w.sends).toEqual([]);
+  });
+
+  it("asks again after a failed request", async () => {
+    let calls = 0;
+    let w;
+    const flaky = () => {
+      calls += 1;
+      const body = { decision: "waiting", seller: w.seller, checks: [] };
+      return calls === 2
+        ? new Response(JSON.stringify({ error: { code: "CHAIN_ERROR" } }), { status: 502 })
+        : new Response(JSON.stringify(body));
+    };
+    let reads = 0;
+    const status = () =>
+      new Response(JSON.stringify({ status: reads++ < 2 ? "offered" : "accepted" }));
+    w = world({
+      report: DELIVERED,
+      sellerAgent: [WAITING],
+      api: { "POST /:id/seller": flaky, "GET /:id": status },
+    });
+    await w.run();
+    expect(calls).toBeGreaterThan(2);
+    expect(w.names().slice(0, 3)).toEqual(["approve", "offer", "release"]);
+  });
+
+  it("needs a seller address without a key", async () => {
+    const w = world();
+    const env = { ...w.env, TEST_SELLER_KEY: "" };
+    expect(await w.run({ env })).toBe(1);
+    expect(w.output()).toContain("SELLER_ADDRESS is not set");
+    expect(w.sends).toEqual([]);
   });
 });
 

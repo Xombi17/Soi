@@ -39,6 +39,8 @@ const PASSED_S = 60;
 const WAIT_MS = 60_000;
 const POLL_MS = 3_000;
 const REQUEST_MS = 30_000;
+// The seller agent allows 10 requests a minute.
+const ASK_MS = 7_000;
 const MAX_NOTES = 500;
 
 export const USDC_ABI = parseAbi([
@@ -97,11 +99,25 @@ export function decide({ arrived, delivered }, { serviceTime, now }) {
   };
 }
 
-function claim({ arrived, delivered, notes }, serviceTime) {
+// A refusal's notes come from the API, so only short plain sentences are printed.
+function reasons(checks) {
+  const plain = (note) =>
+    typeof note === "string" &&
+    /^[A-Za-z0-9 ,.'-]{1,120}(?:: [A-Za-z0-9 .]{1,20})?$/.test(note) &&
+    !/[0-9a-fA-F]{32}/.test(note);
+  const notes = Array.isArray(checks)
+    ? checks.filter((check) => check?.ok === false && plain(check.note)).map((check) => check.note)
+    : [];
+  return notes.length ? notes.join(". ") : "no reason was given";
+}
+
+function claim({ arrived, delivered, notes }, serviceTime, ownSeller) {
   const start = `${new Date(serviceTime * 1000).toISOString()} (unix ${serviceTime})`;
   return [
     "This is a testnet demo booking, filed by an autonomous agent that follows fixed rules.",
-    "The seller's accept is on chain; for this demo the agent's run sent it with a test seller key.",
+    ownSeller
+      ? "The seller's accept is on chain; for this demo the agent's run sent it with a test seller key."
+      : "The seller's accept is on chain. This agent's run did not send it and holds no seller key: it asked the booking service's seller agent, which follows fixed rules, to answer.",
     `The booked start time, ${start}, has passed.`,
     `The delivery report says: provider arrived: ${arrived}; service delivered: ${delivered}.`,
     ...(notes ? [`The reporter's own words, not checked: ${JSON.stringify(notes)}.`] : []),
@@ -113,7 +129,7 @@ function claim({ arrived, delivered, notes }, serviceTime) {
  * The only way out of the agent's wallets. Every tx is decoded and held to this run's booking, so
  * neither the API's answer nor the report can choose a target, an amount or an argument.
  */
-function createGuard(chain, contract, expected) {
+function createGuard(chain, contract, expected, ownSeller) {
   let value = 0n;
   let approved = 0n;
   const id = (args) => args[0] === expected.bookingId;
@@ -128,7 +144,7 @@ function createGuard(chain, contract, expected) {
       release: id,
       dispute: (args) => id(args) && args[1] === expected.evidenceUri,
     }],
-    [contract, BOOKING_ABI, "seller", { accept: id }],
+    ...(ownSeller ? [[contract, BOOKING_ABI, "seller", { accept: id }]] : []),
     [EVIDENCE_MODULE, EVIDENCE_ABI, "agent", {
       submitEvidence: ([dispute, text]) =>
         dispute === expected.disputeId && text === expected.evidenceText,
@@ -166,10 +182,13 @@ function createGuard(chain, contract, expected) {
   };
 }
 
-async function runAgent({ apiUrl, contract, chain, fetch, clock, readReport, log }, state) {
+async function runAgent(
+  { apiUrl, contract, chain, ownSeller, fetch, clock, readReport, log },
+  state,
+) {
   const sent = [];
   const expected = {};
-  const send = createGuard(chain, contract, expected);
+  const send = createGuard(chain, contract, expected, ownSeller);
 
   async function get(url, body) {
     const res = await fetch(url, {
@@ -225,6 +244,39 @@ async function runAgent({ apiUrl, contract, chain, fetch, clock, readReport, log
     }
   }
 
+  const cancelHint = (acceptDeadline) =>
+    `the deadline is ${new Date(acceptDeadline * 1000).toISOString()}. After it the payer can call cancel(${state.bookingId}) on ${contract} to take the USDC back`;
+
+  // The seller agent sends the accept; only the chain, read through the API, says it happened.
+  async function sellerAccepts(acceptDeadline) {
+    state.step = "accept";
+    const giveUp = clock.now() + 2 * WAIT_MS;
+    let last = "no answer";
+    for (;;) {
+      let answer;
+      try {
+        answer = await api(`/${state.bookingId}/seller`, {});
+        last = answer.decision === "accepted" ? "accepted, not yet on chain" : "waiting";
+      } catch (error) {
+        last = error instanceof Stop ? error.message : error?.name;
+      }
+      if (answer?.decision === "refused") {
+        stop(`the seller agent refused: ${reasons(answer.checks)}; ${cancelHint(acceptDeadline)}`);
+      }
+      const status = await api(`/${state.bookingId}`).then(
+        (booking) => booking.status,
+        () => undefined,
+      );
+      if (status === "accepted") break;
+      if (clock.now() >= giveUp) {
+        stop(`the booking was never accepted, last: ${last}; ${cancelHint(acceptDeadline)}`);
+      }
+      await clock.sleep(ASK_MS);
+    }
+    log("API status: accepted");
+    log("the seller's accept was not sent by this run: it asked the seller agent over the API");
+  }
+
   // Everything that can be checked without spending is checked first.
   state.step = "chain check";
   if ((await chain.chainId()) !== CHAIN_ID) {
@@ -268,6 +320,15 @@ async function runAgent({ apiUrl, contract, chain, fetch, clock, readReport, log
   state.bookingId = expected.bookingId = bookingId;
   log(`booking id: ${bookingId}`);
 
+  if (!ownSeller) {
+    state.step = "seller agent check";
+    // Nothing is offered yet, so a seller agent that is on answers waiting with its own address.
+    const answer = await api(`/${bookingId}/seller`, {});
+    if (!isAddress(answer.seller) || !isAddressEqual(answer.seller, chain.seller)) {
+      stop("SELLER_ADDRESS is not the seller agent's address");
+    }
+  }
+
   await mined("approve", "agent", call(USDC, USDC_ABI, "approve", [contract, AMOUNT]));
   await mined(
     "offer",
@@ -284,16 +345,17 @@ async function runAgent({ apiUrl, contract, chain, fetch, clock, readReport, log
   );
   await shows("offered");
 
-  state.step = "accept";
-  if ((await chain.blockTime()) > acceptDeadline - ACCEPT_MARGIN_S) {
-    const closes = new Date(acceptDeadline * 1000).toISOString();
-    stop(
-      `too late to accept, so accept was not sent: the deadline is ${closes}. After it the payer can call cancel(${bookingId}) on ${contract} to take the USDC back`,
-    );
+  if (ownSeller) {
+    state.step = "accept";
+    if ((await chain.blockTime()) > acceptDeadline - ACCEPT_MARGIN_S) {
+      stop(`too late to accept, so accept was not sent: ${cancelHint(acceptDeadline)}`);
+    }
+    log("demo: the seller's accept is sent with TEST_SELLER_KEY, not by a separate seller");
+    await mined("accept", "seller", call(contract, BOOKING_ABI, "accept", [bookingId]));
+    await shows("accepted");
+  } else {
+    await sellerAccepts(acceptDeadline);
   }
-  log("demo: the seller's accept is sent with TEST_SELLER_KEY, not by a separate seller");
-  await mined("accept", "seller", call(contract, BOOKING_ABI, "accept", [bookingId]));
-  await shows("accepted");
 
   state.step = "waiting for the service time";
   const target = serviceTime + PASSED_S;
@@ -325,7 +387,9 @@ async function runAgent({ apiUrl, contract, chain, fetch, clock, readReport, log
   }
 
   state.step = "evidence";
-  const { evidenceUri } = await api(`/${bookingId}/evidence`, { text: claim(report, serviceTime) });
+  const { evidenceUri } = await api(`/${bookingId}/evidence`, {
+    text: claim(report, serviceTime, ownSeller),
+  });
   const url = URL.canParse(evidenceUri) ? new URL(evidenceUri) : undefined;
   if (url?.protocol !== "https:") stop("evidenceUri is not an https link");
   if (!url.pathname.toLowerCase().endsWith(`/api/booking/${bookingId.toLowerCase()}/evidence`)) {
@@ -376,14 +440,17 @@ async function runAgent({ apiUrl, contract, chain, fetch, clock, readReport, log
   log(`dispute id: ${disputeId}`);
   for (const line of sent) log(line);
   log(`watch: node backend/scripts/watch-dispute.mjs sepolia ${disputeId}`);
-  log(`seller's own statement: node backend/scripts/booking-testnet.mjs seller ${bookingId}`);
+  if (ownSeller) {
+    log(`seller's own statement: node backend/scripts/booking-testnet.mjs seller ${bookingId}`);
+  }
 }
 
+/** `seller` is an account whose key this run holds, or only an address. */
 export function viemChain({ agent, seller, transport }) {
   const reader = createPublicClient({ chain: arbitrumSepolia, transport });
   const wallet = (account) =>
     createWalletClient({ account, chain: arbitrumSepolia, transport });
-  const wallets = { agent: wallet(agent), seller: wallet(seller) };
+  const wallets = { agent: wallet(agent), ...(seller.type && { seller: wallet(seller) }) };
   return {
     agent: agent.address,
     seller: seller.address,
@@ -435,9 +502,19 @@ export async function main({
     const contract = setting("BOOKING_ADDRESS");
     if (!isAddress(contract)) stop("BOOKING_ADDRESS is not an address");
     const agent = account("AGENT_KEY");
-    const seller = account("TEST_SELLER_KEY");
+    // Without the seller's key, the seller agent behind the API is asked to accept.
+    const ownSeller = Boolean(env.TEST_SELLER_KEY);
+    let seller;
+    if (ownSeller) {
+      seller = account("TEST_SELLER_KEY");
+    } else {
+      const address = setting("SELLER_ADDRESS");
+      if (!isAddress(address)) stop("SELLER_ADDRESS is not an address");
+      seller = { address };
+    }
     if (isAddressEqual(agent.address, seller.address)) {
-      stop("AGENT_KEY and TEST_SELLER_KEY are the same account");
+      const name = ownSeller ? "TEST_SELLER_KEY" : "SELLER_ADDRESS";
+      stop(`AGENT_KEY and ${name} are the same account`);
     }
     const chain = makeChain({
       agent,
@@ -445,7 +522,10 @@ export async function main({
       rpcUrl: env.ARBITRUM_SEPOLIA_RPC_URL || "https://sepolia-rollup.arbitrum.io/rpc",
     });
     const readReport = () => readFile(reportFile);
-    await runAgent({ apiUrl, contract, chain, fetch, clock, readReport, log }, state);
+    await runAgent(
+      { apiUrl, contract, chain, ownSeller, fetch, clock, readReport, log },
+      state,
+    );
     return 0;
   } catch (error) {
     const kind = [error?.name, error?.cause?.code].filter(Boolean).join(" ");
