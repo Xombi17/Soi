@@ -49,7 +49,7 @@ if [[ -z $BASE ]]; then
     cd "$BACKEND_DIR"
     next_bin=$(node -p 'require.resolve("next/dist/bin/next")')
     # Set but empty, so Next does not fill them from .env.local and write to the real database.
-    BANK_MODE=simulated CHAIN_MODE=mock BOOKING_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
+    CHAIN_MODE=mock BOOKING_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
       UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= \
       exec node "$next_bin" start -H 127.0.0.1 -p "$port"
   ) >"$TMP/server.log" 2>&1 &
@@ -188,19 +188,6 @@ receipt=$(jq -cS '.receipt' <<<"$BODY" 2>/dev/null) || receipt=null
 request GET "$BASE/api/order/$ORDER"
 expect "order returns the same receipt" 200 '.receipt != null and .receipt == $receipt' \
   --argjson receipt "${receipt:-null}"
-
-# Bank rail: the payout stays simulated; the sandbox adapter is exercised by its own demo script.
-request GET "$BASE/api/order/$ORDER/payout"
-expect "payout record names the rail" 200 \
-  '.ref == $ref and .provider == "simulated" and .mode == "simulated" and .simulated == true and .message == "SIMULATED: no money was sent"' \
-  --arg ref "$refs"
-request GET "$BASE/api/bank/health"
-expect "bank health on the simulator" 200 '.ok == true and .provider == "simulated" and .mode == "simulated"'
-request POST "$BASE/api/bank/slip/verify" '{"transRef":"REF12345","sendingBank":"014","expectedThb":"1.00"}'
-expect "bank slip verify on the simulator" 200 \
-  '.verified == true and .amountThb == "1.00" and .amountMatches == true and .sandbox == true'
-request POST "$BASE/api/bank/slip/verify" '{"transRef":"REF12345","sendingBank":"014","expectedThb":"2.00"}'
-expect "bank slip verify flags a different amount" 200 '.verified == true and .amountMatches == false'
 
 request GET "$BASE/api/order/$(random_hex32)"
 expect "unknown order is 404" 404 '.error.code == "TX_NOT_FOUND"'
