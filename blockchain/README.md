@@ -6,8 +6,8 @@ Foundry project for the contracts in `docs/SPEC.md` (PromptPay PayFi + Protected
 
 - `PromptPayTreasury` implemented with all SPEC §3.1 behavior (EIP-712 quotes, optional permit, Paid → Processing → Settled, refund paths, pause, owner setters).
 - `ProtectedBooking` implemented with the agreed SPEC §3.2 interface changes: `bookings(bytes32)` getter, `BookingStatusChanged` event, 3-word `extraData` with dispute kit 1, labelled dispute template and non-reverting `rule()` for rulings 0–3.
-- 55 Foundry tests pass (27 PromptPayTreasury + 28 ProtectedBooking).
-- Shared package `@ethcm/contracts` (`shared/contracts/`) has `addresses.json`, generated ABIs for both contracts, EIP-712 helpers and 12 tests.
+- 64 Foundry tests pass (27 PromptPayTreasury + 28 ProtectedBooking + 9 EthToTusdSwap).
+- Shared package `@ethcm/contracts` (`shared/contracts/`) has `addresses.json`, generated ABIs for `PromptPayTreasury`, `ProtectedBooking`, `TestUSD`, `EthToTusdSwap`, EIP-712 helpers and 13 tests.
 - Optimism Sepolia and Arbitrum Sepolia deployments are live; mainnet is not deployed (needs explicit approval).
 - Court 8 test dispute `260` ruled `0` (seller paid 0.10 USDC); backend dispute `261` ruled `1` (seller paid 1 USDC); refund-path dispute `262` ruled `2` at 20:36 +07 (seller paid 0, payer refunded 0.10 USDC); agent dispute `265` ruled `2` at 22:12:18 +07 (seller paid 0, payer refunded 1.00 USDC; Ruled/payout tx `0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e`, block `341250768`).
 
@@ -106,6 +106,18 @@ Refund timing verified on the live 60-second testnet deployment (26 Dec, 17:43�
 - State at 20:37 +07 (historical): status `4` (Disputed), disputeId `265`, ruling 0 (unset); `disputeToBooking(265) = 0x3d401894…aa8fea`; watcher `aut_2b280ad68001BgYNZlzPy0qHAz` every 10 min.
 - **Final ruling `2` at 22:12:18 +07** (block `341250768`, tx `0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e`, status 1): seller paid 0, payer paid 1,000,000 raw USDC (1.00 USDC); USDC Transfer 1,000,000 from ProtectedBooking to payer `0x86C239…aFe1`; booking status 5 (Ruled). Watcher fired. Flow GUI at 22:36 +07: 5 bookings (4 Ruled, 1 Released); all four disputes ruled; 265 shows Ruled / “Payer was refunded”; 13/13 settings match.
 - Template registration happens in the constructor. Varad's backend can file further Court 8 disputes via the live backend; evidence is submitted separately via Kleros EvidenceModule.
+
+## tUSD bridge demo stack (OP Sepolia, deployed 27 Dec 2026 02:45 +07)
+
+Parallel tUSD stack for the Sepolia → OP Sepolia Portal Bridge + swap demo. The existing live Quick Pay API and frontend still point at the original Circle-USDC `PromptPayTreasury` above; wiring this stack into frontend/backend is not done yet.
+
+- `TestUSD` (name "Test USD", symbol `tUSD`, 6 decimals, minter-controlled by owner): `0x4c14629dAfF3CBd8968F42c574eDb278986CFB96` (deploy block `53255879`, deploy tx `0x7abe6bd24ac6bc4f25cd8e16f97ab6db662a5d3487929cf49be472f189be2749`)
+- `EthToTusdSwap` (call `swap()` with ETH; mints tUSD to caller at `tusdPerEth = 1577_000000` = $1,577/ETH, owner-set demo rate, no fee): `0xA7a1aD526859d81B8C0507a9ef408d0fA6466859` (deploy block `53255879`, deploy tx `0x2d39e97d401f336f5ad0a0f114329028b655b34592dd033d139ae1f5ad28115a`)
+- `TestUSD.setMinter(EthToTusdSwap, true)` tx `0xb219cc42ebfb44d84f4a0cb301955d7945271e9f59e189840ea584b41ceaaae0`
+- `PromptPayTreasuryTusd` (same `PromptPayTreasury` bytecode, token = `TestUSD`, owner `0x287Ff3c4…6808`, treasury `0xe1e4c4c2…113E`, quoteSigner `0x0B0D…79Bf`, operator `0xf949…A670`, refundDelay 60s, processingTimeout 600s): `0x023cb527983155E6cC88E36063FDFEef32Ced9e3` (deploy block `53255891`, deploy tx `0xbe6a313d94ae321f880a494fb468581c31357fe444bdd879c3377ef623aaf320`)
+- Smoke swap: `0.0002 ETH → 315,400 raw tUSD (0.3154 tUSD)` tx `0xf8e5252f1ecf0791983aff8ed96aae64bdfba4a7740f745649cc5af212e5993f` (block `53255910`); deployer tUSD balance `315,400`.
+- Frontend/backend hookup, Portal Bridge end-to-end test and Quick Pay cutover to tUSD are pending. `@ethcm/contracts` now exposes `TestUSD.json`, `EthToTusdSwap.json`, `tusd` address and `PromptPayTreasuryTusd` / `TestUSD` / `EthToTusdSwap` entries.
+- Scripts: `script/DeployTusd.s.sol`, `script/DeployTusdTreasury.s.sol`, `script/SmokeEthToTusdSwap.s.sol`; tests `test/EthToTusdSwap.t.sol` (9 tests; 64 Foundry tests total).
 
 ## Flow check GUI
 

@@ -12,10 +12,26 @@
   "optimismSepolia": {
     "chainId": 11155420,
     "usdc": "0x5fd84259d66Cd46123540766Be93DFE6D43130D7",
+    "tusd": "0x4c14629dAfF3CBd8968F42c574eDb278986CFB96",
     "contracts": {
       "PromptPayTreasury": {
         "address": "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0",
         "deployBlock": 53236130,
+        "previous": []
+      },
+      "PromptPayTreasuryTusd": {
+        "address": "0x023cb527983155E6cC88E36063FDFEef32Ced9e3",
+        "deployBlock": 53255891,
+        "previous": []
+      },
+      "TestUSD": {
+        "address": "0x4c14629dAfF3CBd8968F42c574eDb278986CFB96",
+        "deployBlock": 53255879,
+        "previous": []
+      },
+      "EthToTusdSwap": {
+        "address": "0xA7a1aD526859d81B8C0507a9ef408d0fA6466859",
+        "deployBlock": 53255879,
         "previous": []
       }
     }
