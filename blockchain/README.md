@@ -9,7 +9,7 @@ Foundry project for the contracts in `docs/SPEC.md` (PromptPay PayFi + Protected
 - 55 Foundry tests pass (27 PromptPayTreasury + 28 ProtectedBooking).
 - Shared package `@ethcm/contracts` (`shared/contracts/`) has `addresses.json`, generated ABIs for both contracts, EIP-712 helpers and 12 tests.
 - Optimism Sepolia and Arbitrum Sepolia deployments are live; mainnet is not deployed (needs explicit approval).
-- Court 8 test dispute `260` ruled `0` (seller paid 0.10 USDC); backend dispute `261` ruled `1` (seller paid 1 USDC); refund-path dispute `262` ruled `2` at 20:36 +07 (seller paid 0, payer refunded 0.10 USDC); agent dispute `265` is Disputed (checked 20:37 +07).
+- Court 8 test dispute `260` ruled `0` (seller paid 0.10 USDC); backend dispute `261` ruled `1` (seller paid 1 USDC); refund-path dispute `262` ruled `2` at 20:36 +07 (seller paid 0, payer refunded 0.10 USDC); agent dispute `265` ruled `2` at 22:12:18 +07 (seller paid 0, payer refunded 1.00 USDC; Ruled/payout tx `0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e`, block `341250768`).
 
 ## Commands
 
@@ -103,7 +103,8 @@ Refund timing verified on the live 60-second testnet deployment (26 Dec, 17:43�
 - dispute: `0x663d601850a8628f4a7bc6197c108164fc673d1d9c9224847bf0aab536d1b96a` (block `341224031`, 20:17:03 +07) — `disputeId` `265`, court 8, template 216.
 - agent evidence: `0xfe1cbd403d465ef908d4d129e9b0bfed548694d79d9dbabc7166bf08c5526d60` (block `341224043`, 20:17:07 +07)
 - seller statement: `0xa662d56d0a86a14da0914b8a8b84eec5ad94e99871809b61d93b14fe56743731` (block `341224092`, 20:17:21 +07)
-- State at 20:37 +07: still status `4` (Disputed), disputeId `265`, ruling 0 (unset); `disputeToBooking(265) = 0x3d401894…aa8fea`; watcher `aut_2b280ad68001BgYNZlzPy0qHAz` every 10 min.
+- State at 20:37 +07 (historical): status `4` (Disputed), disputeId `265`, ruling 0 (unset); `disputeToBooking(265) = 0x3d401894…aa8fea`; watcher `aut_2b280ad68001BgYNZlzPy0qHAz` every 10 min.
+- **Final ruling `2` at 22:12:18 +07** (block `341250768`, tx `0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e`, status 1): seller paid 0, payer paid 1,000,000 raw USDC (1.00 USDC); USDC Transfer 1,000,000 from ProtectedBooking to payer `0x86C239…aFe1`; booking status 5 (Ruled). Watcher fired. Flow GUI at 22:36 +07: 5 bookings (4 Ruled, 1 Released); all four disputes ruled; 265 shows Ruled / “Payer was refunded”; 13/13 settings match.
 - Template registration happens in the constructor. Varad's backend can file further Court 8 disputes via the live backend; evidence is submitted separately via Kleros EvidenceModule.
 
 ## Flow check GUI
@@ -115,7 +116,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 # open http://127.0.0.1:4173/blockchain/flow-gui/
 ```
 
-It reads events and config directly from the Optimism Sepolia and Arbitrum Sepolia public RPCs, lights up the state diagrams, shows config mismatch checks and a live event trace. No wallet or writes. Details in `blockchain/flow-gui/README.md`. Headless check at 19:05 +07 confirmed it renders booking `0x48a5…06c6` as **Ruled**, ruling 0, seller 0.10 / payer 0.00, with the Ruled tx link; at 19:27 +07 it showed 4 bookings (262 latest, Disputed 0.10 USDC) and 14/14 config rows OK.
+It reads events and config directly from the Optimism Sepolia and Arbitrum Sepolia public RPCs, lights up the state diagrams, shows config mismatch checks and a live event trace. No wallet or writes. Details in `blockchain/flow-gui/README.md`. Headless check at 19:05 +07 confirmed it renders booking `0x48a5…06c6` as **Ruled**, ruling 0, seller 0.10 / payer 0.00, with the Ruled tx link; at 19:27 +07 it showed 4 bookings (262 latest, Disputed 0.10 USDC) and 14/14 config rows OK. At 22:36 +07 (after 265 ruling) it showed 5 bookings (4 Ruled, 1 Released), all four disputes Ruled, 265 as Ruled / “Payer was refunded”, and “All 13 contract settings match”.
 
 ## Keys
 
@@ -124,5 +125,5 @@ All role keys live only in `blockchain/.env` (mode 600, gitignored). Forge loads
 ## Not yet done
 
 - Optimism mainnet deploy (requires explicit approval; spends funds) and Arbitrum One deploy only if the sponsor confirms Court 34.
-- Agent dispute `265` awaiting ruling (checked 20:37 +07).
+- All four testnet disputes (260, 261, 262, 265) are finalized; no pending disputes.
 - `docs/SPEC.md` §3.2/§0 and the root README testnet section are already updated via merged PRs #22/#23.
