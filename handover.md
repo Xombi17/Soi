@@ -4,11 +4,14 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Piyush
 
-- **Last updated:**
-- **Done:**
-- **In progress:**
-- **Next steps:**
+- **Last updated:** 26 Dec 2026, 16:20
+- **Done:** Phases 1-2. Foundry project, section 3 interfaces, `@ethcm/contracts` (addresses.json, generated ABI, EIP-712 helpers, 7 tests), and `PromptPayTreasury` + 27 tests. Deployed on Optimism Sepolia at `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`; owner `0x287Ff3c4Be754b9A505d8d0eF7C109D53e156808`, treasury `0xe1e4c4c2E05d601e3601d6f1b1F0Ff8049D8113E`, refundDelay 60s, processingTimeout 600s. Smoke payment reached Settled (txs in `blockchain/README.md`). `quoteSigner` is set to `0x0B0D130f8123856c1Bc69E4c8219F51AF74779Bf` and `operator` to `0xf9492B2a471Fe73137e5a44431003Be47e3cA670`. `addresses.json` updated.
+- **In progress:** Phase 3 - mainnet deployment and verification pending explicit approval; `ProtectedBooking` not started.
+- **Next steps:** Mainnet deploy once approved; then Phase 4 `ProtectedBooking`, tests, dispute template and Arbitrum Sepolia deployment.
 - **Blockers / notes:**
+  - **Varad, unblocked:** `@ethcm/contracts` now exists. Use `getContractAddress("optimismSepolia", "PromptPayTreasury")`, `abi/PromptPayTreasury.json`, and `quoteTypedData`/`hashQuoteTypedData`. Contract ABI/domain match your `TREASURY_ABI` and `QUOTE_TYPED_DATA`. Live config: `TREASURY_CHAIN_ID=11155420`, `TREASURY_ADDRESS=0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`, and the quote signer/operator keys for the addresses above.
+  - **Team decision (SPEC 3.2):** KlerosCore reads 3 words from `extraData` (courtId, minJurors, disputeKitId). SPEC's 2-word encoding is unsafe. I recommend `abi.encode(uint256(courtId), uint256(minJurors), uint256(1))` (classic dispute kit). Needs all three to agree.
+  - Mainnet deploy requires explicit approval.
 
 ## Shreysh
 
