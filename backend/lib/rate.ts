@@ -77,15 +77,15 @@ export function createRateSource({
 
 export const getRate = createRateSource();
 
-/** USDC 6-decimal units for a THB amount in satang, spread included, rounded up. */
-export function usdcForSatang(satang: bigint, rate: Rate): bigint {
+/** USDC micro-units, rounded up. Pass zero spread for the preview's pre-fee amount. */
+export function usdcForSatang(satang: bigint, rate: Rate, spreadBps: 0 | Rate["spreadBps"] = rate.spreadBps): bigint {
   const mid = parseDecimal(rate.thbPerUsdc, RATE_DECIMALS);
   if (mid === null || mid <= 0n) throw new Error("invalid exchange rate");
   const numerator =
     satang *
     10n ** BigInt(RATE_DECIMALS) *
     10n ** BigInt(USDC_DECIMALS) *
-    BigInt(10_000 + rate.spreadBps);
+    BigInt(10_000 + spreadBps);
   // 100 satang per baht, 10_000 bps per unit.
   const denominator = mid * 100n * 10_000n;
   return (numerator + denominator - 1n) / denominator;

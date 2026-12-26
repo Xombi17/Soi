@@ -10,6 +10,7 @@ From the repo root:
 - If the pnpm launcher fails on Windows: `pnpm_config_manage_package_manager_versions=false npx -y pnpm@12.8.1 --filter frontend dev`.
 
 ## Decisions
+- Live /pay calls /api/quote/preview for supported Thai PromptPay transfers before connecting. Only eligible previews proceed to a signed quote. External or over-cap QRs stay in preview and can link to /test-qr.
 - With both modes live, the landing demo opens `/demo`. It reads the API without wallet signatures. The KBank sample is unrelated to the simulated shop payout. Receipt links pass `?order=`. Dispute 262 links straight to the contract ruling because this API has no stored terms for it.
 - Screens come in two versions, chosen at build time by `NEXT_PUBLIC_QUICKPAY` and `NEXT_PUBLIC_BOOKING`: `mock` (default, in-memory demo data), `live` (needs `NEXT_PUBLIC_API_URL`), `off`. A route's `page.tsx` picks `demo.tsx` beside it or a screen in `components/live/`. Compare `process.env.NEXT_PUBLIC_…` there directly and import dynamically, or wallet code lands in the demo build.
 - Quick Pay live is on Optimism Sepolia; booking live is on Arbitrum Sepolia (`lib/live/booking/`, `components/live/booking/`). `/wallet` and `/top-up` are live when either is. `useWallet("booking")` reads the booking chain.
@@ -37,7 +38,7 @@ From the repo root:
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
 
 ## Addresses and URLs
-- https://ethchiangmai.vercel.app/demo runs both modes live on testnets. The example order expires after seven days. Refresh exampleOrder and exampleTx in lib/live/demo.ts together.
+- https://ethchiangmai.vercel.app/demo runs both modes live on testnets. The deployed /scan accepts a static PromptPay payload through Paste text and shows the masked details on /pay. The example order expires after seven days. Refresh exampleOrder and exampleTx in lib/live/demo.ts together.
 - Contract and USDC addresses come from `@ethcm/contracts/addresses.json`. Never type them.
 - API: https://ethchiangmai-api.vercel.app, real testnet. It accepts browser calls only from `http://localhost:3000` and https://ethchiangmai.vercel.app, so run live mode on port 3000.
 
