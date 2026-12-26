@@ -90,6 +90,17 @@ export type BridgePayout = {
 const MAX_ETH = 1_000n * 10n ** 18n;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
 
+/** Money-style display: round to the nearest step and trim trailing zeros. */
+export function formatMoney(value: bigint, decimals: number, places: number): string {
+  const unit = 10n ** BigInt(decimals - places);
+  if (value > 0n && value < unit / 2n) return `<0.${"0".repeat(places - 1)}1`;
+  const scaled = (value + unit / 2n) / unit;
+  const base = 10n ** BigInt(places);
+  const whole = scaled / base;
+  const frac = (scaled % base).toString().padStart(places, "0").replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : whole.toString();
+}
+
 /** Parses a human ETH input; null for empty, malformed, zero or over 1,000 ETH. */
 export function parseEthInput(text: string): bigint | null {
   const value = text.trim();

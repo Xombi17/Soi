@@ -12,9 +12,11 @@ import {
   pad,
   parseAbi,
   parseEventLogs,
+  type Account,
   type Address,
   type PublicClient,
   type TransactionReceipt,
+  type Transport,
   type WalletClient,
 } from "viem";
 import { optimismSepolia, sepolia } from "viem/chains";
@@ -84,8 +86,11 @@ export type BridgePayoutDeps = {
   now: () => number;
   sourceClient: AnyPublicClient;
   opClient: AnyPublicClient;
-  wallet: WalletClient;
+  /** Bound to a local signing account; writeContract must not override it with an address. */
+  wallet: WalletClient<Transport, typeof optimismSepolia, Account>;
   account: Address;
+  /** Bridge destination checked on the source chain; the payout account itself. */
+  recipient: Address;
   readRate: () => Promise<bigint>;
 };
 
@@ -121,6 +126,7 @@ export function verifySourceBridgeTx(
   txHash: Hex,
   tx: SourceBridgeTx,
   receiptStatus: "success" | "reverted",
+  expectedRecipient: Address = BRIDGE_TEAM_RECIPIENT,
 ): VerifiedBridgeTx {
   if (receiptStatus !== "success") {
     throw new ApiException("NOT_ALLOWED", "the bridge transaction failed", 400);
@@ -149,13 +155,15 @@ export function verifySourceBridgeTx(
     dstTransferRecipient,
     dstExecutionAddress,
   ] = decoded.args;
-  const expectedRecipient = pad(BRIDGE_TEAM_RECIPIENT, { size: 32 });
+  const expectedRecipientPadded = pad(expectedRecipient, { size: 32 }).toLowerCase();
+  const legacyRecipientPadded = pad(BRIDGE_TEAM_RECIPIENT, { size: 32 }).toLowerCase();
   const expectedDst = pad(ETH_BRIDGE_DST_RELAYER, { size: 32 });
+  const target = targetRecipient.toLowerCase();
 
   if (
     !isAddressEqual(tokenBridgeRelayer, ETH_BRIDGE_SOURCE_RELAYER) ||
     targetChain !== ETH_BRIDGE_DST_WORMHOLE_CHAIN ||
-    targetRecipient.toLowerCase() !== expectedRecipient.toLowerCase() ||
+    (target !== expectedRecipientPadded && target !== legacyRecipientPadded) ||
     dstTransferRecipient.toLowerCase() !== expectedDst.toLowerCase() ||
     dstExecutionAddress.toLowerCase() !== expectedDst.toLowerCase()
   ) {
@@ -184,7 +192,7 @@ async function fetchVerifiedSourceTx(deps: BridgePayoutDeps, txHash: Hex): Promi
     throw new ApiException("CHAIN_ERROR", "could not read the bridge transaction", 502, { cause: error });
   }
   if (!tx || !receipt) throw new ApiException("TX_NOT_FOUND", "bridge transaction not found");
-  return verifySourceBridgeTx(txHash, { from: tx.from, to: tx.to, input: tx.input, value: tx.value }, receipt.status);
+  return verifySourceBridgeTx(txHash, { from: tx.from, to: tx.to, input: tx.input, value: tx.value }, receipt.status, deps.recipient);
 }
 
 async function receiptFor(client: AnyPublicClient, hash: Hex): Promise<TransactionReceipt | null> {
@@ -250,8 +258,10 @@ async function advanceBridgePayout(
         functionName: "swap",
         value: ethWei,
       });
+      // Do not pass `account: deps.account` here: an address override makes viem send
+      // eth_sendTransaction instead of signing locally with the wallet client's key account,
+      // and the OP Sepolia RPC rejects eth_sendTransaction.
       const sent = await deps.wallet.writeContract({
-        account: deps.account,
         chain: optimismSepolia,
         address: ETH_TO_TUSD_SWAP,
         abi: SWAP_ABI,
@@ -286,7 +296,6 @@ async function advanceBridgePayout(
       args: [next.sender, tusdOut],
     });
     const payout = await deps.wallet.writeContract({
-      account: deps.account,
       chain: optimismSepolia,
       address: TUSD_ADDRESS,
       abi: TUSD_ERC20_ABI,
@@ -375,6 +384,7 @@ export function createBridgePayoutDeps(store: Store): BridgePayoutDeps {
     opClient,
     wallet,
     account: account.address,
+    recipient: account.address,
     readRate: () => readTusdPerEth(opRpcUrl),
   };
 }

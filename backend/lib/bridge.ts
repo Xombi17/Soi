@@ -1,6 +1,8 @@
 import { getContractAddress, getNetwork } from "@ethcm/contracts";
-import { createPublicClient, http, parseAbi, type Hex } from "viem";
+import { createPublicClient, http, parseAbi, type Address, type Hex } from "viem";
 import { optimismSepolia, sepolia } from "viem/chains";
+
+import { keyAccount } from "@/lib/chain/settings";
 
 /** OP Sepolia tUSD bridge stack. Testnet only. */
 export const BRIDGE_CHAIN_ID = 11155420;
@@ -15,8 +17,15 @@ export const ETH_BRIDGE_SOURCE_RELAYER = "0xb0b2119067cF04fa959f654250BD49fE1BD6
 export const ETH_BRIDGE_RELAYER_WITH_REFERRER = "0xA4918ee5910679aed9Aa8fb2e1241dAae8AE0Aa0" as const;
 export const ETH_BRIDGE_DST_RELAYER = "0xD9AA4f8Ac271B3149b8C3d1D0f999Ef7cb9af9EC" as const;
 export const ETH_SEPOLIA_WORMHOLE_CORE = "0x4a8bc80Ed5a4067f1CCf107057b8270E0cC11A78" as const;
-/** Team-owned operator wallet on OP Sepolia that receives the bridged ETH and issues tUSD. */
+/** Fallback team wallet when no valid OPERATOR_KEY is configured. */
 export const BRIDGE_TEAM_RECIPIENT = "0xf9492B2a471Fe73137e5a44431003Be47e3cA670" as const;
+
+/** The bridge sends ETH to the wallet that pays out tUSD, so bridged ETH refills its float. */
+export function bridgeRecipient(): Address {
+  const key = process.env.OPERATOR_KEY;
+  const account = key ? keyAccount(key) : undefined;
+  return account?.address ?? BRIDGE_TEAM_RECIPIENT;
+}
 export const EXECUTOR_TESTNET_API = "https://executor-testnet.labsapis.com";
 /** GasInstruction(bytes16 gasLimit=650000, bytes16 msgValue=0) in Executor relayInstructions layout. */
 export const ETH_BRIDGE_RELAY_INSTRUCTIONS = "0x010000000000000000000000000009eb1000000000000000000000000000000000" as const;
@@ -130,7 +139,7 @@ export type EthBridgeQuote = {
   sourceRelayer: typeof ETH_BRIDGE_SOURCE_RELAYER;
   relayerWithReferrer: typeof ETH_BRIDGE_RELAYER_WITH_REFERRER;
   dstRelayer: typeof ETH_BRIDGE_DST_RELAYER;
-  recipient: typeof BRIDGE_TEAM_RECIPIENT;
+  recipient: Address;
 };
 
 type ExecutorQuote = { signedQuote: Hex; estimatedCost: string };
@@ -148,7 +157,12 @@ function parseExecutorQuote(raw: unknown): ExecutorQuote {
 }
 
 /** Validates the upstream response and builds the value the source contract needs. */
-export function buildEthBridgeQuote(ethWei: bigint, messageFee: bigint, raw: unknown): EthBridgeQuote {
+export function buildEthBridgeQuote(
+  ethWei: bigint,
+  messageFee: bigint,
+  raw: unknown,
+  recipient: Address = BRIDGE_TEAM_RECIPIENT,
+): EthBridgeQuote {
   const { signedQuote, estimatedCost } = parseExecutorQuote(raw);
   const executionFee = BigInt(estimatedCost);
   if (ethWei <= 0n || messageFee < 0n || executionFee < 0n) throw new Error("invalid bridge quote amounts");
@@ -166,7 +180,7 @@ export function buildEthBridgeQuote(ethWei: bigint, messageFee: bigint, raw: unk
     sourceRelayer: ETH_BRIDGE_SOURCE_RELAYER,
     relayerWithReferrer: ETH_BRIDGE_RELAYER_WITH_REFERRER,
     dstRelayer: ETH_BRIDGE_DST_RELAYER,
-    recipient: BRIDGE_TEAM_RECIPIENT,
+    recipient,
   };
 }
 
@@ -195,5 +209,5 @@ export async function getEthBridgeQuote(ethWei: bigint, opts: { rpcUrl?: string;
     abi: MESSAGE_FEE_ABI,
     functionName: "messageFee",
   });
-  return buildEthBridgeQuote(ethWei, messageFee, raw);
+  return buildEthBridgeQuote(ethWei, messageFee, raw, bridgeRecipient());
 }

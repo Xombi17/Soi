@@ -1,4 +1,4 @@
-import { encodeFunctionData, getAddress, pad, type PublicClient, type WalletClient } from "viem";
+import { encodeFunctionData, getAddress, pad, type PublicClient } from "viem";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -63,8 +63,9 @@ function deps(overrides: { balance?: bigint } = {}) {
     now: () => 1_000,
     sourceClient: { getTransaction, getTransactionReceipt } as unknown as PublicClient,
     opClient: { getBalance, simulateContract, waitForTransactionReceipt } as unknown as PublicClient,
-    wallet: { writeContract } as unknown as WalletClient,
+    wallet: { writeContract } as unknown as BridgePayoutDeps["wallet"],
     account: operator,
+    recipient: operator,
     readRate: async () => 1_577_000_000n,
   };
   return { client, store, getTransaction, getBalance, simulateContract, writeContract, waitForTransactionReceipt };
@@ -93,6 +94,10 @@ describe("bridge tUSD payout", () => {
       functionName: "transfer",
       args: [sender, 315_400n],
     }));
+    // The wallet client already holds the local key account. Passing an address override would
+    // make viem send eth_sendTransaction, which the OP Sepolia RPC rejects.
+    expect(d.writeContract.mock.calls[0]![0]).not.toHaveProperty("account");
+    expect(d.writeContract.mock.calls[1]![0]).not.toHaveProperty("account");
 
     const again = await convertBridge(d.client, sourceTx);
     expect(again).toEqual(paid);

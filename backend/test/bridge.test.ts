@@ -72,6 +72,12 @@ describe("direct ETH bridge quote helpers", () => {
     });
   });
 
+  it("uses the configured payout account as the bridge recipient", () => {
+    const payoutAccount = getAddress("0x001bc7be5e724a04b48f331c43c84079705bf601");
+    expect(buildEthBridgeQuote(200_000_000_000_000n, 0n, { signedQuote, estimatedCost: "1" }, payoutAccount).recipient)
+      .toBe(payoutAccount);
+  });
+
   it("rejects malformed upstream executor responses", () => {
     expect(() => buildEthBridgeQuote(1n, 0n, { signedQuote: "0x1234", estimatedCost: "10" })).toThrow();
     expect(() => buildEthBridgeQuote(1n, 0n, { signedQuote, estimatedCost: "abc" })).toThrow();
@@ -119,6 +125,23 @@ describe("bridge payout verification", () => {
       },
       "success",
     )).toEqual({ sourceTx, sender, ethWei: 200_000_000_000_000n });
+  });
+
+  it("checks the recipient against the payout account when configured", () => {
+    const payoutAccount = getAddress("0x001bc7be5e724a04b48f331c43c84079705bf601");
+    const tx = {
+      from: sender,
+      to: ETH_BRIDGE_RELAYER_WITH_REFERRER,
+      input: bridgeInput(payoutAccount),
+      value: 206_999_762_500_000n,
+    };
+    expect(verifySourceBridgeTx(sourceTx, tx, "success", payoutAccount)).toEqual({
+      sourceTx, sender, ethWei: 200_000_000_000_000n,
+    });
+    expect(() => verifySourceBridgeTx(sourceTx, tx, "success")).toThrow(/not for our wallet/);
+    // A source tx created before the recipient switch, sent to the legacy team wallet, is still valid.
+    const legacyTx = { ...tx, input: bridgeInput(BRIDGE_TEAM_RECIPIENT) };
+    expect(verifySourceBridgeTx(sourceTx, legacyTx, "success", payoutAccount).sender).toBe(sender);
   });
 
   it("refuses failed transactions and calls that send ETH somewhere else", () => {

@@ -1,17 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useReadContract } from "wagmi";
-import { formatEther, formatUnits } from "viem";
+import { useConnection, useReadContract, useSwitchChain, useWatchAsset } from "wagmi";
+import { formatEther } from "viem";
 import type { Hex } from "@ethcm/api";
 import { ConnectButton, shortAddress, useWallet } from "@/components/live/connect";
 import { Copy } from "@/components/live/copy";
-import { Bar, Dot, Icon, Note, Screen } from "@/components/soi";
+import { Bar, Dot, Icon, Screen } from "@/components/soi";
 import { ethSepoliaTxUrl, txUrl } from "@/lib/live/chain";
 import { useAction } from "@/lib/live/booking/use-action";
 import {
   convertBridge,
   ethBridgeCall,
+  formatMoney,
   parseEthInput,
   quoteBridge,
   quoteEthBridge,
@@ -24,11 +25,14 @@ import "@/app/bridge/bridge.css";
 
 const SOURCE_GAS_RESERVE = 100_000_000_000_000n; // 0.0001 ETH for the Ethereum Sepolia bridge transaction
 const POLL_MS = 15_000;
+const PENDING_KEY = "tusd-bridge-pending";
 
+const ETH_STEP = 100_000_000_000_000n; // 0.0001 ETH: compact, roughly $0.30 at $3,000/ETH
 const trim = (value: string) => value.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") || "0";
-const ethText = (wei: bigint | undefined) => (wei === undefined ? "…" : `${trim(formatEther(wei))} ETH`);
+
+const ethText = (wei: bigint | undefined) => (wei === undefined ? "…" : `${formatMoney(wei, 18, 4)} ETH`);
 const tusdText = (raw: bigint | string | undefined) =>
-  raw === undefined ? "…" : `${trim(formatUnits(BigInt(raw), 6))} tUSD`;
+  raw === undefined ? "…" : `${formatMoney(BigInt(raw), 6, 2)} tUSD`;
 
 function BridgeFailure({ outcome, hash }: { outcome: ReturnType<typeof useAction>["outcome"]; hash?: Hex }) {
   if (!outcome || outcome.kind === "done") return null;
@@ -50,11 +54,16 @@ export function TusdBridgeScreen() {
   const source = useWallet("bridgeSource");
   const { ready, address } = source;
   const bridgeSend = useAction();
+  const { chainId } = useConnection();
+  const { mutateAsync: switchChainAsync } = useSwitchChain();
+  const addToken = useWatchAsset();
   const [amountText, setAmountText] = useState("");
   const [notice, setNotice] = useState<string>();
   const [checkingQuote, setCheckingQuote] = useState(false);
-  const [pending, setPending] = useState<{ sourceTx: Hex; sender: Hex; ethWei: bigint }>();
+  const [pending, setPending] = useState<{ sourceTx: Hex; ethWei: string }>();
   const [payoutError, setPayoutError] = useState<string>();
+  const [tokenBusy, setTokenBusy] = useState(false);
+  const [tokenNote, setTokenNote] = useState<{ ok: boolean; text: string }>();
   const [last, setLast] = useState<{ sourceTx: Hex; payoutTxHash: Hex; ethWei: bigint; tusdOut: string }>();
 
   const tusd = useReadContract({
@@ -82,6 +91,44 @@ export function TusdBridgeScreen() {
     return () => document.removeEventListener("visibilitychange", shown);
   }, [source.refresh, tusd.refetch]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Keep polling the same bridge payout after a page reload so a paid request is never lost.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(PENDING_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { sourceTx?: unknown; ethWei?: unknown };
+      if (
+        typeof saved.sourceTx === "string" && /^0x[0-9a-fA-F]{64}$/.test(saved.sourceTx)
+        && typeof saved.ethWei === "string" && /^\d{1,30}$/.test(saved.ethWei)
+      ) {
+        const sourceTx = saved.sourceTx as Hex;
+        setPending((current) => current ?? { sourceTx, ethWei: saved.ethWei as string });
+      }
+    } catch {
+      // Storage can be unavailable in privacy modes; the live page still works.
+    }
+  }, []);
+
+  const addTusdToWallet = async () => {
+    if (!address || tokenBusy) return;
+    setTokenNote(undefined);
+    setTokenBusy(true);
+    try {
+      if (chainId !== TUSD_CHAIN_ID) await switchChainAsync({ chainId: TUSD_CHAIN_ID });
+      const added = await addToken.mutateAsync({
+        type: "ERC20",
+        options: { address: TUSD_ADDRESS, symbol: "tUSD", decimals: 6 },
+      });
+      setTokenNote(added
+        ? { ok: true, text: "tUSD added to your wallet. If you do not see it, enable tUSD in your wallet's token list." }
+        : { ok: false, text: `Your wallet did not add tUSD. Add token ${TUSD_ADDRESS} on Optimism Sepolia with 6 decimals.` });
+    } catch {
+      setTokenNote({ ok: false, text: `Could not add tUSD automatically. Add token ${TUSD_ADDRESS} on Optimism Sepolia with 6 decimals.` });
+    } finally {
+      setTokenBusy(false);
+    }
+  };
+
   // Ask the backend to credit tUSD once the source transaction is mined. It is idempotent, so
   // polling the same transaction is safe; if the operator has no float yet it waits for the ETH.
   useEffect(() => {
@@ -95,6 +142,7 @@ export function TusdBridgeScreen() {
         if (credited.status === "paid" && credited.payoutTxHash && credited.tusdOut) {
           setPayoutError(undefined);
           setPending(undefined);
+          try { localStorage.removeItem(PENDING_KEY); } catch { /* storage unavailable */ }
           setLast({
             sourceTx: pending.sourceTx,
             payoutTxHash: credited.payoutTxHash,
@@ -150,16 +198,15 @@ export function TusdBridgeScreen() {
     && !shortGas && !busy;
   const label = bridgeSend.busy === "wallet" ? "Confirm in your wallet"
     : bridgeSend.busy === "mining" ? "Bridging…"
-    : bridgeSend.busy === "checking" ? "Checking…"
-    : checkingQuote ? "Checking…"
-    : pending ? (payoutError ? "Waiting for tUSD… retrying" : "Sending tUSD to your wallet…")
-    : "Bridge & Convert to tUSD";
+    : bridgeSend.busy === "checking" || checkingQuote ? "Checking…"
+    : pending ? "Converting to tUSD…"
+    : "Bridge & Convert";
 
   const setMax = () => {
     if (source.eth === undefined) return;
     const fee = bridgeFee ?? 0n;
     const max = source.eth > SOURCE_GAS_RESERVE + fee ? source.eth - SOURCE_GAS_RESERVE - fee : 0n;
-    if (max > 0n) setAmountText(trim(formatEther(max)));
+    if (max > 0n) setAmountText(trim(formatEther(max >= ETH_STEP ? (max / ETH_STEP) * ETH_STEP : max)));
   };
 
   const bridge = async () => {
@@ -174,18 +221,20 @@ export function TusdBridgeScreen() {
       try {
         fresh = await quoteEthBridge(ethWei);
       } catch {
-        setNotice("Could not refresh the bridge quote. Nothing was sent. Try again.");
+        setNotice("Could not refresh the quote. Try again.");
         return;
       }
       if (fresh.totalValueWei !== bridgeQuote.data.totalValueWei) {
         void bridgeQuote.refetch();
-        setNotice("The bridge fee changed. Check the new total, then tap again. Nothing was sent.");
+        setNotice("The bridge fee changed. Check the new total and try again.");
         return;
       }
       const outcome = await bridgeSend.run(ethBridgeCall(fresh, address));
       if (outcome?.kind === "done") {
         setAmountText("");
-        setPending({ sourceTx: outcome.hash, sender: address, ethWei });
+        const next = { sourceTx: outcome.hash, ethWei: ethWei.toString() };
+        setPending(next);
+        try { localStorage.setItem(PENDING_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
         void source.refresh();
       }
     } finally {
@@ -197,77 +246,100 @@ export function TusdBridgeScreen() {
     <Screen className="bridge-tusd">
       <Bar title="Bridge & Convert" back="/top-up" here="wallet" />
       <main>
-        <h1>Bridge &amp; Convert<Dot /></h1>
-        <p>Send test ETH on Ethereum Sepolia. We bridge it to our wallet on Optimism Sepolia and send you the tUSD equivalent automatically — no second transaction.</p>
+        <header className="bridge-head">
+          <h1>Bridge &amp; Convert<Dot /></h1>
+          <p>Sepolia ETH → Optimism Sepolia tUSD</p>
+        </header>
 
-        <div className="bridge-wallet">
-          {!ready ? <p role="status">Checking your wallet…</p> : !address ? (
-            <><p>Connect the wallet you will use on Ethereum Sepolia.</p><ConnectButton className="btn ink">Connect wallet</ConnectButton></>
-          ) : (
-            <>
-              <span className="mono" title={address}>{shortAddress(address)}</span>
-              <Copy text={address} label="Copy address" iconOnly className="funds-icon" />
-              <button type="button" className="funds-icon" aria-label="Refresh balances" title="Refresh balances" onClick={refresh}><Icon name="again" /></button>
-            </>
+        <section className="bridge-card" aria-label="Bridge and convert">
+          <div className="bridge-wallet">
+            {!ready ? <p role="status">Checking your wallet…</p> : !address ? (
+              <><p>Connect a wallet to continue.</p><ConnectButton className="btn ink">Connect wallet</ConnectButton></>
+            ) : (
+              <>
+                <span className="bridge-account">
+                  <span className="mono" title={address}>{shortAddress(address)}</span>
+                  <Copy text={address} label="Copy address" iconOnly className="bridge-icon" />
+                  <button type="button" className="bridge-icon" aria-label="Refresh balances" title="Refresh balances" onClick={refresh}><Icon name="again" /></button>
+                </span>
+                <button type="button" className="bridge-token" onClick={() => void addTusdToWallet()} disabled={!address || tokenBusy}
+                  title="Adds tUSD on Optimism Sepolia; your wallet may ask to switch networks">
+                  {tokenBusy ? "Adding…" : "+ Add tUSD"}
+                </button>
+              </>
+            )}
+            {tokenNote && (
+              <p className={tokenNote.ok ? "bridge-ok bridge-token-note" : "bridge-problem bridge-token-note"} role={tokenNote.ok ? "status" : "alert"}>
+                {tokenNote.text}
+              </p>
+            )}
+          </div>
+
+          {address && (
+            <dl className="bridge-balances">
+              <div><dt>Ethereum Sepolia</dt><dd>{ethText(source.eth)}</dd></div>
+              <div><dt>Optimism Sepolia</dt><dd>{tusd.data === undefined ? "…" : tusdText(tusd.data)}</dd></div>
+            </dl>
           )}
-        </div>
-
-        <section className="bridge-step" aria-labelledby="bridge-step-one">
-          <h2 id="bridge-step-one"><span>1</span> Bridge &amp; Convert</h2>
-          <p>Confirm one transaction on Ethereum Sepolia. Wormhole delivers the ETH to our Payout wallet on Optimism Sepolia after Ethereum finality (~15–20 min). We then send the tUSD equivalent to your address automatically.</p>
 
           {address && !source.rightChain && (
-            <><Note icon="network" loud>Your wallet is on another network. Switch it to Ethereum Sepolia to bridge.</Note>
-              <button type="button" className="btn ink wide" onClick={() => void source.switchChain()}>Switch to Ethereum Sepolia</button></>
+            <div className="bridge-switch">
+              <p>Wallet is on another network.</p>
+              <button type="button" className="btn ink small" onClick={() => void source.switchChain()}>Switch to Sepolia</button>
+            </div>
           )}
 
-          <p className="bridge-balances">
-            Ethereum Sepolia ETH: <b>{address ? ethText(source.eth) : "–"}</b>
-            {address && <> · Optimism Sepolia tUSD: <b>{tusd.data === undefined ? "…" : tusdText(tusd.data)}</b></>}
-          </p>
-
-          <label htmlFor="bridge-amount">ETH to bridge &amp; convert</label>
-          <div className="bridge-amount">
-            <input id="bridge-amount" value={amountText}
-              onChange={(event) => { setAmountText(event.target.value); setNotice(undefined); setLast(undefined); setPayoutError(undefined); bridgeSend.reset(); }}
-              placeholder="0.0002" inputMode="decimal" autoComplete="off" spellCheck={false} disabled={busy} />
-            <button type="button" onClick={setMax} disabled={!source.eth || busy}>Max</button>
+          <div className="bridge-field">
+            <div className="bridge-field-head">
+              <label htmlFor="bridge-amount">You send</label>
+              <span>Ethereum Sepolia</span>
+            </div>
+            <div className="bridge-amount">
+              <input id="bridge-amount" value={amountText}
+                onChange={(event) => { setAmountText(event.target.value); setNotice(undefined); setLast(undefined); setPayoutError(undefined); bridgeSend.reset(); }}
+                placeholder="0.0002" inputMode="decimal" autoComplete="off" spellCheck={false} disabled={busy} />
+              <span className="bridge-unit">ETH</span>
+              <button type="button" onClick={setMax} disabled={!source.eth || busy}>Max</button>
+            </div>
+            {invalid && <p className="bridge-problem" role="alert">Enter an amount above 0.</p>}
+            {shortGas && <p className="bridge-problem">Not enough Sepolia ETH for the amount plus gas.</p>}
           </div>
-          {invalid && <p className="bridge-problem" role="alert">Enter an ETH amount above 0, up to 1,000 ETH.</p>}
+
           {ethWei !== null && (
-            <p className="bridge-quote" aria-live="polite">
-              {bridgeQuote.isError && !bridgeReady ? "Could not get a bridge quote. Try again."
-                : tusdQuote.isError && !tusdReady ? "Could not get a tUSD quote. Try again."
-                : !bridgeReady || !tusdReady ? "Checking the route and rate…"
+            <div className="bridge-summary" aria-live="polite">
+              {bridgeQuote.isError && !bridgeReady ? <p className="bridge-problem">Could not get a bridge quote. Try again.</p>
+                : tusdQuote.isError && !tusdReady ? <p className="bridge-problem">Could not get a tUSD quote. Try again.</p>
+                : !bridgeReady || !tusdReady ? <p>Checking…</p>
                 : bridgeQuote.data && tusdQuote.data && bridgeFee !== undefined && bridgeTotal !== undefined ? (
-                  <>You receive <b>{tusdText(tusdQuote.data.tusdOut)}</b> <span>Bridge fee {ethText(bridgeFee)} · total {ethText(bridgeTotal)}</span></>
-                ) : "Checking the route and rate…"}
-            </p>
+                  <>
+                    <div className="bridge-receive"><span>You receive</span><b>{tusdText(tusdQuote.data.tusdOut)}</b></div>
+                    <p>Fee {ethText(bridgeFee)} · Total {ethText(bridgeTotal)}</p>
+                  </>
+                ) : <p>Checking…</p>}
+            </div>
           )}
-          {shortGas && <Note icon="alert" loud>Keep a little Sepolia ETH for the source transaction fee. Enter a smaller amount or add Ethereum Sepolia ETH.</Note>}
+
           <button type="button" className="btn go wide" disabled={!canBridge} aria-busy={busy} onClick={() => void bridge()}>{label}</button>
           {notice && <p className="bridge-problem" role="alert">{notice}</p>}
           <BridgeFailure outcome={bridgeSend.outcome} hash={bridgeSend.hash} />
 
           {pending && (
-            <div className="bridge-ok" role="status">
-              <p>Bridge transaction sent for {ethText(pending.ethWei)}. Your tUSD is on its way to your wallet automatically. <a href={ethSepoliaTxUrl(pending.sourceTx)} target="_blank" rel="noreferrer">View bridge transaction <Icon name="out" /></a></p>
-              <p className="bridge-small">If our payout balance is temporarily below your amount, we wait for your ETH to land in our Optimism Sepolia wallet and send the tUSD as soon as it arrives (~15–20 min after Ethereum finality). Keep this page open; no further action is needed.</p>
-              {payoutError && <p className="bridge-problem" role="alert">tUSD not sent yet: {payoutError} Retrying…</p>}
+            <div className="bridge-status" role="status">
+              <p><b>Converting {ethText(BigInt(pending.ethWei))} to tUSD…</b></p>
+              <p className="bridge-small">Sent automatically once the bridge lands (~15–20 min). <a href={ethSepoliaTxUrl(pending.sourceTx)} target="_blank" rel="noreferrer">Bridge tx <Icon name="out" /></a></p>
+              {payoutError && <p className="bridge-problem">Payout delayed — retrying automatically.</p>}
             </div>
           )}
 
           {last && !pending && (
-            <div className="bridge-ok" role="status">
-              <p>Converted {ethText(last.ethWei)} to {tusdText(last.tusdOut)}. <a href={txUrl(last.payoutTxHash)} target="_blank" rel="noreferrer">View tUSD transaction <Icon name="out" /></a></p>
-              <p className="bridge-small">Your ETH is on its way to our Optimism Sepolia payout wallet after Ethereum finality. <a href={ethSepoliaTxUrl(last.sourceTx)} target="_blank" rel="noreferrer">View bridge transaction <Icon name="out" /></a></p>
+            <div className="bridge-status" role="status">
+              <p><b>Received {tusdText(last.tusdOut)}</b></p>
+              <p className="bridge-small">For {ethText(last.ethWei)} on Sepolia · <a href={txUrl(last.payoutTxHash)} target="_blank" rel="noreferrer">tUSD tx <Icon name="out" /></a> · <a href={ethSepoliaTxUrl(last.sourceTx)} target="_blank" rel="noreferrer">Bridge tx <Icon name="out" /></a></p>
             </div>
           )}
-
-          <p className="bridge-small">ETH is bridged to our payout wallet {bridgeQuote.data ? shortAddress(bridgeQuote.data.recipient) : "…"} on Optimism Sepolia. tUSD is sent to the same address you used on Ethereum Sepolia. Testnet only; no real money.</p>
         </section>
 
-        <p className="bridge-foot">tUSD is a testnet token with no value, issued by this demo (not USDC or USDT). <a href={`https://sepolia-optimism.etherscan.io/address/${TUSD_ADDRESS}`} target="_blank" rel="noreferrer">View tUSD contract <Icon name="out" /></a></p>
+        <p className="bridge-foot">Testnet only · tUSD has no real value · <a href={`https://sepolia-optimism.etherscan.io/address/${TUSD_ADDRESS}`} target="_blank" rel="noreferrer">Token contract <Icon name="out" /></a></p>
       </main>
     </Screen>
   );

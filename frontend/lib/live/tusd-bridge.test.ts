@@ -6,6 +6,7 @@ import {
   ETH_SEPOLIA_CHAIN_ID,
   ETH_TO_TUSD_SWAP,
   ethBridgeCall,
+  formatMoney,
   parseEthInput,
   TUSD_ADDRESS,
   TUSD_CHAIN_ID,
@@ -29,6 +30,15 @@ test("parses ETH decimal input and rejects bad amounts", () => {
   assert.equal(parseEthInput("1.1234567890123456789"), null);
   assert.equal(parseEthInput("1001"), null);
   assert.equal(parseEthInput("abc"), null);
+});
+
+test("formats ETH and tUSD for display without noisy decimals", () => {
+  assert.equal(formatMoney(515_204_141_497_849_698n, 18, 4), "0.5152");
+  assert.equal(formatMoney(200_000_000_000_000n, 18, 4), "0.0002");
+  assert.equal(formatMoney(6_980_362_500_000n, 18, 4), "<0.0001");
+  assert.equal(formatMoney(315_400n, 6, 2), "0.32");
+  assert.equal(formatMoney(1_000_000n, 6, 2), "1");
+  assert.equal(formatMoney(0n, 6, 2), "0");
 });
 
 test("direct Wormhole bridge call sends ETH to the Sepolia relayer contract", () => {
