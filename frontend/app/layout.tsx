@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anuphan, Figtree, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { BookingsProvider } from "@/components/bookings";
 import { APP_NAME } from "@/lib/config";
 import { StoreProvider } from "@/lib/store";
 import "@/styles/tokens.css";
@@ -19,7 +20,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${thai.variable}`}>
-      <body><StoreProvider>{children}</StoreProvider></body>
+      <body><StoreProvider><BookingsProvider>{children}</BookingsProvider></StoreProvider></body>
     </html>
   );
 }
