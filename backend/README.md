@@ -1,6 +1,6 @@
 # backend
 
-API-only Next.js app for the routes of section 3.3 of the spec. Today it serves `GET /api/health` on a mock chain; the other routes are not built yet.
+API-only Next.js app for the routes of section 3.3 of the spec. Today it serves health, quote, settle and order on a mock chain; the booking routes are not built yet.
 
 ## Run
 
@@ -26,6 +26,8 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | Name | Default | Note |
 | --- | --- | --- |
 | `CHAIN_MODE` | `mock` | `mock` or `live`. `live` is not implemented: health answers 503. |
+| `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. Empty: every quote is NOT_ALLOWED. |
+| `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | The one origin CORS allows. Read at build time, so set it where the build runs. |
 
 ## Frontend

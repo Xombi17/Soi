@@ -30,7 +30,7 @@ export const QUOTE_TYPED_DATA = {
 
 const MAX_TOKEN_AMOUNT = 5_000_000n;
 const QUOTE_TTL_SECONDS = 120;
-const ORDER_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const ORDER_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 /** What the server keeps per quote. No QR payload and no proxy id. */
 export type StoredOrder = {
