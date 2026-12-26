@@ -31,6 +31,7 @@ const APP: Record<string, Spot> = {
   "/bookings/new": { at: [800, 940], screen: [0.15, 0.8] },
   "/bookings/[id]": { at: [1500, 1150], screen: [0.5, 0.6] },
   "/top-up": { at: [900, 2100], screen: [0.12, 0.82] },
+  "/live": { at: [1500, 750], screen: [0.5, 0.5] },
 };
 
 // The route as one line, and how far along it each place is.

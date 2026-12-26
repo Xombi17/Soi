@@ -14,6 +14,7 @@
 | `/bookings/[id]` | Hold, accept, release, cancel, send evidence, status | built | `GET /api/booking/:id/terms`, the evidence link | USDC `approve`, `offer`, `accept`, `release`, `cancel`, `submitEvidence` |
 | `/bookings/[id]/dispute` | File a dispute, with the ETH fee shown before filing | built | `POST /api/booking/:id/evidence`, then `POST /api/booking/:id/dispute` | the `dispute` transaction |
 | `/bookings/[id]/ruling` | Ruling and how the money was split | built | `GET /api/booking/:id/terms` when needed | none |
+| `/live` | How the money moves, for an audience: real records replayed from both chains, or a simulation | built | `POST /api/quote` in the Quick Pay simulation | none (reads the chains) |
 
 The API and wallet calls above are what each route makes in live mode. In mock mode screens run on demo data and make none. Request and response shapes are in section 3.3 of `docs/SPEC.md`.
 
