@@ -93,6 +93,8 @@ describe("CORS headers", () => {
     "https://user@ethchiangmai.vercel.app",
     "https://EthChiangMai.vercel.app",
     "https://ethchiangmai.vercel.app:443",
+    "http://ethchiangmai.vercel.app",
+    "http://localhost.evil.com",
   ])("fails the build on %j", async (entry) => {
     await expect(rules(`${LOCAL},${entry}`)).rejects.toThrow("FRONTEND_ORIGIN");
   });

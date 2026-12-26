@@ -97,6 +97,7 @@ Add to `backend/.env.example` (already documented there):
 | `BLOCKED_ADDRESSES` | Comma-separated 0x addresses for the **simulated** demo block list. |
 | `BRIDGE_PAYOUTS_PAUSED` | `on` / `1` / `true` pauses new bridge quotes and conversions. |
 | `AUDIT_ADMIN_KEY` | Long random admin key for `GET /api/admin/audit`; unset hides the route. |
+| `DATA_ENCRYPTION_KEY` | 32-byte key (base64 or 64 hex) for encrypting account names/check outcomes, booking terms and evidence at rest; required in live/production. See `docs/PRIVACY-SECURITY.md`. |
 
 **Hosted testnet:** set `AUTH_REQUIRED=on` (and `APP_CHECK=on` once App Check is ready), set `AUDIT_ADMIN_KEY`, and only add `BLOCKED_ADDRESSES` values when demonstrating a block. `AUTH_REQUIRED` being unset is why the earlier hosted build only enforced login on the frontend; this change makes the backend enforce it when switched on.
 
@@ -128,5 +129,7 @@ Add to `backend/.env.example` (already documented there):
 - Travel Rule, transaction-monitoring rules, case management, SAR/STR reporting.
 - MLRO/compliance officer, licensing, independent audit, retention policy, regulated custody/fiat partners.
 - Mainnet deployment or real-value stablecoins. tUSD remains a test token with no value.
+
+For payload encryption, cache headers, CSP, browser storage, log redaction and retention, see [Payload security, encryption, and data retention](PRIVACY-SECURITY.md).
 
 Before any real-money use, this prototype would need a licensed Thai partner/legal entity and a real compliance programme; the controls here demonstrate the product flow and auditability only.

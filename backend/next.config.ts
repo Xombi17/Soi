@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { isLocalHost } from "./lib/url";
+
 const LOCAL_FRONTEND = "http://localhost:3000";
 
 // A browser sends Origin as scheme://host[:port], lower case and without a default port. An entry in
@@ -14,6 +16,9 @@ function frontendOrigins(): string[] {
     const http = url?.protocol === "http:" || url?.protocol === "https:";
     if (!http || url.origin !== origin || origin.includes("*")) {
       throw new Error(`FRONTEND_ORIGIN: not an http(s) origin: ${JSON.stringify(origin)}`);
+    }
+    if (url.protocol === "http:" && !isLocalHost(url.hostname)) {
+      throw new Error("FRONTEND_ORIGIN: http:// is only allowed for localhost");
     }
   }
   return origins.length ? origins : [LOCAL_FRONTEND];

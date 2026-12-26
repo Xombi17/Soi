@@ -79,7 +79,7 @@ describe("the log of an unknown error", () => {
     "wss://rpc.example/SECRET",
     "rediss://default:SECRET@db.example:6379",
     "https://user:SECRET@rpc.example/a(b),c'd",
-  ])("replaces %s in the message and stack of the error and of a nested cause", (url) => {
+  ])("replaces %s in the message of the error and of a nested cause", (url) => {
     const inner = new Error(`connect to ${url} refused`);
     inner.stack = `Error: at ${url}\n    at fetch (${url})`;
     const outer = new Error(`request failed, URL: ${url}`, {
@@ -91,7 +91,24 @@ describe("the log of an unknown error", () => {
     expect(text).not.toContain("SECRET");
     expect(text).toContain("request failed, URL: [url]");
     expect(text).toContain("connect to [url] refused");
-    expect(text).toContain("at fetch ([url]");
+    // Stack traces are not logged at all.
+    expect(text).not.toContain("at fetch");
+  });
+
+  it("drops request bodies, calldata, tokens, JWTs and long hex values from logged errors", () => {
+    const body = '{"method":"eth_sendRawTransaction","params":["0xdeadbeef"]}';
+    const tokenJwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.c2lnbmF0dXJl";
+    const longHex = "ab".repeat(40);
+    const error = new Error(
+      `The contract function "transfer" reverted.\n\nRequest body: ${body}\nRaw Call Arguments:\n  authorization: Bearer topsecret\n  jwt: ${tokenJwt}\n  payload: ${longHex}\nContract Call:\n  data: private-evidence-text`,
+    );
+    const text = logged(error);
+    expect(text).toContain("The contract function \"transfer\" reverted.");
+    for (const hidden of [body, "topsecret", tokenJwt, longHex, "private-evidence-text", "Raw Call Arguments", "Request body"]) {
+      expect(text).not.toContain(hidden);
+    }
+    vi.restoreAllMocks();
+    expect(logged(new Error("auth Basic dXNlcjpwYXNz failed"))).not.toContain("dXNlcjpwYXNz");
   });
 
   it("logs a viem error by its short message, with no key left", () => {

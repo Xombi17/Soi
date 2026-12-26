@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { addEvidence, apiBase, readEvidence } from "@/lib/booking";
 import { getChain } from "@/lib/chain";
-import { readJson, route } from "@/lib/http";
+import { privateRoute, readJson, route } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { getBookingStore, getStore } from "@/lib/store";
 import { unixNow } from "@/lib/time";
@@ -25,7 +25,7 @@ export const POST = route(async (req, { params }: Context) => {
 });
 
 // Not in spec 3.3: the URI is opaque to clients, and jurors have to be able to open it.
-export const GET = route(async (req, { params }: Context) => {
+export const GET = privateRoute(async (req, { params }: Context) => {
   await rateLimit(getStore(), req, "read");
   const { id } = await params;
   const hash = new URL(req.url).searchParams.get("e");

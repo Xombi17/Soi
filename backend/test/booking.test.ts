@@ -25,6 +25,7 @@ import {
 import type { ChainBooking, ChainClient } from "@/lib/chain";
 import { getChain } from "@/lib/chain";
 import { createMockChain } from "@/lib/chain/mock";
+import { decryptText } from "@/lib/crypto";
 import { ApiException } from "@/lib/errors";
 import { evidenceMessage } from "@/lib/evidence-message";
 import { getBookingStore } from "@/lib/store";
@@ -215,6 +216,32 @@ describe("evidence", () => {
       name: `Evidence for booking ${bookingId}`,
       description: evidenceDocument(["> The guide never came."], terms),
     });
+  });
+
+  it("stores terms and evidence encrypted, serves plaintext, and reads legacy plaintext records", async () => {
+    const { deps, bookingId, add } = await booked();
+    const terms = await bookingTerms(deps.store, bookingId);
+    const rawBooking = await deps.store.get<{ termsEnc?: string; terms?: string }>(`booking:${bookingId}`);
+    expect(rawBooking?.terms).toBeUndefined();
+    expect(rawBooking?.termsEnc).toMatch(/^enc:v1:/);
+    expect(JSON.stringify(rawBooking)).not.toContain("Doi Suthep");
+    expect(decryptText(rawBooking!.termsEnc!, `booking:${bookingId}:terms`)).toBe(terms);
+
+    const claim = "My private claim about the guide.";
+    const { evidenceUri } = await add(claim);
+    const hash = hashOf(evidenceUri);
+    const rawEvidence = await deps.store.get<{ textEnc?: string }>(`booking:${bookingId}:evidence:${hash}`);
+    expect(rawEvidence?.textEnc).toMatch(/^enc:v1:/);
+    expect(JSON.stringify(rawEvidence)).not.toContain("private claim");
+    expect(decryptText(rawEvidence!.textEnc!, `booking:${bookingId}:evidence:${hash}`)).toBe(claim);
+
+    const legacyId = `0x${"cd".repeat(32)}` as Hex;
+    await deps.store.set(`booking:${legacyId}`, { terms: "legacy terms" });
+    expect(await bookingTerms(deps.store, legacyId)).toBe("legacy terms");
+    const legacyHash = keccak256(toHex("legacy claim"));
+    await deps.store.set(`booking:${legacyId}:evidence:${legacyHash}`, "legacy claim");
+    const legacyEvidence = await readEvidence(deps.store, legacyId, legacyHash);
+    expect(legacyEvidence.description).toContain("> legacy claim");
   });
 
   it("rejects missing, expired, forged and out-of-scope authorization before writing", async () => {

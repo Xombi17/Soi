@@ -39,6 +39,7 @@ import { keyAccount, required } from "@/lib/chain/settings";
 import { ApiException } from "@/lib/errors";
 import { assertAddressAllowed } from "@/lib/screening";
 import type { Store } from "@/lib/store";
+import { secureEnvUrl } from "@/lib/url";
 import { unixNow } from "@/lib/time";
 
 const DEFAULT_ETHEREUM_SEPOLIA_RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
@@ -414,8 +415,8 @@ export function createBridgePayoutDeps(store: Store): BridgePayoutDeps {
   const account = keyAccount(required("OPERATOR_KEY"));
   if (!account) throw new Error("OPERATOR_KEY is not a valid private key");
 
-  const opRpcUrl = process.env.BRIDGE_RPC_URL || DEFAULT_BRIDGE_RPC_URL;
-  const sourceRpcUrl = process.env.ETHEREUM_SEPOLIA_RPC_URL || DEFAULT_ETHEREUM_SEPOLIA_RPC_URL;
+  const opRpcUrl = secureEnvUrl("BRIDGE_RPC_URL", DEFAULT_BRIDGE_RPC_URL);
+  const sourceRpcUrl = secureEnvUrl("ETHEREUM_SEPOLIA_RPC_URL", DEFAULT_ETHEREUM_SEPOLIA_RPC_URL);
   const sourceTransport = http(sourceRpcUrl, { timeout: 8_000, retryCount: 0 });
   const opTransport = http(opRpcUrl, { timeout: 10_000, retryCount: 0 });
   const sourceClient = createPublicClient({ chain: sepolia, transport: sourceTransport });

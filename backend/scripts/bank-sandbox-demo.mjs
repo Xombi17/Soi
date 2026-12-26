@@ -1,13 +1,11 @@
 #!/usr/bin/env node
-import { tryApiCredentials } from "../lib/bank/try-api.mjs";
-
 const sandbox = "https://openapi-sandbox.kasikornbank.com";
 const slip = { sendingBank: "014", transRef: "TESTREF001" };
 let step = "sandbox configuration";
 
 function authorization() {
-  let { KBANK_CONSUMER_KEY: key, KBANK_CONSUMER_SECRET: secret } = process.env;
-  if (!key && !secret) ({ consumerKey: key, consumerSecret: secret } = tryApiCredentials());
+  const key = process.env.KBANK_CONSUMER_KEY?.trim();
+  const secret = process.env.KBANK_CONSUMER_SECRET?.trim();
   if (!key || !secret) throw new Error();
   return `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}`;
 }

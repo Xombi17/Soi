@@ -3,6 +3,7 @@ import { createPublicClient, http, parseAbi, type Address, type Hex } from "viem
 import { optimismSepolia, sepolia } from "viem/chains";
 
 import { keyAccount } from "@/lib/chain/settings";
+import { secureEnvUrl } from "@/lib/url";
 
 /** OP Sepolia tUSD bridge stack. Testnet only. */
 export const BRIDGE_CHAIN_ID = 11155420;
@@ -113,7 +114,9 @@ export function bridgeQuote(ethWei: bigint, tusdPerEth: bigint): BridgeQuote {
 }
 
 /** Reads the tUSD rate from the swap contract, cached briefly to spare the public RPC. */
-export async function readTusdPerEth(rpcUrl = process.env.BRIDGE_RPC_URL || DEFAULT_BRIDGE_RPC_URL): Promise<bigint> {
+export async function readTusdPerEth(
+  rpcUrl = secureEnvUrl("BRIDGE_RPC_URL", DEFAULT_BRIDGE_RPC_URL),
+): Promise<bigint> {
   const now = Date.now();
   if (cachedRate && cachedRate.rpcUrl === rpcUrl && now - cachedRate.at < RATE_CACHE_MS) return cachedRate.value;
 
@@ -193,7 +196,7 @@ export function buildEthBridgeQuote(
 /** Gets a fresh signed quote from Wormhole's Executor service and reads the source Core message fee. */
 export async function getEthBridgeQuote(ethWei: bigint, opts: { rpcUrl?: string; fetcher?: typeof fetch } = {}): Promise<EthBridgeQuote> {
   const fetcher = opts.fetcher ?? fetch;
-  const rpcUrl = opts.rpcUrl ?? process.env.ETHEREUM_SEPOLIA_RPC_URL ?? DEFAULT_ETHEREUM_SEPOLIA_RPC_URL;
+  const rpcUrl = opts.rpcUrl ?? secureEnvUrl("ETHEREUM_SEPOLIA_RPC_URL", DEFAULT_ETHEREUM_SEPOLIA_RPC_URL);
   const response = await fetcher(`${EXECUTOR_TESTNET_API}/v0/quote`, {
     method: "POST",
     headers: { "content-type": "application/json" },
