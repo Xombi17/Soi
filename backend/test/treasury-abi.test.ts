@@ -13,9 +13,10 @@ type Entry = {
   outputs?: readonly Param[];
 };
 
-// Drops the artifact's internalType and fills in `indexed`, which parseAbi leaves off when false.
+// Drops the artifact's internalType and fills in what parseAbi leaves off: `indexed` when false,
+// and the name of an unnamed return value.
 const params = (list: readonly Param[] = []): object[] =>
-  list.map(({ name, type, indexed = false, components }) => ({
+  list.map(({ name = "", type, indexed = false, components }) => ({
     name,
     type,
     indexed,
