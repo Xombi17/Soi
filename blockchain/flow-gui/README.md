@@ -1,6 +1,8 @@
-# Chain Flow Check · Testnet Blueprint
+# Chain flow check
 
-A standalone, read-only GUI for checking the two testnet contract flows on-chain. It renders blueprint state diagrams for Quick Pay and Protected Booking, verifies live contract configuration with `eth_call`, and plots real events from both chains.
+A read-only monitor for the two testnet contract flows, drawn as a transit map in Soi's look: states are stations, transitions are lines, and a baht coin stands where the newest record is.
+
+![Both maps on a desktop screen, 26 Dec 2026](preview.png)
 
 ## Run
 
@@ -10,37 +12,48 @@ No build step or dependencies. From the repository root:
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-Open: **http://127.0.0.1:4173/blockchain/flow-gui/**
+Open **http://127.0.0.1:4173/blockchain/flow-gui/**. The folder also works from any static host.
 
 ## What it shows
 
-- **01 / Quick Pay** — Optimism Sepolia contract `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`
-  - Blueprint: Quote → Paid → Processing → Settled, with payer refund branches from Paid (after refundDelay) and Processing (after processingTimeout).
-  - Live chain config: USDC, quote signer, operator, treasury, refund delay (60s), processing timeout (600s).
-  - Orders derived from `PaymentReceived`, `ProcessingStarted`, `Settled`, `Refunded` events.
-- **02 / Protected Booking** — Arbitrum Sepolia contract `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`
-  - Blueprint: Offered → Accepted → Released; Accepted → Disputed → Ruled; Offered → Refunded.
-  - Live chain config: USDC, KlerosCore, court 8, 3 jurors, template ID 216, 3-word extraData (`court 8 / 3 jurors / kit 1`), max amount 5 USDC.
-  - Bookings derived from `BookingStatusChanged`, `Ruled`, `DisputeRequest`; Court 8 disputes linked to bookings via `disputeToBooking`.
-- **03 / Live trace** — chronological timeline of both chains' events with block, UTC time, and explorer tx links.
-- **Config checks** — every row is read from chain and compared with the expected deployment values; mismatches show `CHECK`.
-- Auto-refreshes every 10 seconds; the Refresh button forces a reload. RPC and timestamp errors show in the banner instead of hiding data.
+- **Quick Pay** (Optimism Sepolia): Quote, Paid, Processing, Settled, with refunds from Paid (after `refundDelay`) and from Processing (after `processingTimeout`).
+- **Protected Booking** (Arbitrum Sepolia): Offered, Accepted, Released; Accepted, Disputed, Ruled; Offered, Refunded.
+- A solid line is a transition already seen on chain; a dashed one never has been.
+- **Disputes**: each one's KlerosCore period and ruling, with the filing and ruling transactions. A ruling is called final only after it is executed.
+- **Latest orders and bookings**, each with a linked history of its transactions.
+- **Config checks**: settings read from chain and compared with the expected values.
+- **Timeline** of the 30 newest events.
+
+Contract addresses, expected settings and RPC URLs are defined once, in `CHAINS` in `flow-core.mjs`.
+
+## Refresh and RPC fallback
+
+Each chain loads on its own, every 10 seconds while the tab is visible. A call that fails or takes over 10 seconds moves the whole load to the backup RPC:
+
+| Chain | First | Backup |
+| --- | --- | --- |
+| Optimism Sepolia | `sepolia.optimism.io` | `optimism-sepolia-rpc.publicnode.com` |
+| Arbitrum Sepolia | `sepolia-rollup.arbitrum.io/rpc` | `arbitrum-sepolia-rpc.publicnode.com` |
+
+Between full loads, only the last ten minutes or so of logs (`overlapBlocks` in `CHAINS`) are refetched and replaced, because a public RPC can serve an event late. A full load runs every 5 minutes and whenever Refresh or Try again is pressed. When both RPCs fail, the last good data stays on screen, marked as not updating, and retries back off to 60 seconds.
 
 ## Read-only guarantee
 
-The GUI only performs `eth_call`, `eth_getLogs`, `eth_blockNumber` and `eth_getBlockByNumber` against the public testnet RPCs. There is no wallet connection, no signing, no transaction sending, and no backend dependency.
+The page only performs `eth_call`, `eth_getLogs`, `eth_blockNumber` and `eth_getBlockByNumber` against public testnet RPCs. There is no wallet connection, no signing, no transaction sending and no backend.
 
-- Optimism Sepolia RPC: `https://sepolia.optimism.io`
-- Arbitrum Sepolia RPC: `https://sepolia-rollup.arbitrum.io/rpc`
-- Blocks and log windows start at each deployment block (`53236130` and `341183149`).
+## Tests
+
+```bash
+node --test blockchain/flow-gui/flow-core.test.mjs
+```
 
 ## Files
 
-- `index.html` — layout and hand-drawn SVG blueprints
-- `flow.css` — blueprint theme, responsive layout, node/edge states
-- `flow-core.mjs` — RPC calls, log parsing, state aggregation (also runnable from Node)
-- `flow.mjs` — rendering and 10-second polling
+- `index.html`: page structure
+- `flow.css`: styles and responsive layout
+- `flow-core.mjs`: RPC calls, log parsing, fallback (also runs in Node)
+- `map.mjs`: the two maps, in desktop and phone shapes
+- `flow.mjs`: rendering and polling
+- `fonts/`: Figtree and JetBrains Mono (latin, variable), both under the SIL Open Font License
 
-Mainnet is out of scope; this tool monitors testnet contracts only.
-
-@387@
+Mainnet is out of scope; this monitors testnet contracts only.
