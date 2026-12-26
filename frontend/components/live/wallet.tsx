@@ -71,7 +71,7 @@ export function LiveWallet() {
             <ul className="activity">{entries.map((e) => <Row key={e.kind + e.id} entry={e} />)}</ul>
           )}
           {QUICK && BOOKED && <Link className="btn line wide" href="/demo">View testnet records <Icon name="go" /></Link>}
-          {address && TUSD_BRIDGE && <Link className="btn line wide" href="/bridge">Bridge from Sepolia <Icon name="go" /></Link>}
+          {address && TUSD_BRIDGE && <Link className="btn line wide" href="/bridge">Bridge &amp; Convert <Icon name="go" /></Link>}
           {QUICK && outcome !== undefined && outcome !== "approved" && <CheckEntry />}
           <details className="home-more">
             <summary>Wallet and account</summary>

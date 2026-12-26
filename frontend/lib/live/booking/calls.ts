@@ -1,14 +1,14 @@
 import type { Abi } from "viem";
 import type { Hex } from "@ethcm/api";
 import { USDC_ABI } from "../abi.ts";
-import type { CHAIN_ID } from "../chain.ts";
+import type { CHAIN_ID, ETH_SEPOLIA_CHAIN_ID } from "../chain.ts";
 import { BOOKING_ABI, EVIDENCE_ABI } from "./abi.ts";
 import { BOOKING_ADDRESS, BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS, EVIDENCE_ADDRESS } from "./chain.ts";
 import type { StoredBooking } from "./store.ts";
 
 /** One transaction, as `useAction().run` takes it. */
 export type Call = {
-  chainId: typeof BOOKING_CHAIN_ID | typeof CHAIN_ID;
+  chainId: typeof BOOKING_CHAIN_ID | typeof CHAIN_ID | typeof ETH_SEPOLIA_CHAIN_ID;
   address: Hex;
   abi: Abi;
   functionName: string;
