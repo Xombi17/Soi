@@ -5,6 +5,7 @@ import { z } from "zod";
 import { readAuditEvents } from "@/lib/audit";
 import { ApiException } from "@/lib/errors";
 import { privateRoute } from "@/lib/http";
+import { rateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,8 @@ function keyMatches(sent: string, expected: string): boolean {
 
 /** Admin-only demo audit trail. Hidden (404) while AUDIT_ADMIN_KEY is unset. */
 export const GET = privateRoute(async (req) => {
+  // Before the key check, so guesses from one address are capped.
+  await rateLimit(getStore(), req, "admin");
   const expected = process.env.AUDIT_ADMIN_KEY;
   if (!expected) throw new ApiException("TX_NOT_FOUND", "not found", 404);
   const sent = req.headers.get("x-audit-key") ?? "";

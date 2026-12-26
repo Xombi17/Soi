@@ -1,14 +1,16 @@
 "use client";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useConnection, usePublicClient } from "wagmi";
 import { Icon } from "@/components/soi";
-import { BOOKING, QUICKPAY } from "@/lib/flags";
+import { BOOKING, QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
+import { request } from "@/lib/live/api";
 import { BOOKING_CHAIN_ID, readBooking } from "@/lib/live/booking/chain";
 import { toBookingId } from "@/lib/live/booking/check";
 import { useStoredBookings } from "@/lib/live/booking/use-bookings";
-import { bookingEntry, paymentEntry, timeOfDay, type Entry } from "@/lib/live/history";
+import { bookingEntry, bridgeEntry, paymentEntry, timeOfDay, type Entry } from "@/lib/live/history";
+import type { BridgeHistoryItem } from "@/lib/live/tusd-bridge";
 import { usePayments } from "@/lib/live/use-payments";
 import { baht, usdc } from "@/lib/money";
 
@@ -22,7 +24,10 @@ function useHalfMinute() {
   return now;
 }
 
-/** Payments and bookings saved on this device, newest first. Only the bookings within `limit` are read from the chain. */
+/**
+ * Payments and bookings saved on this device, plus bridge history for the connected wallet,
+ * newest first. Only the bookings within `limit` are read from the chain.
+ */
 export function useHistory(limit?: number) {
   const payments = usePayments();
   const stored = useStoredBookings();
@@ -45,21 +50,36 @@ export function useHistory(limit?: number) {
       networkMode: "always" as const,
     })),
   });
-  const entries = newest.map((x) => {
+  const bridge = useQuery({
+    queryKey: ["bridge-history", address ?? ""],
+    queryFn: ({ signal }) => request<{ items: BridgeHistoryItem[] }>(
+      `/api/bridge/history?address=${encodeURIComponent(address ?? "")}`, undefined, 15_000, signal,
+    ),
+    enabled: TUSD_BRIDGE && !!address,
+    retry: 1,
+    networkMode: "always",
+  });
+  const local = newest.map((x) => {
     if (x.payment) return paymentEntry(x.payment);
     const read = reads[bookings.indexOf(x.booking)];
     return bookingEntry(x.booking, read.data, address, now, read.isError);
   });
+  const all = [
+    ...local,
+    ...(TUSD_BRIDGE ? (bridge.data?.items ?? []).map(bridgeEntry) : []),
+  ].sort((a, b) => b.at - a.at);
+  const entries = limit === undefined ? all : all.slice(0, limit);
   return { entries, payments: QUICKPAY === "live" ? payments : [], now };
 }
 
-export function Row({ entry: { kind, title, status, at, satang, usdc: micro, href }, time }: { entry: Entry; time?: boolean }) {
+export function Row({ entry: { kind, title, status, at, satang, usdc: micro, href, amount }, time }: { entry: Entry; time?: boolean }) {
+  const icon = kind === "payment" ? "qr" : kind === "bridge" ? "swap" : "calendar";
   return (
     <li>
       <Link href={href}>
-        <i aria-hidden><Icon name={kind === "payment" ? "qr" : "calendar"} /></i>
+        <i aria-hidden><Icon name={icon} /></i>
         <p><b>{title}</b><span>{status}</span>{time && <span>{timeOfDay(at)}</span>}</p>
-        <p>{satang === undefined ? <b>{usdc(micro)} USDC</b> : <><b>฿{baht(satang)}</b><span>{usdc(micro)} USDC</span></>}</p>
+        <p>{amount !== undefined ? <b>{amount}</b> : satang === undefined ? <b>{usdc(micro)} USDC</b> : <><b>฿{baht(satang)}</b><span>{usdc(micro)} USDC</span></>}</p>
       </Link>
     </li>
   );

@@ -10,7 +10,7 @@ import { baht, usdc } from "@/lib/money";
 import { Row, useHistory } from "./history";
 
 const PERIODS: [Period, string][] = [["week", "7 days"], ["month", "This month"], ["all", "All"]];
-const FILTERS: [Filter, string][] = [["all", "All"], ["payments", "Payments"], ["bookings", "Bookings"], ["refunds", "Refunds"]];
+const FILTERS: [Filter, string][] = [["all", "All"], ["payments", "Payments"], ["bookings", "Bookings"], ["bridge", "Bridge"], ["refunds", "Refunds"]];
 
 export default function LiveActivity() {
   const { entries, payments, now } = useHistory();
@@ -27,7 +27,7 @@ export default function LiveActivity() {
       <main>
         <section className="split-lead">
           <h1>Activity<Dot /></h1>
-          <p className="history-quiet">Saved in this browser only.</p>
+          <p className="history-quiet">Payments and bookings stay in this browser; bridge history follows the connected wallet.</p>
           <Choice<Period> label="Period" name="period" options={PERIODS} value={period} onChange={setPeriod} />
           {QUICKPAY === "live" && <Summary payments={payments.filter((p) => inPeriod(p.createdAt, period, now))} />}
         </section>

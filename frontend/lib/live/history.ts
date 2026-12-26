@@ -4,19 +4,22 @@ import type { StoredBooking } from "./booking/store.ts";
 import { chainNow, role, STATUS, statusWords, unoffered, type ChainBooking } from "./booking/view.ts";
 import type { Payment, PaymentStatus } from "./payments.ts";
 import { receiptFee } from "./quote.ts";
+import { formatMoney, type BridgeHistoryItem } from "./tusd-bridge.ts";
 
-export type Kind = "payment" | "booking";
+export type Kind = "payment" | "booking" | "bridge";
 export type State = "done" | "open" | "refunded" | "failed";
 export type Entry = {
   id: string; kind: Kind; title: string; status: string; state: State;
   /** Milliseconds. */
   at: number;
   satang?: bigint; usdc: bigint; href: string;
+  /** Replaces the USDC amount in the row, e.g. "0.001 ETH → 1.58 tUSD". */
+  amount?: string;
   /** Lower case, for search. */
   words: string;
 };
 export type Period = "week" | "month" | "all";
-export type Filter = "all" | "payments" | "bookings" | "refunds";
+export type Filter = "all" | "payments" | "bookings" | "bridge" | "refunds";
 
 const PAYMENT_WORDS: Record<PaymentStatus, string> = {
   quoted: "Not confirmed yet",
@@ -77,8 +80,26 @@ function bookingState(b: ChainBooking | undefined, now: bigint): State {
   if (!b) return "open";
   if (b.status === STATUS.Released) return "done";
   if (b.status === STATUS.Refunded) return "refunded";
-  if (b.status === STATUS.Ruled) return b.ruling === 2 ? "refunded" : "done";
+  // 2 is a full refund; 3 returns half, which still belongs under refunds.
+  if (b.status === STATUS.Ruled) return b.ruling === 0 || b.ruling === 1 ? "done" : "refunded";
   return b.status === STATUS.None && now > b.acceptDeadline ? "failed" : "open";
+}
+
+export function bridgeEntry(item: BridgeHistoryItem): Entry {
+  const paid = item.status === "paid";
+  const at = item.createdAt * 1000;
+  const eth = `${formatMoney(BigInt(item.ethWei), 18, 4)} ETH`;
+  const tusd = paid && item.tusdOut ? `${formatMoney(BigInt(item.tusdOut), 6, 2)} tUSD` : undefined;
+  const status = paid ? `Received ${tusd ?? "tUSD"}` : "Waiting for the bridged ETH";
+  const amount = tusd ? `${eth} → ${tusd}` : eth;
+  return {
+    id: item.sourceTx, kind: "bridge", title: "Bridge & Convert", status,
+    state: paid ? "done" : "open", at, usdc: 0n, amount, href: "/bridge",
+    words: searchable([
+      "Bridge & Convert", status, ...amountWords(amount), item.sourceTx,
+      item.payoutTxHash, item.swapTxHash, dateWords(at),
+    ]),
+  };
 }
 
 /** `chain` is null when the contract has no such booking, undefined while it has not been read. */
@@ -107,6 +128,7 @@ export function matches(entry: Pick<Entry, "id" | "words">, query: string): bool
 export function ofKind(entry: Pick<Entry, "kind" | "state">, filter: Filter): boolean {
   if (filter === "all") return true;
   if (filter === "refunds") return entry.state === "refunded";
+  if (filter === "bridge") return entry.kind === "bridge";
   return entry.kind === (filter === "payments" ? "payment" : "booking");
 }
 
