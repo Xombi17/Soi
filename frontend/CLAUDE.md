@@ -42,7 +42,6 @@ From the repo root:
 - Pay with any token exists in the demo only: fixed prices in `lib/tokens.ts`, labelled as a simulated swap. Live mode takes USDC only.
 - Demo receipt references are counted in memory; live ones come from the API. `/receipt?order=0x…` also works on another device.
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
-
 - Accounts (Firebase) are on only when `NEXT_PUBLIC_FIREBASE_API_KEY` is set. `lib/account/gate.ts` decides who sees what (login, email, traveller check); only `firebase.ts` imports the SDK, and only from code behind that variable. Payments, bookings, moves and the check are stored per account (`deviceStorage`). The token goes only on the calls in `NEEDS_LOGIN` (`lib/live/api.ts`). Never say whether an email is registered.
 - To test signed in without a real account: placeholder Firebase values and a replaced `window.fetch` in the page. Never create accounts in the real project to test.
 
