@@ -22,7 +22,7 @@ Edit only your own section, to avoid merge conflicts.
 
 - **Last updated:** 26 Dec, 14:32
 - **Done:** Phases 1 and 2. Every route of spec 3.3 works on the mock chain. `backend/scripts/smoke.sh` passes 19 of 19; 256 unit tests pass. Types are in `@ethcm/api`.
-- **In progress:** Upstash account for phase 3.
+- **In progress:** Phase 3. The Upstash database exists; the Redis store and the live Optimism client are being built.
 - **Next steps:** Phase 3: swap the QR stub for `@ethcm/qr`, real Optimism client, Redis, deploy to Vercel.
 - **Blockers / notes:**
   - **Shreysh, you can use now:** run the backend with `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.

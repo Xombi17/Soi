@@ -36,7 +36,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Success Criteria** (what must be TRUE):
   1. one real payment reaches `Settled`
 **Window**: 18:30-22:30
-**Plans**: TBD
+**Plans**: 3 (03-01 and 03-02 in parallel, then 03-03)
 
 ### Phase 4: Booking routes on Arbitrum, evidence, ruling poller
 **Goal**: Booking routes on Arbitrum, evidence, ruling poller
