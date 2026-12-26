@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
 import { Picture, type StaticImageData } from "@/components/picture";
 import { APP_NAME } from "@/lib/config";
+import { QUICKPAY } from "@/lib/flags";
 
 export const Logo = () => <span className="logo">{APP_NAME}<i aria-hidden>{"//"}</i></span>;
 /** The full stop that ends every screen title. */
@@ -58,7 +59,7 @@ export function Bar({ title, back, here }: { title?: string; back?: string; here
             </Link>
           ))}
         </nav>
-        <span className="bar-demo">Demo</span>
+        <span className="bar-demo">{QUICKPAY === "live" ? "Testnet" : "Demo"}</span>
       </header>
     </ViewTransition>
   );

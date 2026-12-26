@@ -13,12 +13,15 @@ import { Drift, Reveal, SmoothScroll } from "@/components/motion";
 import { Picture } from "@/components/picture";
 import { Art, Dot, Icon, Logo, PageMotion, Track } from "@/components/soi";
 import { StreetRoute } from "@/components/street-route";
+import { QUICKPAY } from "@/lib/flags";
 import { WalletHero } from "@/components/wallet-open";
 import "./landing.css";
 import "./bits.css";
 import "./how.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const LIVE = QUICKPAY === "live";
 
 export default function Landing() {
   return (
@@ -51,7 +54,7 @@ export default function Landing() {
           <section className="band any" data-place="thaphae">
             <Reveal>
               <h2>USDC in. Baht on the bill<Dot /></h2>
-              <p>The shop asks in baht and you pay in USDC. Hold something else? Try the sample below. In this demo, swaps are simulated.</p>
+              <p>{LIVE ? "The shop asks in baht and you pay in USDC. Try the sample below." : "The shop asks in baht and you pay in USDC. Hold something else? Try the sample below. In this demo, swaps are simulated."}</p>
             </Reveal>
             <Reveal><PriceTry /></Reveal>
           </section>
@@ -61,7 +64,7 @@ export default function Landing() {
             <Reveal>
               <h2>Pay like a local<Dot /></h2>
               <p>Point your camera at a PromptPay QR, see the price in baht and in USDC, and confirm. If the price runs out while you order, you get a new one before anything is sent.</p>
-              <p>In this demo the shop is not paid, and every receipt says so.</p>
+              <p>{LIVE ? "You pay with test USDC on Optimism Sepolia, a test network. The shop is not paid, and every receipt says so." : "In this demo the shop is not paid, and every receipt says so."}</p>
               <Link className="btn ink" href="/scan">Scan to pay <Icon name="go" /></Link>
             </Reveal>
           </section>
@@ -104,8 +107,8 @@ export default function Landing() {
           <section className="band honest" data-place="southcity">
             <Reveal><h2>What works today<Dot /></h2><p>This was built for ETHChiangMai 2026. We would rather show you the edges than hide them.</p></Reveal>
             <Reveal className="honest-two">
-              <Facts title="Working in the demo" icon="check" items={["Reading Thai QR codes from a camera or a picture", "Prices in baht and four tokens", "Every way a payment can stop, and how to get out of it", "Bookings, reports and all three rulings"]} />
-              <Facts title="Simulated" icon="info" items={["The wallet and its balances", "Swaps, top ups and network fees", "Payouts to shops and sellers", "The jurors' decision, which you choose yourself"]} />
+              <Facts title="Working in the demo" icon="check" items={LIVE ? ["Reading Thai QR codes from a camera or a picture", "Paying with test USDC on Optimism Sepolia, from your own wallet", "A market rate, and a refund if a payout does not finish", "Bookings, reports and all three rulings, still a demo on made-up money"] : ["Reading Thai QR codes from a camera or a picture", "Prices in baht and four tokens", "Every way a payment can stop, and how to get out of it", "Bookings, reports and all three rulings"]} />
+              <Facts title="Simulated" icon="info" items={LIVE ? ["Payouts to shops and sellers", "The money: test USDC and test ETH have no value", "Booking still runs on a made-up wallet and balances", "The jurors' decision, which you choose yourself"] : ["The wallet and its balances", "Swaps, top ups and network fees", "Payouts to shops and sellers", "The jurors' decision, which you choose yourself"]} />
             </Reveal>
           </section>
 
@@ -117,7 +120,7 @@ export default function Landing() {
           <section className="last">
             <div className="last-words">
               <h2><span>Next stop</span> Chiang Mai</h2>
-              <p>Pay for coffee or book a cooking class with demo funds.</p>
+              <p>{LIVE ? "Pay for coffee with test USDC, or try booking a cooking class on made-up money." : "Pay for coffee or book a cooking class with demo funds."}</p>
               <Link className="btn" href="/wallet">Open demo wallet <Icon name="out" /></Link>
             </div>
             <div className="last-art">

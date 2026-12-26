@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Logo, type IconName } from "@/components/soi";
 import { TokenCoin } from "@/components/token";
+import { QUICKPAY } from "@/lib/flags";
 import { baht, satangToUsdcMicro, usdc } from "@/lib/money";
 import { payLabel, TOKEN_IDS, type TokenId } from "@/lib/tokens";
 
+const LIVE = QUICKPAY === "live";
 const LINKS = [["how", "How it works"], ["quick-pay", "Quick Pay"], ["protected-booking", "Protected Booking"], ["questions", "Questions"]] as const;
 
 /** Stays at the top. The underline follows the section being read; small screens get the same links in a sheet. */
@@ -50,13 +52,13 @@ function Pick<T extends string>({ label, name, options, value, onChange }: { lab
 const THINGS = [["60", "Coffee"], ["95", "Khao soi"], ["150", "Tuk-tuk"]] as const;
 export function PriceTry() {
   const [thing, setThing] = useState<(typeof THINGS)[number][0]>("60");
-  const [token, setToken] = useState<TokenId>("ETH");
+  const [token, setToken] = useState<TokenId>(LIVE ? "USDC" : "ETH");
   const satang = BigInt(thing) * 100n;
   const micro = satangToUsdcMicro(satang);
   return (
     <div className="try">
       <Pick<typeof thing> label="You are buying" name="thing" options={THINGS} value={thing} onChange={setThing} />
-      <Pick<TokenId> label="You hold" name="token" options={TOKEN_IDS.map((id) => [id, id] as const)} value={token} onChange={setToken} />
+      {!LIVE && <Pick<TokenId> label="You hold" name="token" options={TOKEN_IDS.map((id) => [id, id] as const)} value={token} onChange={setToken} />}
       <div className="try-answer" aria-live="polite">
         <p>The shop asks for <b>฿{baht(satang, true)}</b>. You pay</p>
         <p className="try-amount pop" key={token + thing}><TokenCoin id={token} />{payLabel(micro, token)}</p>
@@ -69,12 +71,20 @@ export function PriceTry() {
 /** The words between asterisks carry the colour. */
 const ASKED: [string, ReactNode][] = [
   ["Can I use it in a *real shop* today?", "No. This is a hackathon prototype without a payment licence, so payouts to shops are simulated and every receipt says so."],
-  ["Which *tokens* can I use?", "USDC. It is the only token our contracts hold. The demo also lets you pick USDT, DAI or ETH, but that swap to USDC is simulated. Refunds come back as USDC."],
-  ["What does it *cost*?", "The plan is 0.4% inside the exchange rate you see, plus a network fee paid in ETH, usually under one baht. The demo uses a fixed sample rate."],
-  ["Is there a *limit*?", "Yes. 5 USDC for each payment, about 162 baht. It is deliberately low while this is a prototype."],
-  ["What if the shop *never gets paid*?", "The contract holds your USDC until the payout is done. If ten minutes pass without one, you can take the money back without asking us. The demo shortens the wait to a few seconds."],
-  ["What if my *booking* goes wrong?", "Report it within 24 hours of the start time. Independent Kleros jurors read both sides and decide who gets the money. Reporting costs a court fee of 0.00081 ETH, and you pay it even if you win."],
-  ["Do I need a Thai *bank account*?", "No. You need a wallet with USDC in it, and a little ETH for fees. In the demo, the wallet and its balances are made up for you."],
+  ["Which *tokens* can I use?", LIVE
+    ? "USDC, on Optimism Sepolia, a test network. It is the only token our contracts hold, so there is nothing to pick. Refunds come back as USDC."
+    : "USDC. It is the only token our contracts hold. The demo also lets you pick USDT, DAI or ETH, but that swap to USDC is simulated. Refunds come back as USDC."],
+  ["What does it *cost*?", LIVE
+    ? "0.4% inside the exchange rate you see, plus a network fee paid in ETH. The rate follows the market. On the test network both are test money with no value."
+    : "The plan is 0.4% inside the exchange rate you see, plus a network fee paid in ETH, usually under one baht. The demo uses a fixed sample rate."],
+  ["Is there a *limit*?", `Yes. 5 USDC for each payment, about ${LIVE ? 165 : 162} baht. It is deliberately low while this is a prototype.`],
+  ["What if the shop *never gets paid*?", LIVE
+    ? "The contract holds your test USDC until the payout is done. You can take it back without asking us: one minute after paying if the payout has not started, or ten minutes after it starts if it does not finish."
+    : "The contract holds your USDC until the payout is done. If ten minutes pass without one, you can take the money back without asking us. The demo shortens the wait to a few seconds."],
+  ["What if my *booking* goes wrong?", "Report it within 24 hours of the start time. Independent Kleros jurors read both sides and decide who gets the money. Reporting costs a court fee of 0.00081 ETH, and you pay it even if you win." + (LIVE ? " Booking is still a demo on made-up money, so nothing is charged for now." : "")],
+  ["Do I need a Thai *bank account*?", LIVE
+    ? "No. You need a wallet with test USDC in it, and a little test ETH for fees. Both are free from public faucets and have no value."
+    : "No. You need a wallet with USDC in it, and a little ETH for fees. In the demo, the wallet and its balances are made up for you."],
 ];
 export const Questions = () => (
   <div className="asked">
