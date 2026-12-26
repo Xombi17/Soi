@@ -148,3 +148,5 @@ export type HealthResponse = {
 export type ApiError = {
   error: { code: ErrorCode; message: string };
 };
+
+export * from "./account";

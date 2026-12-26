@@ -23,3 +23,25 @@ export function bookingMode(): ChainMode {
   const raw = process.env.BOOKING_MODE;
   return raw ? parseMode("BOOKING_MODE", raw) : chainMode();
 }
+
+/** Login on the three routes of spec 3.3 waits until all three people agree. */
+export function authRequired(): boolean {
+  const raw = process.env.AUTH_REQUIRED;
+  if (!raw || raw === "off") return false;
+  if (raw === "on") return true;
+  throw new Error("AUTH_REQUIRED must be on or off");
+}
+
+export function firebaseProjectId(): string {
+  const id = process.env.FIREBASE_PROJECT_ID;
+  if (!id) throw new Error("FIREBASE_PROJECT_ID must be set");
+  return id;
+}
+
+/** Lets our own scripts and agent call guarded routes without a user. */
+export function agentKey(): string | undefined {
+  const key = process.env.AGENT_API_KEY;
+  if (!key) return undefined;
+  if (key.length < 32) throw new Error("AGENT_API_KEY must be at least 32 characters");
+  return key;
+}

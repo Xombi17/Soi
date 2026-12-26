@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as postBooking } from "@/app/api/booking/route";
 import { getChain } from "@/lib/chain";
-import { bookingMode, chainMode } from "@/lib/env";
+import { agentKey, authRequired, bookingMode, chainMode, firebaseProjectId } from "@/lib/env";
 import { getStore } from "@/lib/store";
 
 describe("chainMode", () => {
@@ -67,6 +67,46 @@ describe("bookingMode", () => {
   it.each(["LIVE", "off"])("throws on %j", (value) => {
     vi.stubEnv("BOOKING_MODE", value);
     expect(() => bookingMode()).toThrow("BOOKING_MODE must be one of: mock, live");
+  });
+});
+
+describe("account settings", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    [undefined, false],
+    ["", false],
+    ["off", false],
+    ["on", true],
+  ])("reads AUTH_REQUIRED=%j as %s", (value, expected) => {
+    vi.stubEnv("AUTH_REQUIRED", value);
+    expect(authRequired()).toBe(expected);
+  });
+
+  it.each(["ON", "true", "1", " on"])("throws on AUTH_REQUIRED=%j", (value) => {
+    vi.stubEnv("AUTH_REQUIRED", value);
+    expect(() => authRequired()).toThrow("AUTH_REQUIRED must be on or off");
+  });
+
+  it.each([undefined, ""])("needs FIREBASE_PROJECT_ID, not %j", (value) => {
+    vi.stubEnv("FIREBASE_PROJECT_ID", value);
+    expect(() => firebaseProjectId()).toThrow("FIREBASE_PROJECT_ID must be set");
+  });
+
+  it.each([undefined, ""])("has no agent key with AGENT_API_KEY=%j", (value) => {
+    vi.stubEnv("AGENT_API_KEY", value);
+    expect(agentKey()).toBeUndefined();
+  });
+
+  it("takes an agent key of 32 characters and refuses 31 without repeating it", () => {
+    vi.stubEnv("AGENT_API_KEY", "k".repeat(32));
+    expect(agentKey()).toBe("k".repeat(32));
+    vi.stubEnv("AGENT_API_KEY", "k".repeat(31));
+    expect(() => agentKey()).toThrow(
+      expect.objectContaining({ message: "AGENT_API_KEY must be at least 32 characters" }),
+    );
   });
 });
 
