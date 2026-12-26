@@ -5,7 +5,7 @@ created: 2026-12-26
 
 # Project State
 
-**Checkout confirmation:** The frontend preserves the original QR details across the test-shop switch and displays the payout record on the live receipt. The laptop payment `DEMO-0004` settled on Optimism Sepolia and matched the stored payout hash. The separate KBank sandbox sample verified for ฿1. No API or contract changes.
+**Checkout confirmation:** Frontend e6627ef is deployed through PRs #62 and #63. The frontend preserves the original QR details across the test-shop switch and displays the payout record on the live receipt. The laptop payment `DEMO-0004` settled on Optimism Sepolia and matched the stored payout hash. The separate KBank sandbox sample verified for ฿1. No API or contract changes.
 
 **Quick Pay cap removal pending:** A read-only Optimism Sepolia simulation at 5.000001 USDC returned `over cap` from the deployed treasury. After Piyush provides a replacement testnet deployment, update the API, checkout and testnet runner together. Verify a payment above 5 USDC through settlement and preserve access to old orders before switching production.
 
@@ -42,7 +42,7 @@ created: 2026-12-26
 4. 05-01 is done (`05-01-SUMMARY.md`), not deployed. 05-02 is built with rules, no AI model; see `05-02-SUMMARY.md`.
 5. 04-02 is unblocked on Piyush's side: `ProtectedBooking` is at `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` on Arbitrum Sepolia, deploy block 341183149, ABI in `@ethcm/contracts`, merged into `varad`. Task 1 is done (`04-02-SUMMARY.md`, in progress). Task 2: Varad approved the deploy to the same project and the test spending. Deployed about 17:45: remote smoke 19 checks, 1 failed, the expected one (dispute tx of a booking never offered on chain). Wallets are funded and their keys are in `backend/.env.testnet.local`. Task 3 is done: dispute 261, ids in `04-02-SUMMARY.md`. Next is task 4: the ruling. A hook stops agents from loading the keys file, so Varad runs scripts that need it. File the dispute by 02:00, 04:00 at the latest: court 8 usually rules in 60 to 95 min. Court 34 on Arbitrum One needs about 18 h for the appeal period alone, so not before the deadline.
 
-**Deploying the frontend:** deployed from `main` at `8aa250e` with both flags live. Vercel project `ethchiangmai`, root directory `frontend`, https://ethchiangmai.vercel.app, GitHub not connected. Same steps as the backend, with that project name.
+**Deploying the frontend:** deployed from `main` at `e6627ef` with both flags live. Vercel project `ethchiangmai`, root directory `frontend`, https://ethchiangmai.vercel.app, GitHub not connected. Same steps as the backend, with that project name.
 
 **Deploying:** Vercel project `ethchiangmai-api`, root directory `backend`, GitHub disconnected. The seller `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795` is only in the running deployment: until it is in the saved `ALLOWED_QR_OR_WALLETS`, each deploy needs `-e ALLOWED_QR_OR_WALLETS=0066000000000,0x000000000000000000000000000000000000dEaD,0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`. Undo live booking with `BOOKING_MODE=mock` and a redeploy. Deploy from a clean worktree at the repo root with `vercel link --yes --project ethchiangmai-api`, then `vercel deploy --prod --yes`. `vercel link` edits `.gitignore` and may add a root `vercel.json`: discard both. After a deploy wait about 30 seconds before `smoke.sh URL` (from a checkout with packages installed): the old deployment still answers some requests at first.
 
