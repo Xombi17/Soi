@@ -1,5 +1,6 @@
+import { requireAccount } from "@/lib/auth";
 import { route } from "@/lib/http";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
 import { sellerDeps } from "@/lib/seller";
 import { askSeller, sellerAnswer } from "@/lib/seller/agent";
 import { getStore } from "@/lib/store";
@@ -12,6 +13,8 @@ type Context = { params: Promise<{ id: string }> };
 
 export const POST = route(async (req, { params }: Context) => {
   await rateLimit(getStore(), req, "seller");
+  const account = await requireAccount(req);
+  if (account) await rateLimitAccount(getStore(), account.uid, "seller");
   const { id } = await params;
   return Response.json(await askSeller(sellerDeps(), id));
 });
