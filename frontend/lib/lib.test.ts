@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { baht, MAX_SATANG, parseBaht, satangToUsdcMicro, usdc } from "./money.ts";
+import { baht, MAX_SATANG, parseBaht, samplePrice, satangToUsdcMicro, usdc } from "./money.ts";
 import { crc16, demoPayload, parseQr, testPayload } from "./qr.ts";
 
 test("money converts without floating point", () => {
@@ -11,6 +11,13 @@ test("money converts without floating point", () => {
   assert.equal(baht(15032n), "150.32");
   assert.equal(usdc(satangToUsdcMicro(15000n)), "4.63");
   assert.ok(satangToUsdcMicro(MAX_SATANG) <= 5_000_000n);
+});
+
+test("the landing sample price has the live rate and fee in live mode", () => {
+  assert.equal(samplePrice(6000n, true), 1_778_041n);
+  assert.equal(usdc(samplePrice(6000n, true)), "1.78");
+  assert.equal(usdc(samplePrice(12000n, true)), "3.56");
+  assert.equal(usdc(samplePrice(6000n, false)), "1.86");
 });
 
 test("CRC matches the published CCITT-FALSE check value", () => assert.equal(crc16("123456789"), "29B1"));

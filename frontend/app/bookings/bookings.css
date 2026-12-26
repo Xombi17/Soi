@@ -47,6 +47,8 @@
 .bk-ruling .split-lead { justify-items: center; text-align: center; }
 .bk-ruling .split-lead .art { width: min(82%, 22rem); }
 .bk-ruling .split-lead .bk-lock { width: min(56%, 13rem); }
+/* The case beside it can run to several screens, so the outcome stays at the top and in view. */
+@media (min-width: 56rem) { .bk-ruling .split-lead { align-self: start; position: sticky; top: calc(var(--bar) + var(--s4)); } }
 .bk-shares { display: flex; justify-content: space-between; gap: var(--s3); }
 .bk-shares div:last-child { text-align: right; }
 .bk-shares dt { font-weight: 600; }

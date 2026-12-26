@@ -31,7 +31,7 @@ function wide(flow: FlowId, h: number): Chart {
         ask: { points: [[166, y], [235, y]], label: { at: [191, y - 18], lines: ["USDC"] } },
         lock: { points: [[385, y], [470, y]], label: { at: [427, y - 18], lines: ["USDC"] } },
         release: { points: [[710, y], [785, y]], label: { at: [747, y - 40], lines: ["then", "USDC"] } },
-        baht: { points: [[950, y], [1074, y]], label: { at: [1022, y - 46], lines: ["baht", "payout record"] } },
+        baht: { points: [[950, y], [1074, y]], label: { at: [1023, y - 66], lines: ["baht", "payout", "record"] } },
         back: { points: [[590, bottom], [590, lane], [96, lane], [96, y + 138]], label: { at: [344, lane - 14], lines: ["Payout fails: money back"] } },
       },
     };

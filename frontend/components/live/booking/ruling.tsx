@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Hex } from "@ethcm/api";
 import { usePublicClient } from "wagmi";
@@ -11,10 +12,8 @@ import { Missing, Rising } from "@/components/bookings";
 import { ReferenceDetails } from "@/components/live/reference-details";
 import { Art, Bar, Dot, Screen } from "@/components/soi";
 import { QUICKPAY } from "@/lib/flags";
-import { readEvidenceText, readStatus } from "@/lib/live/booking/api";
-import { BOOKING_CHAIN_ID, bookingTxUrl, readEvidenceUri } from "@/lib/live/booking/chain";
-import { claimOf, rulingTxOf } from "@/lib/live/booking/proof";
-import { shares, STATUS } from "@/lib/live/booking/view";
+import { BOOKING_CHAIN_ID, bookingTxUrl, readCase, readRulingTx } from "@/lib/live/booking/chain";
+import { shares, STATUS, type ChainBooking, type Role } from "@/lib/live/booking/view";
 import { BookingScreen, type Loaded } from "./parts";
 
 export default function LiveRuling() {
@@ -24,25 +23,61 @@ export default function LiveRuling() {
 
 const WIDE = "(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)";
 
-/** Each is left out when it cannot be read. */
-function useProof(id: Hex, ruled: boolean) {
+function useProof(id: Hex, booking: ChainBooking) {
   const client = usePublicClient({ chainId: BOOKING_CHAIN_ID });
-  const tx = useQuery({
-    queryKey: ["booking-ruling-tx", id], enabled: ruled, retry: 1,
-    queryFn: async ({ signal }) => rulingTxOf(await readStatus(id, signal)) ?? null,
+  const { disputeId, payer, seller, ruling } = booking;
+  const enabled = booking.status === STATUS.Ruled && !!client;
+  const tx = useQuery({ queryKey: ["booking-ruling-tx", id], enabled, retry: 1, queryFn: () => readRulingTx(client!, id) });
+  const court = useQuery({
+    queryKey: ["booking-case", id, String(disputeId), ruling], enabled, retry: 1,
+    queryFn: () => readCase(client!, { disputeId, payer, seller, ruling }),
   });
-  const claim = useQuery({
-    queryKey: ["booking-claim", id], enabled: ruled && !!client, retry: 1,
-    // Throws unless the link on chain is evidence of this booking on our API.
-    queryFn: async ({ signal }) => claimOf(await readEvidenceText(id, await readEvidenceUri(client!, id), signal)) ?? null,
-  });
-  return { tx: tx.data ?? undefined, claim: claim.data ?? undefined };
+  return { tx, court };
+}
+
+const Quote = ({ children }: { children: ReactNode }) => (
+  <blockquote style={{ margin: 0, padding: "var(--s2) 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{children}</blockquote>
+);
+
+const OPTION = ["", "pays the seller", "refunds the payer", "splits the payment"];
+
+/** Everything here was written by others, so it stays plain text. */
+function Case({ proof: { tx, court }, ruling, who }: { proof: ReturnType<typeof useProof>; ruling: number; who: Role }) {
+  const found = court.data;
+  return (
+    <>
+      {found?.claim && <div>
+        <h2>{who === "payer" ? "What you claimed" : "What the payer claimed"}</h2>
+        <Quote>{found.claim}</Quote>
+      </div>}
+      {found && (found.statement || !found.late.some((l) => l.by === "seller")) && <div>
+        <h2>{who === "seller" ? "What you said" : "What the seller said"}</h2>
+        {found.statement ? <Quote>{found.statement}</Quote> : <p style={{ paddingTop: "var(--s2)" }}>{who === "seller" ? "You" : "The seller"} sent no statement to the court.</p>}
+      </div>}
+      {found?.reason && <div>
+        <h2>Why the court ruled this way</h2>
+        <Quote>{found.reason}</Quote>
+        <p className="bk-under">The juror&apos;s own words. {ruling === 0 ? "The court refused to rule, which pays the seller." : `Option ${ruling} ${OPTION[ruling]}.`}</p>
+        {found.reasoning!.length > found.reason.length && <details className="bk-evidence"><summary>Read the juror&apos;s full reasoning</summary><p>{found.reasoning}</p></details>}
+      </div>}
+      {found?.late.map((l, i) => <div key={i}>
+        <h2>Sent after the vote</h2>
+        <Quote>{l.text}</Quote>
+        <p className="bk-under">The {l.by} sent this after the juror had voted.</p>
+      </div>)}
+      {(tx.isPending || court.isPending) && <p className="bk-under" role="status">Reading the case from the network</p>}
+      {(tx.isError || court.isError) && <div>
+        <p role="alert">Could not read the case from the network.</p>
+        <button type="button" className="btn line small" onClick={() => { if (tx.isError) void tx.refetch(); if (court.isError) void court.refetch(); }}>Try again</button>
+      </div>}
+    </>
+  );
 }
 
 function Ruling({ id, booking: b, item, who }: Loaded) {
   const back = `/bookings/${id}`;
   const paid = shares(b);
-  const proof = useProof(id, b.status === STATUS.Ruled);
+  const proof = useProof(id, b);
   if (b.status !== STATUS.Ruled || !paid) return (
     <Missing title="No ruling yet" href={back} link="Back to the booking">
       {b.status === STATUS.Disputed ? "The court has not decided yet. Look again later." : "This booking has no ruling."}
@@ -74,12 +109,9 @@ function Ruling({ id, booking: b, item, who }: Loaded) {
           <div className="bk-bar" aria-hidden>
             <i style={{ flex: Number(paid.payer) }} /><i style={{ flex: Number(paid.seller) }} />
           </div>
-          {proof.claim && <div>
-            <h2>{payer ? "What you claimed" : "What the payer claimed"}</h2>
-            <blockquote style={{ margin: 0, padding: "var(--s2) 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{proof.claim}</blockquote>
-          </div>}
+          <Case proof={proof} ruling={b.ruling} who={who} />
           <p>Kleros ruling on Arbitrum Sepolia. On this test network, one AI juror has cast every vote in our disputes so far.</p>
-          <ReferenceDetails rows={[["Kleros dispute ID", String(b.disputeId)], ["Booking ID", id], ["Ruling transaction", proof.tx, proof.tx && bookingTxUrl(proof.tx)]]} />
+          <ReferenceDetails rows={[["Kleros dispute ID", String(b.disputeId)], ["Booking ID", id], ["Ruling transaction", proof.tx.data ?? undefined, proof.tx.data ? bookingTxUrl(proof.tx.data) : undefined]]} />
           <p>The court fee is not returned.</p>
           {QUICKPAY === "live" && <Link className="btn line wide" href="/demo#kleros">View testnet disputes</Link>}
           <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>

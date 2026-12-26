@@ -5,7 +5,8 @@ import cup from "@/art/cup.webp";
 import { useScene } from "@/components/bits-use";
 import { ModeMorph, Roll } from "@/components/mode-morph";
 import { Art, Dot, Icon } from "@/components/soi";
-import { baht, satangToUsdcMicro, usdc } from "@/lib/money";
+import { QUICKPAY } from "@/lib/flags";
+import { baht, samplePrice, usdc } from "@/lib/money";
 
 type Radios = { legend: string; names: string[]; at: number; onPick(i: number): void };
 
@@ -72,7 +73,7 @@ export function ModePay() {
 
   const satang = COFFEE_SATANG * BigInt(cups + 1);
   const price = baht(satang, true);
-  const dollars = usdc(satangToUsdcMicro(satang));
+  const dollars = usdc(samplePrice(satang, QUICKPAY === "live"));
 
   return (
     <Pass ref={ref} id="quick-pay" className="pass-pay" href="/scan" action="Scan to pay" step={step} live={live}>
