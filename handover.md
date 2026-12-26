@@ -65,6 +65,8 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Shreysh, phone changes in `frontend/`, made at Varad's request (27 Dec), on `claude/trusting-galileo-n51wlf`, not on `main` yet:** the wallet page is now scan first, with address, faucet links and Log out under "Wallet and account"; phones have a tab bar (`Tabs`); `/activity` lists payments and bookings with search, filters and spending; `app/manifest.ts` makes the app installable, with no service worker. **Piyush:** `/bridge` was wider than a phone screen; fixed in `bridge.css`, and its header title is now "Bridge". Not tested on a real phone.
+
 - **Shreysh: three changes to your traveller check, made at my request (27 Dec, 03:20).** The stay page refuses a date that has passed, before the selfie; coming back to `/verify` shows the finished result with "Do the check again"; the result says "Demo check complete. This is a simulation, so no real ID was verified." Please merge `main` before you edit `components/verify/check.tsx`. The bridge switch is on: `/bridge` (tUSD) and `/move` are live, neither tried yet with a real wallet.
 
 - **Released 27 Dec, about 03:00 (PR #82):** login, sign-up, traveller check, MetaMask Connect and the demo fixes are live. `AUTH_REQUIRED` and App Check are still off. **Piyush:** your tUSD bridge goes to `main` next, hidden behind `NEXT_PUBLIC_BRIDGE`, which is off; I put `/bridge` behind the login, like `/move`. Quick Pay still takes USDC only: paying with tUSD needs the API, the checkout and the treasury address moved together.
