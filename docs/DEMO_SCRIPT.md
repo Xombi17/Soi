@@ -1,6 +1,6 @@
 # Demo script — Soi (ETHChiangMAi 2026)
 
-Last updated: 26 Dec 2026, 22:40 (+07). Run time: about 4 minutes.
+Last updated: 27 Dec 2026, 03:40 (+07). Run time: about 4 minutes.
 Main order: **262 (refund) → 265 (agent refund) → 261 (seller wins)**; Quick Pay at the end if there is time.
 
 ## Before the demo
@@ -15,7 +15,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 Have these tabs open:
 
 1. **Flow monitor:** `http://127.0.0.1:4173/blockchain/flow-gui/`
-2. **Website (demo mode):** `https://ethchiangmai.vercel.app`
+2. **Website (live on testnets):** `https://ethchiangmai.vercel.app/demo` and `/live` need no login. To show the wallet, log in beforehand with a verified account and finish the traveller check once.
 3. **API health:** `https://ethchiangmai-api.vercel.app/api/health`
 4. The transaction links in [Demo evidence](#demo-evidence) below.
 
@@ -33,7 +33,7 @@ Read the live sentence on the page rather than memorising counts — they can ch
 - **We ran both test wallets (payer and seller) in every booking and payment shown.** Kleros and the contracts determined and executed the outcomes; we did not choose the rulings or write the payouts.
 - **Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes in disputes 260, 261 and 262.** The contract maps ruling 0 or 1 to seller-paid, 2 to payer refund, 3 to split.
 - The agent is **“an autonomous agent that follows fixed rules”** — it is **not an AI model**. Its rules live in code.
-- **Simulated:** THB merchant payouts, `DEMO-####` receipts and the website's in-memory demo. **Real on testnet:** USDC escrow/refunds, Kleros Court 8 rulings, and the contract executing those rulings.
+- **Simulated:** THB merchant payouts, `DEMO-####` receipts and the traveller check (nobody's identity is verified). tUSD is our own test token: never call it USDT. **Real on testnet:** USDC escrow/refunds, Kleros Court 8 rulings, and the contract executing those rulings.
 
 ## Opening (15 seconds)
 
@@ -87,7 +87,7 @@ Point at **dispute 261** (Ruled — “Seller was paid”). Open the **Ruled** t
 
 If there is time, point at the Quick Pay map (6 orders: 4 settled, 2 refunded).
 
-> “Quick Pay is the first half: scan a Thai PromptPay QR, receive an EIP-712-signed quote, and pay USDC on Optimism Sepolia. If settlement does not happen, the payer can take the USDC back on-chain after the timer. We verified both refund paths on a 60-second test deployment. The THB payout is simulated. The hosted website runs in demo mode; the testnet API is live.”
+> “Quick Pay is the first half: scan a Thai PromptPay QR, receive an EIP-712-signed quote, and pay USDC on Optimism Sepolia. If settlement does not happen, the payer can take the USDC back on-chain after the timer. We verified both refund paths on a 60-second test deployment. The THB payout is simulated. The website and the API both run on these test networks.”
 
 ## Close (15 seconds)
 

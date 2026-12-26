@@ -1,6 +1,6 @@
 # Devfolio submission draft — Soi
 
-Draft updated 26 Dec 2026, 22:40 (+07).
+Draft updated 27 Dec 2026, 03:40 (+07).
 Open item before submitting: add the video URL. All four disputes are final; dispute 265 ruled 2 at 22:12:18 +07 (payer refunded 1.00 USDC). The demo script is in [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
 
 ## Form fields
@@ -9,7 +9,7 @@ Open item before submitting: add the video URL. All four disputes are final; dis
 - **Tagline:** Scan Thai PromptPay QRs and pay in USDC on Optimism; protect Chiang Mai bookings with on-chain escrow and real Kleros rulings.
 - **Tracks:** PayFi & RWA (main); Kleros: Build the AI Economy (sponsor track, combinable)
 - **Team:** Piyush — Blockchain · Varad — Backend · Shreysh — Frontend
-- **Website:** https://ethchiangmai.vercel.app (hosted demo mode — no wallet needed)
+- **Website:** https://ethchiangmai.vercel.app (live on testnets). No login or wallet needed: https://ethchiangmai.vercel.app/demo and https://ethchiangmai.vercel.app/live. The wallet, payments and bookings need a free account.
 - **Live testnet API:** https://ethchiangmai-api.vercel.app · [health](https://ethchiangmai-api.vercel.app/api/health)
 - **Code:** https://github.com/Xombi17/ETHCHiangMAi
 - **Contracts:** [ProtectedBooking on Arbitrum Sepolia](https://sepolia.arbiscan.io/address/0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e) · [PromptPayTreasury on Optimism Sepolia](https://sepolia-optimism.etherscan.io/address/0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0)
@@ -34,7 +34,7 @@ This is a hackathon prototype, **not registered or licensed**, and cannot launch
 ### What is real vs simulated
 
 - **Real on testnets:** test USDC custody, transfers and refunds; EIP-712 quote verification; refund timers; Kleros Court 8 disputes, rulings and payouts executed by the contract; the live API running on Optimism Sepolia and Arbitrum Sepolia.
-- **Simulated:** all THB payouts (no merchant or bank is paid); receipts label every slip `SIMULATED: no money was sent` and use `DEMO-####`; the hosted website runs in demo mode; the demo website's “any token” picker, bridge/top-up behaviour and multi-token displays are simulated. Contracts accept **USDC only**.
+- **Simulated:** all THB payouts (no merchant or bank is paid); receipts label every slip `SIMULATED: no money was sent` and use `DEMO-####`; the traveller check is acted out (photos stay on the device, nobody's identity is verified). Payments accept **USDC only**. tUSD is our own test token, not USDC or USDT, and cannot be spent in Soi.
 - **No mainnet deployment.** No real money moves.
 
 ### Four real Kleros cases on Court 8 (Arbitrum Sepolia)
@@ -66,11 +66,11 @@ Every transaction it signs is guarded to Arbitrum Sepolia (chain 421614), three 
 
 ### What we built this weekend / how it works
 
-- **Smart contracts:** Solidity 0.8.28, Foundry, OpenZeppelin 5.6.1 and `@kleros/kleros-v2-contracts` 2.0.0-rc.2. `PromptPayTreasury` (EIP-712, optional EIP-2612 permit fallback, role controls, pause) and `ProtectedBooking` (3-word `extraData` with dispute kit 1, constructor-registered labelled dispute template, non-reverting idempotent `rule()`, exact `bookings` getter and `BookingStatusChanged` events). **55 Foundry tests** (27 + 28) pass.
-- **Shared packages:** `@ethcm/contracts` exposes `addresses.json`, generated ABIs (sync checked) and EIP-712 helpers, with **12 tests**; `@ethcm/qr` parses PromptPay EMVCo QR payloads; `@ethcm/api` defines wire types.
-- **Backend:** Next.js API-only app with quote signing, idempotent settlement, Redis locks, rate limits, allowlists, booking routes, evidence URIs, dispute transaction building and ruling polling. **579 backend tests** pass. Deployed on Vercel (testnet live).
-- **Agent:** deterministic Node/viem script with a strict per-transaction guard; **39 offline tests** pass.
-- **Frontend:** Next.js / React / wagmi / viem app in the Soi visual language, covering wallet, scan, pay, receipts, refunds, booking lifecycle and dispute evidence. Hosted site runs in demo mode so judges can try it without a wallet or funds.
+- **Smart contracts:** Solidity 0.8.28, Foundry, OpenZeppelin 5.6.1 and `@kleros/kleros-v2-contracts` 2.0.0-rc.2. `PromptPayTreasury` (EIP-712, optional EIP-2612 permit fallback, role controls, pause) and `ProtectedBooking` (3-word `extraData` with dispute kit 1, constructor-registered labelled dispute template, non-reverting idempotent `rule()`, exact `bookings` getter and `BookingStatusChanged` events). A small `EthToTusdSwap` turns test ETH into our test token tUSD. **64 Foundry tests** (27 + 28 + 9) pass.
+- **Shared packages:** `@ethcm/contracts` exposes `addresses.json`, generated ABIs (sync checked) and EIP-712 helpers, with **13 tests**; `@ethcm/qr` parses PromptPay EMVCo QR payloads; `@ethcm/api` defines wire types.
+- **Backend:** Next.js API-only app with quote signing, idempotent settlement, Redis locks, rate limits, allowlists, booking routes, evidence URIs, dispute transaction building and ruling polling. Accounts use Firebase ID tokens checked by our API, with request limits on every open route. **895 backend tests** pass. Deployed on Vercel (testnet live).
+- **Agent:** deterministic Node/viem script with a strict per-transaction guard; **63 offline tests** pass.
+- **Frontend:** Next.js / React / wagmi / viem app in the Soi visual language, covering wallet, scan, pay, receipts, refunds, booking lifecycle and dispute evidence. It has email and Google login, a simulated traveller check and MetaMask Connect for phones. The hosted site runs on testnets; judges can use `/demo` and `/live` without a login, wallet or funds. **142 website tests** pass.
 - **Read-only flow monitor:** static page reading both testnet RPCs (`eth_call`, `eth_getLogs`, `eth_blockNumber`) with state maps, live dispute periods, config checks and transaction links. No wallet or writes.
 
 ### On-chain evidence and links
@@ -86,7 +86,7 @@ All product code — contracts, tests, deploy scripts, shared packages, API, fro
 
 ### What's next
 
-- Complete live wallet, WalletConnect and phone-camera QA on the testnet app.
+- Finish phone testing of the testnet app: camera scan, MetaMask signing, a payment from a phone, and a booking signed in the app.
 - Integrate a licensed Thai e-money/payout partner and pursue the TouristDigiPay sandbox path before any mainnet or real THB launch.
 - Add dynamic dispute-template mappings and evaluate Arbitrum One / Court 34 once Kleros confirms policy and eligibility.
 - Expand from the 0.4% demo spread model to a sustainable, licensed payout economics; keep all simulated features clearly labelled.
