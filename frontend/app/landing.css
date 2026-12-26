@@ -1,4 +1,4 @@
-html:has(.site) { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+html:has(.site) { scroll-behavior: smooth; }
 html.lenis { scroll-behavior: auto; }
 .site { --bar: 4.5rem; }
 .site h2 { font-size: clamp(2.5rem, 6vw, 4.75rem); letter-spacing: -0.055em; line-height: 0.95; max-width: 15ch; }
@@ -58,8 +58,8 @@ html.lenis { scroll-behavior: auto; }
 .ways .icon { margin-left: auto; width: 1.25em; height: 1.25em; }
 .ways :focus-visible { outline-color: #fff; outline-offset: -6px; }
 
-/* Sections */
-.band { padding: 6rem var(--edge) 0; display: grid; gap: var(--s5); }
+/* Sections: each carries its own clearance for the floating header so anchor jumps never expose the section above. */
+.band { padding: calc(var(--bar) + 1.25rem) var(--edge) 1.5rem; display: grid; gap: var(--s4); scroll-margin-top: 0; }
 .band > div > h2 + p { max-width: 36rem; }
 .band > div > h2 + p { margin-top: var(--s3); font-size: 1.1875rem; }
 
@@ -70,7 +70,7 @@ html.lenis { scroll-behavior: auto; }
 .questions abbr { text-decoration: none; }
 .asked { border-bottom: 1px solid var(--line); }
 .asked details { border-top: 1px solid var(--line); }
-.asked summary { justify-content: space-between; gap: var(--s4); padding-block: 1.375rem; text-decoration: none; cursor: pointer; }
+.asked summary { justify-content: space-between; gap: var(--s4); padding-block: clamp(0.95rem, 1.75svh, 1.25rem); text-decoration: none; cursor: pointer; }
 .asked summary::-webkit-details-marker { display: none; }
 .site .asked h3 { font-size: clamp(1.375rem, 2.3vw, 2.125rem); font-weight: 900; line-height: 1.05; letter-spacing: -0.045em; text-wrap: pretty; transition: translate var(--drop) var(--ease); }
 /* Each word is painted from the same sweep, dark enough to read on paper. It runs across when the question opens. */
@@ -85,7 +85,7 @@ html.lenis { scroll-behavior: auto; }
   .asked [open] summary:hover > .icon { rotate: 135deg; }
 }
 .asked details > p { max-width: 50rem; padding-bottom: 2rem; font-size: 1.125rem; line-height: 1.6; color: #3b3932; }
-.asked .asked-more { padding-block: 1.75rem; border-top: 1px solid var(--line); font-weight: 600; }
+.asked .asked-more { padding-block: clamp(1rem, 1.8svh, 1.5rem); border-top: 1px solid var(--line); font-weight: 600; }
 @media (forced-colors: active) { .asked em { color: inherit; background: none; } }
 
 /* Keep the wallet action nearest the footer, clear of the floating bar on phones. */
@@ -152,9 +152,11 @@ html.lenis { scroll-behavior: auto; }
   .ways { grid-template-columns: 1fr 1fr; }
   .ways a { min-height: clamp(4.5rem, 13svh, 7rem); }
   .ways a + a { border-top: 0; border-left: 1.5px solid rgb(255 255 255 / 0.4); }
-  .band { padding-top: 7.5rem; gap: 3.5rem; }
-  .questions { grid-template-columns: 3fr 7fr; gap: var(--s6); padding-bottom: 9rem; }
-  .questions > div:first-child { position: sticky; top: calc(var(--bar) + 3rem); align-self: start; }
+  .band { padding-top: calc(var(--bar) + clamp(1rem, 2.2svh, 1.75rem)); padding-bottom: clamp(1.25rem, 2.5svh, 2rem); gap: clamp(1.125rem, 2.2svh, 1.875rem); }
+  .band.local { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding-top: calc(var(--bar) + clamp(0.75rem, 1.6svh, 1.5rem)); padding-bottom: clamp(0.875rem, 1.8svh, 1.5rem); gap: clamp(0.875rem, 1.8svh, 1.5rem); }
+  .band.local h2 { max-width: none; font-size: clamp(2.15rem, 3.6vw, 3.25rem); }
+  .questions { min-height: 100svh; align-content: center; grid-template-columns: 3fr 7fr; gap: var(--s6); padding-top: calc(var(--bar) + clamp(1.25rem, 2.5svh, 2rem)); padding-bottom: clamp(2rem, 4svh, 3.5rem); }
+  .questions > div:first-child { position: sticky; top: calc(var(--bar) + 2rem); align-self: start; }
   .questions h2 { font-size: min(11vw, 10.5rem); }
   .last { flex-direction: row; min-height: clamp(25.625rem, 100svh - 19.25rem, 49vw); border-radius: 4rem 4rem 0 0; gap: 0; padding: 0; }
   .last-words { flex: 0 0 45%; text-align: left; padding: 2rem 0 2rem var(--edge); z-index: 1; }

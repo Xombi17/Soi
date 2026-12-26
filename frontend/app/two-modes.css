@@ -1,7 +1,7 @@
 /* One wallet. Two modes. — side-by-side cream & cobalt diorama cards */
-.modes { padding-top: clamp(4.5rem, 6vw, 5.75rem); padding-bottom: 1.5rem; gap: clamp(1.75rem, 3vw, 2.5rem); }
-.modes-head { display: grid; justify-items: center; text-align: center; gap: 0.625rem; }
-.modes-head h2 { max-width: none; font-size: clamp(2.5rem, 5.5vw, 4.25rem); }
+.modes { padding-top: calc(var(--bar) + clamp(0.75rem, 2svh, 1.5rem)); padding-bottom: clamp(1.25rem, 2.5svh, 1.75rem); gap: clamp(1.125rem, 2.4svh, 2rem); scroll-margin-top: 0; }
+.modes-head { display: grid; justify-items: center; text-align: center; gap: 0.5rem; }
+.modes-head h2 { max-width: none; font-size: clamp(2.2rem, 4.6vw, 3.85rem); }
 .modes-kicker { color: var(--ember); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 
 .modes-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.25rem, 2.5vw, 2rem); }
@@ -9,10 +9,10 @@
 .mode-card {
   display: grid;
   grid-template-rows: auto auto 1fr auto auto;
-  gap: 0.75rem;
-  padding: clamp(1.375rem, 2.4vw, 2rem);
+  gap: 0.625rem;
+  padding: clamp(1.25rem, 2.2vw, 1.875rem);
   border-radius: 2rem;
-  scroll-margin-top: calc(var(--bar) + 1.5rem);
+  scroll-margin-top: var(--bar);
   overflow: clip;
 }
 .mode-card h3 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); letter-spacing: -0.045em; line-height: 1; }
@@ -52,7 +52,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: clamp(12.25rem, 19vw, 15.25rem);
+  min-height: clamp(10.5rem, 19svh, 14.25rem);
   padding-block: 0.25rem 0.5rem;
 }
 
@@ -95,7 +95,7 @@
   align-items: flex-end;
   justify-content: center;
   width: min(100%, 22rem);
-  height: clamp(12.25rem, 19vw, 15rem);
+  height: clamp(10.5rem, 19svh, 14.25rem);
   padding-bottom: 0.75rem;
 }
 .mode-pad {
@@ -203,6 +203,6 @@
 .mode-steps span { padding-right: 0.5rem; white-space: nowrap; }
 
 @media (min-width: 56rem) {
-  .modes { padding-top: clamp(4.75rem, 6vw, 6rem); padding-bottom: 1.5rem; }
+  .modes { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: calc(var(--bar) + clamp(0.75rem, 2svh, 1.5rem)); padding-bottom: clamp(1.25rem, 2.5svh, 1.75rem); }
   .modes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
