@@ -37,10 +37,7 @@ Shreysh's stream. Owns `frontend/, shared/qr/`. Full detail: `docs/SPEC.md` sect
   1. pays the deployed contract on the demo phone
 **Window**: start now, done by 22:30 (was 18:30-22:30)
 **Plans**:
-  1. Read `NEXT_PUBLIC_QUICKPAY` and `NEXT_PUBLIC_API_URL`. Connect quote, settle and order to the mock API at https://ethchiangmai-api.vercel.app: it accepts calls from the live site and `localhost:3000`.
-  2. WalletConnect on Optimism Sepolia: approve, then `payPromptPay`, with address and ABI from `@ethcm/contracts`.
-  3. Switch to the testnet backend when Varad says it is on. Pay from a phone.
-  4. Change the copy that says nothing leaves the wallet, and settle the token picker and Top Up questions in `.planning/CHECKLIST.md`.
+  1. `03-01-PLAN.md`: real wallet and Quick Pay on Optimism Sepolia. Built and tested against a simulated chain. Left: the success criterion above, on a real phone, and scanning with a real camera.
 
 ### Phase 4: Booking screens live, dispute status, ruling screen, evidence
 **Goal**: Booking screens live, dispute status, ruling screen, evidence

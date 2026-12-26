@@ -5,7 +5,10 @@ if (process.env.NEXT_PUBLIC_QUICKPAY === "live" && !process.env.NEXT_PUBLIC_API_
 
 // Our agent rules live in the repo root and in frontend/CLAUDE.md.
 // The @ethcm packages ship TypeScript source, so Next has to compile them.
-const config: NextConfig = { agentRules: false, experimental: { agentUpgrade: false }, transpilePackages: ["@ethcm/api", "@ethcm/contracts", "@ethcm/qr"], images: {
+const config: NextConfig = {
+  // Written into the build even when unset, so a demo build drops the wallet code.
+  env: { NEXT_PUBLIC_QUICKPAY: process.env.NEXT_PUBLIC_QUICKPAY || "mock" },
+  agentRules: false, experimental: { agentUpgrade: false }, transpilePackages: ["@ethcm/api", "@ethcm/contracts", "@ethcm/qr"], images: {
   // WebP only: Next encodes AVIF at 5/8 of the quality asked, which is visibly softer on these pictures.
   formats: ["image/webp"],
   qualities: [90],
