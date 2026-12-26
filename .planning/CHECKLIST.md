@@ -21,17 +21,18 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 - Mainnet: out of scope until the demo
 
 **Shreysh**
-- [ ] Connect a wallet (WalletConnect), on Optimism Sepolia first
-- [ ] Quick Pay on the real API: quote, approve, `payPromptPay`, settle, receipt. **By 22:30**
+- [x] Wallet and Quick Pay on the real API: built and switched off (`NEXT_PUBLIC_QUICKPAY=mock`); no real payment from the app
+- [ ] Record the app walkthrough for the backup video
 - [ ] Scan a QR with the camera on a real phone, at https://ethchiangmai.vercel.app
-- [ ] Booking screens on the real contract, with the second evidence transaction
+- [x] Booking screens on the real contract: built and switched off (`NEXT_PUBLIC_BOOKING=mock`)
 - [ ] Say yes or no to the backend flag `BOOKING_MODE` (your code does not change)
 
 ## Decide together
 1. Pay with any token is only simulated, but the landing page says it is swapped. Suggested: USDC only, or label it "simulated".
 2. Top Up is not in the spec. Suggested: hide it.
 3. Decided by Varad, 26 Dec: testnet only for now. Mainnet is out of scope until the demo. At 19:10: the website stays on demo data for now, with no real testnet payments from the app, and Piyush alone runs everything on chain (he has the wallets and test ETH).
-4. Who writes the README, records the backup video and submits. Nobody has these yet.
+4. README: done. Submission text and demo script: Piyush, in `docs/`. Still open: who records the backup video (suggested: Shreysh the app, Varad the API and terminal) and who submits.
+5. `BOOKING_MODE` is in use: `live` on the deployed API, on Arbitrum Sepolia. Varad and Piyush agree; Shreysh's yes is a formality, his code does not change.
 
 ## Deadlines
 | Time | Must be true | If not |
@@ -52,7 +53,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 | QR outside the allowlist gets no quote | Done, passes on the deployed API |
 | Every slip shows SIMULATED and `DEMO-` | On the app's demo screens. Check again with real receipts |
 | One booking: offer, accept, dispute, ruling | Testnet: done through our API (dispute 261, court 8, ruling 1, seller paid). The refund case, 262, ruled 2 at 20:36: payer refunded |
-| README states what is simulated, legal position, WORPT comparison | Only the simulated payout is stated |
+| README states what is simulated, legal position, WORPT comparison | Done, facts checked against their sources on 26 Dec |
 | Recorded backup of both flows | Not started |
 
 ## Judging
