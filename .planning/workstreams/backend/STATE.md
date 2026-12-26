@@ -10,7 +10,7 @@ created: 2026-12-26
 **Status:** Phases 1 to 4 and plan 05-01 done on testnet; 05-02 built and tested offline
 **Current Phase:** 5
 **Last Activity:** 2026-12-26
-**Last Activity Description:** dispute 261 ruled 1 and paid out, read back through the deployed API; site deployed from `main` at `90366d7`, on demo data
+**Last Activity Description:** dispute 261 ruled 1 and paid out, read back through the deployed API; site deployed from `main` at `90366d7`, on demo data; bank sandbox research brief added at `.planning/workstreams/backend/BANK-SANDBOX-BRIEF.md` (experimental code reverted)
 
 ## Progress
 
