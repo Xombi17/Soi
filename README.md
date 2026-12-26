@@ -40,7 +40,7 @@ Testnet only. Mainnet is out of scope for now; no mainnet contracts are deployed
 | Contract | Network | Address | Deploy block |
 | --- | --- | --- | --- |
 | `PromptPayTreasury` | Optimism Sepolia (`11155420`) | `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0` | `53236130` |
-| `ProtectedBooking` | Arbitrum Sepolia (`421614`) | `0x1Ecd33C03F4B91f5bCFD09847fE40A75aa86F27e` | `341183149` |
+| `ProtectedBooking` | Arbitrum Sepolia (`421614`) | `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` | `341183149` |
 
 Supporting addresses:
 - Optimism Sepolia USDC: `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`
