@@ -71,8 +71,33 @@ export default function Landing() {
           </section>
         </main>
         <footer className="site-foot">
-          <div><Logo /><p>Made for ETHChiangMai 2026. This is a prototype, not a licensed payment service. No money reaches a shop.</p></div>
-          <nav aria-label="Demo"><Link href="/wallet">Wallet</Link><Link href="/scan">Scan to pay</Link><Link href="/bookings">Bookings</Link><Link href="/test-qr">Make a test QR</Link></nav>
+          <div className="site-foot-main">
+            <a href="#top" className="site-foot-home" aria-label="Soi, back to top"><Logo /></a>
+            <div className="site-foot-links">
+              <nav aria-labelledby="footer-explore">
+                <h2 id="footer-explore">Explore</h2>
+                <ul>
+                  <li><a href="#features">Features</a></li>
+                  <li><a href="#how">How it works</a></li>
+                  <li><a href="#modes">Two modes</a></li>
+                  <li><a href="#faq">FAQ</a></li>
+                </ul>
+              </nav>
+              <nav aria-labelledby="footer-demo">
+                <h2 id="footer-demo">Demo</h2>
+                <ul>
+                  <li><Link href="/wallet">Wallet</Link></li>
+                  <li><Link href="/scan">Scan to pay</Link></li>
+                  <li><Link href="/bookings">Bookings</Link></li>
+                  <li><Link href="/test-qr">Make a test QR</Link></li>
+                </ul>
+              </nav>
+            </div>
+          </div>
+          <div className="site-foot-meta">
+            <p>Made for ETHChiangMai 2026</p>
+            <p>This is a prototype, not a licensed payment service. No money reaches a shop.</p>
+          </div>
         </footer>
       </div>
     </PageMotion>
