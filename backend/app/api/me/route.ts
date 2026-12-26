@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { cleanName, deleteAccount, readAccount, renameAccount } from "@/lib/account";
-import { signedIn } from "@/lib/auth";
+import { requireApp, signedIn } from "@/lib/auth";
 import { privateRoute, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { getAccountStore, getStore } from "@/lib/store";
@@ -18,6 +18,7 @@ const Body = z.strictObject({
 
 async function caller(req: Request) {
   await rateLimit(getStore(), req, "me");
+  await requireApp(req);
   const who = await signedIn(req);
   return { who, deps: { store: getAccountStore(), now: unixNow } };
 }

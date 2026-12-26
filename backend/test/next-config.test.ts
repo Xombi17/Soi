@@ -36,7 +36,7 @@ async function sentTo(origin: string | undefined, setting?: string) {
 const ALWAYS = {
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
   "Access-Control-Allow-Headers":
-    "authorization, content-type, x-evidence-expires-at, x-evidence-signature",
+    "authorization, content-type, x-evidence-expires-at, x-evidence-signature, x-firebase-appcheck",
   Vary: "Origin",
   "X-Content-Type-Options": "nosniff",
   "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",

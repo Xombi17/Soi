@@ -11,6 +11,7 @@ const STATUS: Record<ErrorCode | AccountErrorCode, number> = {
   UNAUTHENTICATED: 401,
   EMAIL_NOT_VERIFIED: 403,
   INVALID_ACCOUNT: 400,
+  APP_NOT_VERIFIED: 403,
 };
 
 export class ApiException extends Error {

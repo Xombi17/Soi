@@ -38,6 +38,21 @@ export function firebaseProjectId(): string {
   return id;
 }
 
+/** null while off. Its own switch: it says which app is calling, `AUTH_REQUIRED` who. */
+export function appCheck(): { projectNumber: string; appIds: string[] } | null {
+  const raw = process.env.APP_CHECK;
+  if (!raw || raw === "off") return null;
+  if (raw !== "on") throw new Error("APP_CHECK must be on or off");
+  const projectNumber = process.env.FIREBASE_PROJECT_NUMBER;
+  if (!projectNumber) throw new Error("FIREBASE_PROJECT_NUMBER must be set");
+  const appIds = (process.env.FIREBASE_APP_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (!appIds.length) throw new Error("FIREBASE_APP_IDS must be set");
+  return { projectNumber, appIds };
+}
+
 /** Lets our own scripts and agent call guarded routes without a user. */
 export function agentKey(): string | undefined {
   const key = process.env.AGENT_API_KEY;

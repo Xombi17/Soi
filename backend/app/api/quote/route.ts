@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { requireAccount } from "@/lib/auth";
+import { requireAccount, requireApp } from "@/lib/auth";
 import { getChain } from "@/lib/chain";
 import { address, decimalString, readJson, route } from "@/lib/http";
 import { createQuote } from "@/lib/quote";
@@ -19,6 +19,7 @@ const Body = z.object({
 
 export const POST = route(async (req) => {
   await rateLimit(getStore(), req, "quote");
+  await requireApp(req);
   const account = await requireAccount(req);
   if (account) await rateLimitAccount(getStore(), account.uid, "quote");
   const input = await readJson(req, Body, "BAD_QR");

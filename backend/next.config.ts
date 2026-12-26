@@ -38,7 +38,7 @@ const config: NextConfig = {
           { key: "Access-Control-Allow-Methods", value: "GET, POST, PUT, PATCH, DELETE, OPTIONS" },
           {
             key: "Access-Control-Allow-Headers",
-            value: "authorization, content-type, x-evidence-expires-at, x-evidence-signature",
+            value: "authorization, content-type, x-evidence-expires-at, x-evidence-signature, x-firebase-appcheck",
           },
           { key: "Vary", value: "Origin" },
           // Nothing here is a page: a browser must not guess a type, load from it or frame it.

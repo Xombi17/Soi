@@ -28,7 +28,7 @@ describe("errorResponse", () => {
 
   it("keeps the account codes apart from the frozen list, with their own statuses", () => {
     expect(ACCOUNT_ERROR_CODES.filter((code) => (ERROR_CODES as readonly string[]).includes(code))).toEqual([]);
-    expect(ACCOUNT_ERROR_CODES.map((code) => new ApiException(code, "why").status)).toEqual([401, 403, 400]);
+    expect(ACCOUNT_ERROR_CODES.map((code) => new ApiException(code, "why").status)).toEqual([401, 403, 400, 403]);
   });
 
   it("names the Bearer scheme on a 401 only", () => {

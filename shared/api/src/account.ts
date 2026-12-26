@@ -2,7 +2,12 @@
 
 import type { ErrorCode } from "./index";
 
-export const ACCOUNT_ERROR_CODES = ["UNAUTHENTICATED", "EMAIL_NOT_VERIFIED", "INVALID_ACCOUNT"] as const;
+export const ACCOUNT_ERROR_CODES = [
+  "UNAUTHENTICATED",
+  "EMAIL_NOT_VERIFIED",
+  "INVALID_ACCOUNT",
+  "APP_NOT_VERIFIED",
+] as const;
 export type AccountErrorCode = (typeof ACCOUNT_ERROR_CODES)[number];
 
 export const TRAVELLER_OUTCOMES = ["approved", "pending", "expired", "mismatch"] as const;
