@@ -1,0 +1,77 @@
+/* One motion system for the website and the app. Only transform, opacity and clip-path move,
+   apart from the accordion height. Reduced motion is switched off for everything at the end. */
+:root {
+  --press: 120ms;    /* a button answering a finger */
+  --hover: 200ms;
+  --drop: 220ms;     /* accordions, pickers */
+  --sheet: 280ms;    /* dialogs */
+  --page: 320ms;     /* screen to screen */
+  --reveal: 560ms;   /* sections arriving on scroll */
+  --stagger: 60ms;
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.9, 0.4);
+  --spring: linear(0, 0.21 7%, 0.67 18%, 0.93 27%, 1.04 36%, 1.06 44%, 1.02 60%, 1);
+  interpolate-size: allow-keywords;
+}
+html { transition: background-color var(--page); }
+
+/* Screen to screen: deeper moves left, back moves right, the three main places cross-fade. */
+::view-transition-old(.page-on), ::view-transition-old(.page-back), ::view-transition-old(.page-tab) { animation: leave 130ms var(--ease-in) both; }
+::view-transition-new(.page-on), ::view-transition-new(.page-back), ::view-transition-new(.page-tab) { animation: arrive var(--page) 60ms var(--ease) both; }
+::view-transition-old(.page-on) { --to: -1.5rem; }
+::view-transition-new(.page-on) { --from: 2.5rem; }
+::view-transition-old(.page-back) { --to: 1.5rem; }
+::view-transition-new(.page-back) { --from: -2.5rem; }
+::view-transition-group(.bar) { animation-duration: var(--page); z-index: 2; }
+::view-transition-group(.here), ::view-transition-group(.object) { animation-duration: var(--page); animation-timing-function: var(--ease); z-index: 3; }
+@keyframes leave { to { opacity: 0; transform: translateX(var(--to, 0)); } }
+@keyframes arrive { from { opacity: 0; transform: translateX(var(--from, 0)); } }
+
+/* Sheets rise and settle; the way out is quicker than the way in. */
+.sheet { opacity: 0; translate: 0 2.5rem; transition: opacity 180ms var(--ease-in), translate 200ms var(--ease-in), overlay 200ms allow-discrete, display 200ms allow-discrete; }
+.sheet[open] { opacity: 1; translate: 0; transition: opacity 180ms, translate var(--sheet) var(--ease), overlay var(--sheet) allow-discrete, display var(--sheet) allow-discrete; }
+.sheet::backdrop { opacity: 0; transition: opacity 200ms, overlay 200ms allow-discrete, display 200ms allow-discrete; }
+.sheet[open]::backdrop { opacity: 1; }
+@starting-style { .sheet[open] { opacity: 0; translate: 0 2.5rem; } .sheet[open]::backdrop { opacity: 0; } }
+
+/* Accordions */
+details::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size var(--drop) var(--ease), opacity var(--drop), content-visibility var(--drop) allow-discrete; }
+details[open]::details-content { block-size: auto; opacity: 1; }
+
+/* Buttons and icons. Hover effects wait for a real pointer, so they never stick after a tap. */
+.btn { transition: scale var(--press) var(--ease), background-color var(--hover), box-shadow var(--hover), color var(--hover); }
+.icon { transition: translate var(--hover) var(--ease), rotate var(--hover) var(--ease); }
+@media (hover: hover) {
+  .btn.go:not(:disabled):hover { background: var(--cobalt-deep); }
+  .btn.ink:not(:disabled):hover { background: #34332d; }
+  .btn.paper:not(:disabled):hover { background: #fff; }
+  .btn.line:not(:disabled):hover { box-shadow: inset 0 0 0 2.5px currentColor; }
+  :is(a, button):not(:disabled):hover > .icon[data-icon="go"] { translate: 0.25rem 0; }
+  :is(a, button):hover > .icon[data-icon="back"] { translate: -0.25rem 0; }
+  :is(a, button):hover > .icon[data-icon="out"] { translate: 0.15rem -0.15rem; }
+  :is(a, button):hover > .icon[data-icon="plus"] { rotate: 90deg; }
+}
+
+/* `Reveal` marks only what is still below the fold, so nothing is ever hidden without JavaScript. */
+[data-reveal] > * { opacity: 0; translate: 0 1.75rem; }
+[data-reveal="go"] > * { opacity: 1; translate: 0; transition: opacity var(--reveal) var(--ease), translate var(--reveal) var(--ease); transition-delay: calc(var(--i, 0) * var(--stagger)); }
+[data-reveal] > :nth-child(2) { --i: 1; } [data-reveal] > :nth-child(3) { --i: 2; } [data-reveal] > :nth-child(4) { --i: 3; }
+[data-reveal] > :nth-child(5) { --i: 4; } [data-reveal] > :nth-child(6) { --i: 5; } [data-reveal] > :nth-child(n + 7) { --i: 6; }
+
+/* A small arrival for something that appears in place, such as an error or a new total. */
+.pop { animation: pop 320ms var(--spring) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(0.75rem) scale(0.97); } }
+.stopped { animation: pop 320ms var(--ease) both; }
+.track i { transition: background-color var(--hover), border-color var(--hover), color var(--hover), opacity var(--hover); }
+.track [data-state="done"] .icon path { stroke-dasharray: 24; animation: draw 360ms var(--ease) both; }
+.track [data-state="now"] i::after { animation: breathe 1.4s ease-in-out infinite alternate; }
+.track li:not(:last-child)::after { content: ""; position: absolute; left: calc(1rem - 1px); top: 2rem; bottom: 0; width: 2px; background: currentColor; transform: scaleY(0); transform-origin: top; transition: transform 420ms var(--ease); }
+.track li[data-state="done"]:not(:last-child)::after { transform: none; }
+@keyframes draw { from { stroke-dashoffset: 24; } }
+@keyframes breathe { from { transform: scale(0.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after, ::backdrop, details::details-content { transition: none !important; animation: none !important; }
+  ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

@@ -1,6 +1,6 @@
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { APP_NAME } from "@/lib/config";
 
 export const Logo = () => <span className="logo">{APP_NAME}<i aria-hidden>{"//"}</i></span>;
@@ -33,7 +33,7 @@ const PATHS = {
 } as const;
 export type IconName = keyof typeof PATHS;
 export const Icon = ({ name }: { name: IconName }) => (
-  <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d={PATHS[name]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg className="icon" data-icon={name} viewBox="0 0 24 24" aria-hidden><path d={PATHS[name]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
 /** Rendered objects. They repeat what the text says, so they carry no alt text. */
@@ -41,26 +41,38 @@ export const Art = ({ src, className, first }: { src: StaticImageData; className
   <Image src={src} alt="" className={className ? `art ${className}` : "art"} priority={first} quality={90} sizes="(min-width: 56rem) 46vw, 92vw" />
 );
 
+const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["bookings", "/bookings", "Bookings"]] as const;
+
 /** App header. On wide screens it also carries the app's three places. */
 export function Bar({ title, back, here }: { title?: string; back?: string; here?: "wallet" | "scan" | "bookings" }) {
   return (
-    <header className="bar">
-      {back ? <Link className="bar-back" href={back} aria-label="Back"><Icon name="back" /></Link> : null}
-      <Link className="bar-logo" href="/" aria-label={`${APP_NAME} home page`} data-alone={!back || undefined}><Logo /></Link>
-      {title && <p className="bar-title">{title}</p>}
-      <nav className="bar-nav" aria-label="App">
-        <Link href="/wallet" aria-current={here === "wallet" ? "page" : undefined}>Wallet</Link>
-        <Link href="/scan" aria-current={here === "scan" ? "page" : undefined}>Scan to pay</Link>
-        <Link href="/bookings" aria-current={here === "bookings" ? "page" : undefined}>Bookings</Link>
-      </nav>
-      <span className="bar-demo">Demo</span>
-    </header>
+    <ViewTransition name="bar" share="bar" default="none">
+      <header className="bar">
+        {back ? <Link className="bar-back" href={back} transitionTypes={["back"]} aria-label="Back"><Icon name="back" /></Link> : null}
+        <Link className="bar-logo" href="/" transitionTypes={["back"]} aria-label={`${APP_NAME} home page`} data-alone={!back || undefined}><Logo /></Link>
+        {title && <p className="bar-title">{title}</p>}
+        <nav className="bar-nav" aria-label="App">
+          {PLACES.map(([id, href, name]) => (
+            <Link key={id} href={href} transitionTypes={["tab"]} aria-current={here === id ? "page" : undefined}>
+              {name}{here === id && <ViewTransition name="here" share="here" default="none"><i aria-hidden /></ViewTransition>}
+            </Link>
+          ))}
+        </nav>
+        <span className="bar-demo">Demo</span>
+      </header>
+    </ViewTransition>
   );
 }
 
+/** How a whole page comes and goes. The header above it stays put. */
+export const PageMotion = ({ children }: { children: ReactNode }) => {
+  const how = { back: "page-back", tab: "page-tab", default: "page-on" };
+  return <ViewTransition enter={how} exit={how} default="none">{children}</ViewTransition>;
+};
+
 /** `ground` paints the whole window: paper by default, blue while money moves, ink for camera and rulings. */
 export const Screen = ({ ground = "paper", className, children }: { ground?: "paper" | "blue" | "ink"; className?: string; children: ReactNode }) => (
-  <div className={className ? `screen ${className}` : "screen"} data-ground={ground}>{children}</div>
+  <PageMotion><div className={className ? `screen ${className}` : "screen"} data-ground={ground}>{children}</div></PageMotion>
 );
 
 export const Rows = ({ rows }: { rows: [IconName, string, ReactNode][] }) => (

@@ -1,6 +1,6 @@
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
-html { -webkit-text-size-adjust: 100%; background: var(--paper); scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; background: var(--paper); }
 html:has([data-ground="blue"]) { background: var(--cobalt); }
 html:has([data-ground="ink"]) { background: var(--ink); }
 body { color: var(--ink); font: 500 var(--t-m)/1.45 var(--sans); min-height: 100dvh; overflow-x: clip; }
@@ -24,7 +24,7 @@ p { text-wrap: pretty; }
 [data-ground="blue"] :focus-visible, [data-ground="ink"] :focus-visible, .ways :focus-visible { outline-color: #fff; }
 
 /* Buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 3.5rem; padding: 0.75rem 1.625rem; border-radius: 99rem; font-weight: 700; letter-spacing: -0.015em; text-decoration: none; text-align: center; transition: scale 0.15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 3.5rem; padding: 0.75rem 1.625rem; border-radius: 99rem; font-weight: 700; letter-spacing: -0.015em; text-decoration: none; text-align: center; }
 .btn:active, .tiles a:active, .scan-ways :active { scale: 0.97; }
 .btn:focus-visible { border-radius: 99rem; }
 .btn .icon { width: 1.375rem; height: 1.375rem; stroke-width: 2.5; }
@@ -40,7 +40,7 @@ p { text-wrap: pretty; }
 .site-bar { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--edge); padding: 1rem 0; border-bottom: 1.5px solid; }
 .site-bar a { text-decoration: none; }
 .site-bar nav { display: none; gap: 2.5rem; font-weight: 600; }
-.site-bar nav a:hover, .bar-nav a:hover { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
+.bar-nav a:not([aria-current]):hover { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
 .hero { padding: var(--s5) var(--edge) var(--s5); display: grid; gap: var(--s5); }
 .hero h1 { font-size: var(--t-hero); line-height: 0.9; letter-spacing: -0.065em; }
 .hero-words { display: grid; justify-items: start; align-content: center; gap: var(--s4); }
@@ -78,7 +78,8 @@ p { text-wrap: pretty; }
 .bar-logo:not([data-alone]) { display: none; }
 .bar-title { position: absolute; left: 50%; translate: -50%; font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
 .bar-nav { display: none; gap: 2.25rem; font-weight: 600; }
-.bar-nav [aria-current] { box-shadow: 0 0.35em 0 -0.2em var(--persimmon); }
+.bar-nav a { position: relative; padding-block: 0.5rem; }
+.bar-nav a > i { position: absolute; left: 0; right: 0; bottom: 0.1rem; height: 3px; border-radius: 3px; background: var(--persimmon); }
 .bar-demo { margin-left: auto; font: 500 var(--t-s)/1 var(--mono); padding: 0.4rem 0.625rem; border-radius: 99rem; background: var(--persimmon); color: var(--ink); }
 
 /* Shared pieces */
@@ -268,4 +269,3 @@ progress { width: 100%; height: 0.75rem; accent-color: var(--cobalt); }
   .finder { min-height: 22rem; }
   .receipt .btn { margin-top: 0; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
