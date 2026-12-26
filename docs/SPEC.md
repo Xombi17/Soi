@@ -14,7 +14,7 @@ Owners: **Varad** backend · **Shreysh** frontend · **Piyush** blockchain.
 | 4 | Settle retry follows the on-chain status | v3 retry got stuck on a `Processing` order |
 | 5 | Booking has a `serviceTime`; the complaint window starts there | v3 could release money before the service happened |
 | 6 | Payer bears the arbitration fee; no reimbursement | Fee is ETH, escrow holds USDC, and a full refund leaves no seller share |
-| 7 | `extraData` uses `abi.encode(uint256, uint256)` | v3's packed form falls back to court 1 (0.015 ETH instead of 0.00081), checked on Arbitrum One |
+| 7 | `extraData` uses `abi.encode(uint256 courtID, uint256 minJurors, uint256 disputeKitID)` with dispute kit `1` | KlerosCore reads three 32-byte words; the 2-word form leaves the dispute kit unset and the v3 packed form falls back to court 1. 3-word encoding checked on Arbitrum Sepolia and Arbitrum One (0.00081 ETH) |
 | 8 | Agent script added after the core flows | The Kleros track is about AI agents |
 | 9 | Bridge removed from scope; booking amount capped at 5 USDC | Bridge had no design; cap limits demo risk |
 
@@ -130,6 +130,8 @@ function refund(bytes32 orderId) external
 ```
 enum Status { None, Offered, Accepted, Released, Disputed, Ruled, Refunded }
 
+event BookingStatusChanged(bytes32 indexed bookingId, uint8 status);
+
 function offer(bytes32 bookingId, address seller, uint256 amount, uint64 serviceTime,
                uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash) external
 function accept(bytes32 bookingId) external // seller
@@ -137,7 +139,14 @@ function release(bytes32 bookingId) external // payer, or anyone after complaint
 function dispute(bytes32 bookingId, string calldata evidenceUri) external payable // payer only
 function rule(uint256 disputeID, uint256 ruling) external // arbitrator only
 function cancel(bytes32 bookingId) external // payer, after acceptDeadline, if Offered
+function bookings(bytes32 bookingId) external view returns (
+    address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline,
+    uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status
+)
 ```
+
+- `bookings`: view getter in the field order above; `status` is the `uint8` enum index. Check `status` before treating `disputeId` or `ruling` as unset, because `0` is a valid value for both.
+- `BookingStatusChanged(bookingId, status)`: emitted on every status change (offer, accept, release, dispute, rule, cancel).
 
 - `offer`: payer transfers `amount` USDC in (approve first). `amount <= 5e6`; `acceptDeadline <= serviceTime`. Defaults: accept within 24 h, complaint window 24 h after `serviceTime`.
 - `accept`: seller only; requires Offered and `now <= acceptDeadline` → `Accepted`.
@@ -149,7 +158,7 @@ function cancel(bytes32 bookingId) external // payer, after acceptDeadline, if O
  - `ruling 3` → split 50/50.
  - The payer always bears the ETH arbitration fee. Show this before they file.
  - emits `Ruled(bookingId, ruling, sellerPaid, payerPaid)`.
-- `extraData = abi.encode(uint256(courtID), uint256(minJurors))` (**never** `encodePacked`): **court 34, 3 jurors on Arbitrum One** (0.00081 ETH); **court 8, 3 jurors on Sepolia**.
+- `extraData = abi.encode(uint256(courtID), uint256(minJurors), uint256(1))` (three 32-byte words: court ID, minimum jurors, dispute kit `1` classic; **never** `encodePacked`): **court 34, 3 jurors on Arbitrum One** (0.00081 ETH); **court 8, 3 jurors on Sepolia**.
 - Dispute template registered against the DisputeTemplateRegistry (One `0x0cFBaCA5C72e7Ca5fFABE768E135654fB3F2a5A2`, Sepolia `0xe763d31Cb096B4bc7294012B78FC7F148324ebcb`): title "Did the seller deliver the booking as described?", mapping returns amount, seller, termsHash, evidenceUri.
 - **Interface version check (do this at BC-P0, 2 min):** the published `@kleros/kleros-v2-contracts` npm package declares `event DisputeRequest(IArbitratorV2 indexed _arbitrator, uint256 indexed _arbitratorDisputeID, uint256 _templateId)` (3 args), while the docs page shows a 5-arg version with `_externalDisputeID` and `_templateUri`. Import the interface from the installed package and let `forge build` tell you which one you have — do not hand-copy the event from the docs.
 - **Timebox 90 min on template registration.** If it is not working, fork `kleros-x402` (MIT, deployed on Arbitrum Sepolia: escrow `0x3e1e17725899ce96AF5C95b9f95a9c74588cf622`, court 8, 3 jurors, 10-min dispute window) and wrap the booking flow around its operator instead.
