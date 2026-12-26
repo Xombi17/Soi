@@ -1,6 +1,6 @@
 # Chain flow check
 
-A read-only monitor for the two testnet contract flows, drawn as a transit map in Soi's look: states are stations, transitions are lines, and a baht coin stands where the newest record is.
+A read-only view of the two testnet contract flows as a transit map: states are stations, steps are lines, and a baht coin stands where the newest record is.
 
 ![Both maps on a desktop screen, 26 Dec 2026](preview.png)
 
@@ -16,13 +16,10 @@ Open **http://127.0.0.1:4173/blockchain/flow-gui/**. The folder also works from 
 
 ## What it shows
 
-- **Quick Pay** (Optimism Sepolia): Quote, Paid, Processing, Settled, with refunds from Paid (after `refundDelay`) and from Processing (after `processingTimeout`).
-- **Protected Booking** (Arbitrum Sepolia): Offered, Accepted, Released; Accepted, Disputed, Ruled; Offered, Refunded.
-- A solid line is a transition already seen on chain; a dashed one never has been.
-- **Disputes**: each one's KlerosCore period and ruling, with the filing and ruling transactions. A ruling is called final only after it is executed.
-- **Latest orders and bookings**, each with a linked history of its transactions.
-- **Config checks**: settings read from chain and compared with the expected values.
-- **Timeline** of the 30 newest events.
+- Two maps: Quick Pay (Optimism Sepolia) and Protected Booking (Arbitrum Sepolia). A solid line is a step already taken on chain, a dashed one never has been. Each board says in one sentence where the newest record is.
+- Disputes, with each one's KlerosCore step. A ruling is called final only after it is executed.
+- The five newest payments and bookings, each step linked to its transaction.
+- Whether the contract settings match the expected values, with the full table under "Show settings".
 
 Contract addresses, expected settings and RPC URLs are defined once, in `CHAINS` in `flow-core.mjs`.
 
@@ -39,7 +36,7 @@ Between full loads, only the last ten minutes or so of logs (`overlapBlocks` in 
 
 ## Read-only guarantee
 
-The page only performs `eth_call`, `eth_getLogs`, `eth_blockNumber` and `eth_getBlockByNumber` against public testnet RPCs. There is no wallet connection, no signing, no transaction sending and no backend.
+The page only performs `eth_call`, `eth_getLogs` and `eth_blockNumber` against public testnet RPCs. There is no wallet connection, no signing, no transaction sending and no backend.
 
 ## Tests
 
