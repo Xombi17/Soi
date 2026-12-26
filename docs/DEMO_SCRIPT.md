@@ -89,6 +89,12 @@ If there is time, point at the Quick Pay map (6 orders: 4 settled, 2 refunded).
 
 > “Quick Pay is the first half: scan a Thai PromptPay QR, receive an EIP-712-signed quote, and pay USDC on Optimism Sepolia. If settlement does not happen, the payer can take the USDC back on-chain after the timer. We verified both refund paths on a 60-second test deployment. The THB payout is simulated. The website and the API both run on these test networks.”
 
+## Optional: testnet AML-style demo controls (60 seconds)
+
+> “These are demo-only testnet controls, not real KYC or AML. The simulated traveller check is now enforced by the backend when `AUTH_REQUIRED=on`; bridge amounts are capped at 0.01 ETH per transaction and 0.02 ETH per wallet/account per day; a static demo block list rejects listed addresses; and an admin-only audit log records allowed, blocked, pending and paid events. No real identity, sanctions or transaction-monitoring service is involved.”
+
+Show: `/bridge` → `/verify` redirect for a new account; `0.02` input rejected; blocked address message; `GET /api/admin/audit` with the admin key. Details and exact commands are in `docs/AML-DEMO.md`.
+
 ## Close (15 seconds)
 
 > “That’s Soi: testnet USDC, real Kleros rulings, and an autonomous agent that follows fixed rules. No mainnet, no real THB payout and no bank connection. The site, API, repository and contract addresses are in the README; the flow monitor stays on screen and refreshes itself. Questions?”
