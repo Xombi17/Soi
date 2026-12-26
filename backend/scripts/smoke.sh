@@ -220,7 +220,9 @@ expect "evidence stored" 200 '.evidenceUri | length > 0'
 evidence_uri=$(field .evidenceUri)
 
 request GET "$evidence_uri"
-expect "evidence URI opens" 200 '.description == $t' --arg t "$text"
+expect "evidence URI opens" 200 \
+  '(.description | contains($t)) and (.description | contains("Protected booking terms"))' \
+  --arg t "$text"
 
 request POST "$BASE/api/booking/$BOOKING/dispute" \
   "$(jq -nc --arg u "$evidence_uri" '{evidenceUri: $u}')"

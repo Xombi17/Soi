@@ -5,7 +5,7 @@ import type {
   EvidenceResponse,
   Hex,
 } from "@ethcm/api";
-import { decodeFunctionData, keccak256, parseAbi, toHex } from "viem";
+import { decodeFunctionData, keccak256, parseAbi, toHex, zeroHash } from "viem";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as postDispute } from "@/app/api/booking/[id]/dispute/route";
@@ -21,8 +21,9 @@ import {
   createBooking,
   readEvidence,
 } from "@/lib/booking";
-import type { ChainClient } from "@/lib/chain";
+import type { ChainBooking, ChainClient } from "@/lib/chain";
 import { createMockChain } from "@/lib/chain/mock";
+import { ApiException } from "@/lib/errors";
 import { getBookingStore } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
 
@@ -34,6 +35,11 @@ const DAY = 86_400;
 const COST = 810_000_000_000_000n;
 const UNKNOWN = `0x${"ab".repeat(32)}` as Hex;
 const ABI = parseAbi(["function dispute(bytes32 bookingId, string evidenceUri) payable"]);
+const CLAIM_HEADING = `## Payer's claim (not checked by the server; each of its lines starts with ">")`;
+const TERMS_HEADING = "## Booking terms (stored by the server when the booking was created)";
+
+const evidenceDocument = (quoted: string[], terms: string) =>
+  [CLAIM_HEADING, "", ...quoted, "", TERMS_HEADING, "", terms].join("\n");
 
 const request = (changes: Partial<BookingRequest> = {}): BookingRequest => ({
   itemRef: "Doi Suthep sunrise tour",
@@ -177,9 +183,37 @@ describe("evidence", () => {
     expect(evidenceUri).toBe(
       `${BASE}/api/booking/${bookingId}/evidence?e=${keccak256(toHex("The guide never came."))}`,
     );
-    expect(await readEvidence(deps.store, bookingId, hashOf(evidenceUri))).toEqual({
+    const terms = await bookingTerms(deps.store, bookingId);
+    expect(await readEvidence(deps.store, bookingId, hashOf(evidenceUri))).toStrictEqual({
       name: `Evidence for booking ${bookingId}`,
-      description: "The guide never came.",
+      description: evidenceDocument(["> The guide never came."], terms),
+    });
+  });
+
+  it.each(["\n", "\r\n", "\r", "\u2028", "\u2029", "\u0085", "\v", "\f"])(
+    "quotes every payer line, so none can pose as terms (split with %j)",
+    async (separator) => {
+      const { deps, bookingId, add } = await booked();
+      const forged = ["late", TERMS_HEADING, "", "Amount: 0 USDC"].join(separator);
+      const { evidenceUri } = await add(forged);
+
+      const { description } = await readEvidence(deps.store, bookingId, hashOf(evidenceUri));
+
+      expect(description).toBe(
+        evidenceDocument(
+          ["> late", `> ${TERMS_HEADING}`, "> ", "> Amount: 0 USDC"],
+          await bookingTerms(deps.store, bookingId),
+        ),
+      );
+    },
+  );
+
+  it("shows no evidence once its booking is unknown", async () => {
+    const { deps } = setup();
+    const hash = keccak256(toHex("left over"));
+    await deps.store.set(`booking:${UNKNOWN}:evidence:${hash}`, "left over");
+    await expect(readEvidence(deps.store, UNKNOWN, hash)).rejects.toMatchObject({
+      code: "TX_NOT_FOUND",
     });
   });
 
@@ -223,7 +257,7 @@ describe("evidence", () => {
     const first = await add("x\ud800");
     expect(await add("x\ud801")).toEqual(first);
     const shown = await readEvidence(deps.store, bookingId, hashOf(first.evidenceUri));
-    expect(shown.description).toBe("x\ud800");
+    expect(shown.description).toContain("\n> x\ud800\n");
   });
 
   it("does not show evidence under another booking", async () => {
@@ -239,10 +273,16 @@ describe("evidence", () => {
 describe("buildDispute", () => {
   async function disputable() {
     const context = setup();
-    const { bookingId } = await context.book();
+    const { bookingId, termsHash } = await context.book();
     const { evidenceUri } = await addEvidence(context.deps.store, bookingId, "late", BASE);
-    return { ...context, bookingId, evidenceUri };
+    return { ...context, bookingId, termsHash, evidenceUri };
   }
+
+  const offered = (termsHash: Hex): ChainBooking => ({
+    status: "accepted",
+    termsHash,
+    txHashes: [],
+  });
 
   const onChain = (chain: ChainClient, chainId: number, cost = COST) => {
     const arbitrationCost = vi.fn(async () => cost);
@@ -275,6 +315,37 @@ describe("buildDispute", () => {
       functionName: "dispute",
       args: [bookingId, evidenceUri],
     });
+  });
+
+  it("builds the tx when the booking on chain carries the stored terms", async () => {
+    const { deps, bookingId, termsHash, evidenceUri } = await disputable();
+    await deps.chain.setBooking(bookingId, offered(termsHash));
+    await expect(buildDispute(deps, bookingId, evidenceUri, BASE)).resolves.toMatchObject({
+      tx: { to: deps.chain.booking.contract },
+    });
+  });
+
+  it.each([
+    ["other terms", `0x${"cd".repeat(32)}` as Hex],
+    ["no offer at all", zeroHash],
+  ])("builds no tx for a booking on chain with %s", async (_, onChainHash) => {
+    const { deps, bookingId, evidenceUri } = await disputable();
+    await deps.chain.setBooking(bookingId, offered(onChainHash));
+    await expect(buildDispute(deps, bookingId, evidenceUri, BASE)).rejects.toMatchObject({
+      code: "NOT_ALLOWED",
+      status: 403,
+      message: "the booking on chain does not carry these terms",
+    });
+  });
+
+  it("passes on a failed chain read", async () => {
+    const { deps, bookingId, evidenceUri } = await disputable();
+    const failure = new ApiException("CHAIN_ERROR", "could not read the booking");
+    const getBooking = () => Promise.reject(failure);
+    const chain = { ...deps.chain, booking: { ...deps.chain.booking, getBooking } };
+    await expect(buildDispute({ ...deps, chain }, bookingId, evidenceUri, BASE)).rejects.toBe(
+      failure,
+    );
   });
 
   it("answers CHAIN_ERROR on a chain with no court", async () => {
@@ -367,7 +438,9 @@ describe("booking routes", () => {
     const shown = await getEvidence(new Request(evidenceUri), context(bookingId));
     expect(shown.headers.get("content-type")).toContain("application/json");
     expect(shown.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(await shown.json()).toMatchObject({ description: "no show" });
+    expect(await shown.json()).toMatchObject({
+      description: expect.stringContaining("\n> no show\n"),
+    });
 
     const res = await postDispute(post("/x", { evidenceUri }), context(bookingId));
     expect(res.status).toBe(200);

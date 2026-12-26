@@ -14,7 +14,6 @@ import {
   encodeAbiParameters,
   encodeFunctionData,
   keccak256,
-  parseAbi,
   parseAbiParameters,
   stringToBytes,
   toHex,
@@ -22,15 +21,11 @@ import {
 
 import { isAllowedSeller } from "@/lib/allowlist";
 import type { ChainClient } from "@/lib/chain";
+import { BOOKING_ABI } from "@/lib/chain/booking-abi";
 import { ApiException } from "@/lib/errors";
 import { bytes32 } from "@/lib/http";
 import { formatDecimal, parseDecimal } from "@/lib/money";
 import type { Store } from "@/lib/store";
-
-/** @ethcm/contracts replaces this once it exists. */
-const BOOKING_ABI = parseAbi([
-  "function dispute(bytes32 bookingId, string evidenceUri) payable",
-]);
 
 const MAX_AMOUNT = 5_000_000n;
 const DAY_SECONDS = 24 * 60 * 60;
@@ -212,20 +207,34 @@ export async function addEvidence(
   return { evidenceUri: evidenceUrl(base, id, hash) };
 }
 
+// Every break a reader might honour, so no payer text starts a line without the mark.
+const LINE_BREAKS = /\r\n|[\n\r\u2028\u2029\u0085\v\f]/;
+
+// Jurors may not follow links, so the terms are inline. Each payer line is quoted, not only the
+// block labelled: payer text could otherwise write its own terms heading.
+function evidenceDocument(claim: string, terms: string): string {
+  return [
+    `## Payer's claim (not checked by the server; each of its lines starts with ">")`,
+    "",
+    ...claim.split(LINE_BREAKS).map((line) => `> ${line}`),
+    "",
+    "## Booking terms (stored by the server when the booking was created)",
+    "",
+    terms,
+  ].join("\n");
+}
+
 /** `hash` is the `e` query parameter. Kleros evidence shape. */
 export async function readEvidence(
   store: Store,
   bookingId: string,
   hash: string | null,
 ): Promise<{ name: string; description: string }> {
-  const id = bytes32.safeParse(bookingId);
+  const { id, terms } = await loadBooking(store, bookingId);
   const wanted = bytes32.safeParse(hash);
-  const text =
-    id.success && wanted.success
-      ? await store.get<string>(evidenceKey(id.data, wanted.data))
-      : null;
+  const text = wanted.success ? await store.get<string>(evidenceKey(id, wanted.data)) : null;
   if (text === null) throw new ApiException("TX_NOT_FOUND", "unknown evidence");
-  return { name: `Evidence for booking ${id.data}`, description: text };
+  return { name: `Evidence for booking ${id}`, description: evidenceDocument(text, terms) };
 }
 
 /** Builds an unsigned tx. The contract, not this, enforces who may dispute and when. */
@@ -235,7 +244,7 @@ export async function buildDispute(
   evidenceUri: string,
   base: string,
 ): Promise<DisputeResponse> {
-  const { id } = await loadBooking(store, bookingId);
+  const { id, terms } = await loadBooking(store, bookingId);
 
   // Only the exact URI this server handed out: it goes on chain for jurors to open.
   const hash = bytes32.safeParse(evidenceUri.slice(-66));
@@ -245,6 +254,13 @@ export async function buildDispute(
     (await store.get<string>(evidenceKey(id, hash.data))) !== null;
   if (!stored) {
     throw new ApiException("NOT_ALLOWED", "evidenceUri is not evidence of this booking", 400);
+  }
+
+  // `offer` comes from a wallet, so the booking on chain can carry terms we never stored. The mock
+  // has no hash to compare.
+  const { termsHash } = await chain.booking.getBooking(id);
+  if (termsHash !== undefined && termsHash !== keccak256(stringToBytes(terms))) {
+    throw new ApiException("NOT_ALLOWED", "the booking on chain does not carry these terms");
   }
 
   const { chainId, contract } = chain.booking;
