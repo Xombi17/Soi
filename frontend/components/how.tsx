@@ -24,8 +24,8 @@ const STEPS: { title: string; text: string; screen: ReactNode }[] = [
     screen: <><h3>Scan a PromptPay QR</h3><div className="how-finder"><Icon name="qr" /><i className="finder-corners how-corners" /><span className="how-sweep" /><b className="how-ticket">฿60.00</b></div></>,
   },
   {
-    title: "Check, then confirm", text: "See the baht, your token, the rate and the network fee first. If the shop is not paid, you can take the money back.",
-    screen: <><p className="how-price how-up" style={at_(0.25)}>฿60.00</p><p className="how-pay how-up" style={at_(0.35)}>{payLabel(satangToUsdcMicro(6000n), "ETH")}</p><div className="how-panel how-bill"><Rows rows={[["rate", "Rate", "32.40"], ["fee", "Network fee", "about ฿0.32"], ["wallet", "Total", "฿60.32"]]} /></div><div className="how-swap"><span className="btn go how-press" style={at_(1.2)}>Confirm <Icon name="go" /></span><Done>Simulated confirmation</Done></div></>,
+    title: "Check, then confirm", text: "See the baht, the USDC, the rate and the network fee first. If the shop is not paid, you can take the money back.",
+    screen: <><p className="how-price how-up" style={at_(0.25)}>฿60.00</p><p className="how-pay how-up" style={at_(0.35)}>{payLabel(satangToUsdcMicro(6000n), "USDC")}</p><div className="how-panel how-bill"><Rows rows={[["rate", "Rate", "32.40"], ["fee", "Network fee", "about ฿0.32"], ["wallet", "Total", "฿60.32"]]} /></div><div className="how-swap"><span className="btn go how-press" style={at_(1.2)}>Confirm <Icon name="go" /></span><Done>Simulated confirmation</Done></div></>,
   },
 ];
 

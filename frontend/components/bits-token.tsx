@@ -40,7 +40,7 @@ export function Pick() {
         </fieldset>
         <p className="bit-rate" aria-live="polite">{pick ? <><small>Sample price</small>฿60 is {payLabel(PRICE, pick)}</> : <small>Tap a coin for a sample price</small>}</p>
       </div>
-      <h3>Pay with what you hold</h3><p>Pick a token. It is swapped as you pay.</p>
+      <h3>Pay with what you hold</h3><p>Pick a token. The swap to USDC is simulated.</p>
     </article>
   );
 }

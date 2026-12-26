@@ -1,0 +1,42 @@
+import addresses from "@ethcm/contracts/addresses.json" with { type: "json" };
+import type { PublicClient } from "viem";
+import type { Hex } from "@ethcm/api";
+import { TREASURY_ABI } from "./abi.ts";
+
+// Read from the JSON because the package index does not load in plain node, where the tests run.
+const network = addresses.optimismSepolia;
+
+export const CHAIN_ID = 11155420;
+export const TREASURY_ADDRESS = network.contracts.PromptPayTreasury.address as Hex;
+export const USDC_ADDRESS = network.usdc as Hex;
+export const DEPLOY_BLOCK = BigInt(network.contracts.PromptPayTreasury.deployBlock);
+
+export const txUrl = (hash: Hex) => `https://sepolia-optimism.etherscan.io/tx/${hash}`;
+
+// The public RPC refuses a log query over more blocks.
+const LOG_RANGE = 10_000n;
+/** About two days of 2 s blocks. */
+const MAX_LOG_REQUESTS = 9;
+
+/** The transaction that paid `orderId`, newest blocks first. Rejects when the RPC does. */
+export async function findPayment(
+  client: Pick<PublicClient, "getBlockNumber" | "getContractEvents">,
+  orderId: Hex,
+): Promise<Hex | undefined> {
+  let toBlock = await client.getBlockNumber({ cacheTime: 0 });
+  for (let i = 0; i < MAX_LOG_REQUESTS && toBlock >= DEPLOY_BLOCK; i++) {
+    const start = toBlock - LOG_RANGE + 1n;
+    const fromBlock = start > DEPLOY_BLOCK ? start : DEPLOY_BLOCK;
+    const [log] = await client.getContractEvents({
+      address: TREASURY_ADDRESS,
+      abi: TREASURY_ABI,
+      eventName: "PaymentReceived",
+      args: { orderId },
+      fromBlock,
+      toBlock,
+    });
+    if (log?.transactionHash) return log.transactionHash;
+    toBlock = fromBlock - 1n;
+  }
+  return undefined;
+}

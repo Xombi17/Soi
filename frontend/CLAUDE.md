@@ -21,6 +21,8 @@ From the repo root:
 - `/` is the landing page: `components/landing.tsx`, `components/wallet-open.tsx` (the wallet that opens on scroll, layered from `art/wallet/`) and `app/landing.css`. Lenis smooths the mouse wheel there only. The app starts at `/wallet`.
 - Landing sections with their own files: "How it works" (`components/how.tsx`, `app/how.css`; the whole section is pinned for four screens of scroll, and the distance scrolled picks the step) and the five boxes (`components/bits*.tsx`, `app/bits.css`). Each box plays once when seen, through `useScene`, and again on tap.
 - Protected Booking rules and demo data are in `lib/bookings.ts`, with tests. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
+- `NEXT_PUBLIC_QUICKPAY` is `off`, `mock` (default) or `live` (`lib/flags.ts`); `live` needs `NEXT_PUBLIC_API_URL`. The live foundation is in `lib/live/` and `components/live/provider.tsx`; no screen uses it yet (plan 03-01, task 2).
+- `@walletconnect/ethereum-provider` is pinned to 2.21.8: from 2.21.9 on it pulls a `@reown/appkit` with an install script, and then `pnpm install` fails for the whole repo.
 - `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
 - Balances round down (`format`), charges round up (`usdc`). Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
 - Pay with any token is simulated: fixed demo prices in `lib/tokens.ts`, swapped to USDC as part of paying. The contracts only take USDC, so refunds and rulings come back as USDC.
