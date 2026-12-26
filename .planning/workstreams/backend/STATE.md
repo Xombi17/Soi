@@ -19,11 +19,11 @@ created: 2026-12-26
 ## Progress
 
 **Phases Complete:** 5
-**Current Plan:** none left; the ruling of dispute 265 (the agent's) is open
+**Current Plan:** none left; dispute 265 (the agent's) ended in ruling 2, payer refunded 1 USDC at 22:12
 
 ## Session Continuity
 
-**Stopped At:** Verified /demo on production including live slip verification, DEMO-0003 payout match and receipt, both Kleros rulings and QR payment review up to wallet connection. No new chain writes. Physical camera and wallet signing remain untested. Dispute 265 was pending at last read. SCB app keys unavailable.
+**Stopped At:** Verified /demo on production including live slip verification, DEMO-0003 payout match and receipt, both Kleros rulings and QR payment review up to wallet connection. No new chain writes. Physical camera and wallet signing remain untested. Dispute 265 is final: ruling 2. SCB app keys unavailable.
 **Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
 **Release settings:** Both frontend modes live on Sepolia with NEXT_PUBLIC_API_URL=https://ethchiangmai-api.vercel.app. BANK_MODE=sandbox and BANK_PROVIDER=kbank. Use sensitive Vercel variables for the Try API pair. Testnet only. The operator must sign new transactions in their wallet.
