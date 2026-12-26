@@ -15,6 +15,7 @@
 .demo b, .tag { color: var(--cobalt-deep); }
 .tag { font: 500 var(--t-s)/1.4 var(--mono); text-transform: uppercase; }
 .case { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.caseProof { flex: 0 0 100%; min-width: 0; }
 .case, .actions { flex-wrap: wrap; }
 .actions { gap: var(--s2); }
 @media (max-width: 48rem) {
