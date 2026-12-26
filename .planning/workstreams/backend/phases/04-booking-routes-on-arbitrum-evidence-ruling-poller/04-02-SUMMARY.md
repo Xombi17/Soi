@@ -156,3 +156,30 @@ Task 2: Varad approves the deploy and the test spending.
 ## Self-Check: PASSED
 
 The created file exists and `971a432`, `16cae54`, `cfc21a0` are ancestors of HEAD.
+
+## Tasks 2 and 3: deployed, and one dispute filed (testnet, court 8)
+
+Varad approved the same Vercel project and the test spending. Deployed about 17:45 on 26 Dec from `6c32cb9`; remote smoke 19 checks, 1 failed, the expected one. Varad ran `booking-testnet.mjs`; it finished without a stop at about 17:46.
+
+| What | Value |
+|---|---|
+| Contract | `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` on Arbitrum Sepolia |
+| Booking id | `0x2f269ab924cd90e28ad27e45bc97b234de36b799e755f8f9550c3b5f984fc756` |
+| Dispute id | **261** |
+| approve | `0x6e21a7f3952cdfdd3f791268294f0d82fadd8ec3835c4fda303072c1634cb7fa` |
+| offer | `0x6343a232e8361c11950b45908186fbfefac56868103a066b33c2e882e5276af4` |
+| accept | `0x85719f2f5bee3d22f0f9e48bbf209c070bb126bbd7f0ab49c96982d4e2734036` |
+| dispute | `0x28406931fb20665433c357e4fc25011935b70d9963d530cee4d7724ed1bc758c` |
+| submitEvidence | `0x33cb5767bf81d1079d78feb61e3f713294d0584ef00c6cf1189c356bcc792fa5` |
+
+Checked on chain apart from the script: the dispute tx has `DisputeRequest` for dispute 261 and template 216, the EvidenceModule has the claim and the terms under 261, `watch-dispute.mjs` says court 8, and the API reads `disputed`.
+
+**Weak point:** the claim says the guide never came, but the booking's service time (18:46) is an hour after the dispute was filed. A juror may hold that against the payer. Any ruling still proves the flow. For another try, file after the service time.
+
+Not opened from a second network: the terms and evidence links.
+
+## Task 4: open
+
+Wait for `node backend/scripts/watch-dispute.mjs sepolia 261` to print "(final)", then:
+`API_URL=https://ethchiangmai-api.vercel.app BOOKING_ADDRESS=0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e node backend/scripts/booking-testnet.mjs check 0x2f269ab924cd90e28ad27e45bc97b234de36b799e755f8f9550c3b5f984fc756` (needs no key).
+The payer has 0.0028 ETH left on Arbitrum Sepolia, enough for one more try.

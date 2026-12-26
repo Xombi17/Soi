@@ -49,7 +49,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 ## Traps
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change. https://sepolia.optimism.io refuses `eth_getLogs` over more than 10,000 blocks.
 - Live health checks the RPC chain, the code at the address and that both keys are the contract's, not the operator's gas nor Redis. The log says why it failed.
-- No real payment has gone through this server yet. Live booking has read the deployed Sepolia contract; nothing has been offered or disputed through this server.
+- No real payment has gone through this server yet. Live booking works on Arbitrum Sepolia up to an open dispute (261, court 8); no ruling has been read yet.
 - Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it.
 - With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
 - `x-forwarded-for` is trusted: Vercel sets it, but behind another host a client can dodge the rate limit.

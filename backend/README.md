@@ -136,7 +136,7 @@ BOOKING_FROM_BLOCK=341183149
 ARBITRUM_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
 ```
 
-Live booking also needs Redis, `PUBLIC_API_URL` (the https address jurors open) and the seller in `ALLOWED_QR_OR_WALLETS`. Reads have been checked against the deployed contract: a released booking, an unknown id and the 0.00081 ETH arbitration cost. No booking has been offered or disputed through this server yet. Nothing is deployed on Arbitrum One.
+Live booking also needs Redis, `PUBLIC_API_URL` (the https address jurors open) and the seller in `ALLOWED_QR_OR_WALLETS`. Reads have been checked against the deployed contract: a released booking, an unknown id and the 0.00081 ETH arbitration cost. One testnet booking has been offered, accepted and disputed through this server (dispute 261, court 8), with no ruling yet. Nothing is deployed on Arbitrum One.
 
 Order of calls:
 
@@ -167,7 +167,7 @@ The ruling is read on each `GET /api/booking/:id`, so a client asks about every 
 
 `node backend/scripts/watch-dispute.mjs <sepolia|one> <disputeId>` shows the period, the ruling and the next call. Read only, no key. `RPC_URL` replaces the public RPC.
 
-`backend/scripts/booking-testnet.mjs` takes one booking to a filed dispute on Arbitrum Sepolia, through a running API whose links are https. Its calls match the deployed contract's signatures, but it has not filed a dispute yet.
+`backend/scripts/booking-testnet.mjs` takes one booking to a filed dispute on Arbitrum Sepolia, through a running API whose links are https. It filed dispute 261 on court 8 (testnet).
 
 ```bash
 node backend/scripts/booking-testnet.mjs                                    # file a dispute and submit the evidence

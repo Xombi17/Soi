@@ -51,6 +51,6 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 | Settling twice gives one settlement | Passes in tests and on the mock. Not tried on chain |
 | QR outside the allowlist gets no quote | Done, passes on the deployed API |
 | Every slip shows SIMULATED and `DEMO-` | On the app's demo screens. Check again with real receipts |
-| One booking: offer, accept, dispute, ruling | No dispute yet. Piyush's smoke booking was offered, accepted and released on testnet |
+| One booking: offer, accept, dispute, ruling | Testnet: offered, accepted and disputed through our API (dispute 261, court 8). Ruling pending |
 | README states what is simulated, legal position, WORPT comparison | Only the simulated payout is stated |
 | Recorded backup of both flows | Not started |
