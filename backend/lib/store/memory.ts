@@ -38,6 +38,10 @@ export function createMemoryStore({ now = unixNow }: { now?: () => number } = {}
       return value;
     },
 
+    async del(key) {
+      entries.delete(key);
+    },
+
     async releaseLock(key, token) {
       const entry = live(key);
       if (entry && JSON.parse(entry.json) === token) entries.delete(key);

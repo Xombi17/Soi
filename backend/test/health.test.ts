@@ -108,6 +108,7 @@ const notOk = { ok: false, chain: 10, contract: TREASURY, mode: "live" };
 
 describe("GET /api/health", () => {
   afterEach(() => {
+    delete (globalThis as { ethcmHealth?: unknown }).ethcmHealth;
     delete (globalThis as { ethcmLiveChain?: unknown }).ethcmLiveChain;
     delete (globalThis as { ethcmStore?: unknown }).ethcmStore;
     vi.useRealTimers();
@@ -298,6 +299,47 @@ describe("GET /api/health", () => {
     expect(await res.json()).toEqual({
       error: { code: "CHAIN_ERROR", message: "internal error" },
     });
+  });
+
+  it("makes one check for 50 callers, and another 10 s later", async () => {
+    vi.useFakeTimers({ now: 1_000_000, toFake: ["Date"] });
+    const { methods, redis } = liveRpc();
+    const callers = await Promise.all(Array.from({ length: 50 }, () => GET()));
+    for (const res of callers) {
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true, chain: 10, contract: TREASURY, mode: "live" });
+    }
+    const once = methods.length;
+    expect(redis.commands).toHaveLength(1);
+
+    vi.setSystemTime(1_009_999);
+    expect((await GET()).status).toBe(200);
+    expect(methods).toHaveLength(once);
+    expect(redis.commands).toHaveLength(1);
+
+    vi.setSystemTime(1_010_000);
+    expect((await GET()).status).toBe(200);
+    expect(methods).toHaveLength(2 * once);
+    expect(redis.commands).toHaveLength(2);
+  });
+
+  it("shares a failure the same way", async () => {
+    vi.useFakeTimers({ now: 1_000_000, toFake: ["Date"] });
+    const log = serverLog();
+    const { fetch } = liveRpc({ redisDown: true });
+    const first = await GET();
+    const calls = fetch.mock.calls.length;
+    const logged = log();
+    const second = await GET();
+    expect([first.status, second.status]).toEqual([503, 503]);
+    expect(await second.json()).toEqual(await first.json());
+    expect(fetch).toHaveBeenCalledTimes(calls);
+    expect(logged).toContain("could not read from the Quick Pay Redis store");
+    expect(log()).toBe(logged);
+
+    vi.setSystemTime(1_010_000);
+    await GET();
+    expect(fetch.mock.calls.length).toBeGreaterThan(calls);
   });
 
   it("keeps one mock client, so orders survive between requests", () => {

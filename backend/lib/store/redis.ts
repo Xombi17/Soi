@@ -20,7 +20,7 @@ export function createRedisClient(url: string, token: string): Redis {
 }
 
 export function createRedisStore(
-  redis: Pick<Redis, "get" | "set" | "incr" | "eval">,
+  redis: Pick<Redis, "get" | "set" | "incr" | "del" | "eval">,
   prefix: string,
 ): Store {
   return {
@@ -37,6 +37,10 @@ export function createRedisStore(
 
     async incr(key) {
       return redis.incr(prefix + key);
+    },
+
+    async del(key) {
+      await redis.del(prefix + key);
     },
 
     async releaseLock(key, token) {

@@ -2,7 +2,8 @@
 # Phase 2 "done means" check (spec 4.2): every route of the API on the mock chain.
 #
 #   smoke.sh            starts the built server, checks it, stops it
-#   smoke.sh BASE_URL   only sends requests; the target must allow DEMO_PROXY and DEMO_SELLER
+#   smoke.sh BASE_URL   only sends requests; the target must allow DEMO_PROXY and DEMO_SELLER and
+#                       leave AUTH_REQUIRED and APP_CHECK off
 set -euo pipefail
 
 # Fake on purpose. The frontend uses the same ones: see backend/README.md.
@@ -51,6 +52,8 @@ if [[ -z $BASE ]]; then
     # Set but empty, so Next does not fill them from .env.local and write to the real database.
     BANK_MODE=simulated CHAIN_MODE=mock BOOKING_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
       UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= SELLER_AGENT_KEY= \
+      AUTH_REQUIRED= FIREBASE_PROJECT_ID= AGENT_API_KEY= \
+      APP_CHECK= FIREBASE_PROJECT_NUMBER= FIREBASE_APP_IDS= \
       exec node "$next_bin" start -H 127.0.0.1 -p "$port"
   ) >"$TMP/server.log" 2>&1 &
   SERVER_PID=$!
@@ -139,11 +142,26 @@ headers=$(curl -s --max-time 10 -D - -o /dev/null -X OPTIONS \
 if grep -q '^HTTP/[0-9.]* 20[04]' <<<"$headers" &&
   grep -qi '^access-control-allow-origin: .' <<<"$headers" &&
   grep -qi '^access-control-allow-methods: .*POST' <<<"$headers" &&
-  grep -qi '^access-control-allow-headers: .*content-type.*x-evidence-expires-at.*x-evidence-signature' <<<"$headers"; then
+  grep -qi '^access-control-allow-headers: .*content-type.*x-evidence-expires-at.*x-evidence-signature.*x-firebase-appcheck' <<<"$headers"; then
   ok "CORS preflight"
 else
   fail "CORS preflight" "$headers"
 fi
+
+headers=$(curl -s --max-time 10 -D - -o /dev/null "$BASE/api/health" | tr -d '\r') || true
+# Exact lines: a header set twice would arrive as one with a list.
+if grep -qix 'x-content-type-options: nosniff' <<<"$headers" &&
+  grep -qix "content-security-policy: default-src 'none'; frame-ancestors 'none'" <<<"$headers" &&
+  grep -qix 'referrer-policy: no-referrer' <<<"$headers" &&
+  ! grep -qi '^x-powered-by:' <<<"$headers"; then
+  ok "security headers"
+else
+  fail "security headers" "$headers"
+fi
+
+# Accounts
+request GET "$BASE/api/me"
+expect "profile without a token is 401" 401 '.error.code == "UNAUTHENTICATED"'
 
 # Quick Pay
 request POST "$BASE/api/quote" "$(quote_body "$DEMO_QR" 100)"

@@ -11,6 +11,7 @@ Current facts only. Replace stale lines. Under 60 lines.
 ## Decisions
 - Rules, no AI model (Varad, 26 Dec). Call it an autonomous agent, never an AI model.
 - With `TEST_SELLER_KEY` unset the seller agent behind the API accepts (`SELLER_ADDRESS` names it). With it set the run accepts itself. The evidence text says which.
+- `AGENT_API_KEY` (optional) is sent as `x-agent-key` to our booking API only, never to an evidence link or RPC. Needed once the API has `AUTH_REQUIRED=on`. The n8n bot only reads open routes.
 - Every send goes through `createGuard`. Add a new call there, with its argument check, or it is refused.
 - The report is checked before spending and read again after the service time. It disputes only once chain time is 60 s past the service time.
 

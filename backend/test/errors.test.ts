@@ -1,4 +1,4 @@
-import { ERROR_CODES, type ErrorCode } from "@ethcm/api";
+import { ACCOUNT_ERROR_CODES, ERROR_CODES, type ErrorCode } from "@ethcm/api";
 import { HttpRequestError } from "viem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +24,16 @@ describe("errorResponse", () => {
     const res = errorResponse(new ApiException(code, "why"));
     expect(res.status).toBe(expected[code]);
     expect(await res.json()).toEqual({ error: { code, message: "why" } });
+  });
+
+  it("keeps the account codes apart from the frozen list, with their own statuses", () => {
+    expect(ACCOUNT_ERROR_CODES.filter((code) => (ERROR_CODES as readonly string[]).includes(code))).toEqual([]);
+    expect(ACCOUNT_ERROR_CODES.map((code) => new ApiException(code, "why").status)).toEqual([401, 403, 400, 403]);
+  });
+
+  it("names the Bearer scheme on a 401 only", () => {
+    expect(errorResponse(new ApiException("UNAUTHENTICATED", "why")).headers.get("www-authenticate")).toBe("Bearer");
+    expect(errorResponse(new ApiException("EMAIL_NOT_VERIFIED", "why")).headers.get("www-authenticate")).toBeNull();
   });
 
   it("logs a Redis error without the command, which holds stored values", () => {

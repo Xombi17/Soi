@@ -1,6 +1,6 @@
-import type { ApiError, ErrorCode } from "@ethcm/api";
+import type { AccountApiError, AccountErrorCode, ApiError, ErrorCode } from "@ethcm/api";
 
-const STATUS: Record<ErrorCode, number> = {
+const STATUS: Record<ErrorCode | AccountErrorCode, number> = {
   BAD_QR: 400,
   NOT_ALLOWED: 403,
   QUOTE_EXPIRED: 410,
@@ -8,11 +8,15 @@ const STATUS: Record<ErrorCode, number> = {
   TX_NOT_FOUND: 404,
   BUSY: 409,
   CHAIN_ERROR: 502,
+  UNAUTHENTICATED: 401,
+  EMAIL_NOT_VERIFIED: 403,
+  INVALID_ACCOUNT: 400,
+  APP_NOT_VERIFIED: 403,
 };
 
 export class ApiException extends Error {
   constructor(
-    readonly code: ErrorCode,
+    readonly code: ErrorCode | AccountErrorCode,
     message: string,
     // The code list is frozen, so some cases borrow a code whose usual status would mislead.
     readonly status: number = STATUS[code],
@@ -24,8 +28,12 @@ export class ApiException extends Error {
   }
 }
 
-function body(code: ErrorCode, message: string, status: number): Response {
-  return Response.json({ error: { code, message } } satisfies ApiError, { status });
+function body(code: ErrorCode | AccountErrorCode, message: string, status: number): Response {
+  const headers: HeadersInit = status === 401 ? { "WWW-Authenticate": "Bearer" } : {};
+  return Response.json({ error: { code, message } } satisfies ApiError | AccountApiError, {
+    status,
+    headers,
+  });
 }
 
 // RPC and Redis URLs carry keys or passwords. Greedy, so no tail of one is left behind.

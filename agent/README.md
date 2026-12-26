@@ -18,7 +18,7 @@ With `TEST_SELLER_KEY` unset, the run holds no seller key. It asks the API's sel
 
 ## Run
 
-Copy `.env.example` to `agent/.env` and fill it in, with `SELLER_ADDRESS` or `TEST_SELLER_KEY`. The seller must be on the API's allowlist. From the repo root:
+Copy `.env.example` to `agent/.env` and fill it in, with `SELLER_ADDRESS` or `TEST_SELLER_KEY`. The seller must be on the API's allowlist. Once the API asks for a login, set `AGENT_API_KEY` to the API's value. From the repo root:
 
 ```bash
 pnpm --filter @ethcm/agent test                                        # no network
