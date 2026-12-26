@@ -29,7 +29,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - `VERCEL_ENV=production` with `CHAIN_MODE` unset throws. Settle has `maxDuration` 120 s, below the 150 s lock: keep it so.
 - `ALLOWED_QR_OR_WALLETS`: comma-separated PromptPay proxy ids (as in tag 29) and 0x sellers. Empty allows nothing.
 - `thbPerUsdc` is the mid-market rate; the 40 bps spread is applied to `tokenAmount`, not to the rate.
-- Settle (`lib/settle.ts`) takes status from the chain, never the store. `payout:<orderId>` is SET NX with no expiry: keep it so.
+- Settle (`lib/settle.ts`) takes status from the chain, never the store. `payout:<orderId>` is SET NX with no expiry: keep it so. `chain/live.ts` waits out stale RPC nodes and for 60 s reports no status older than it has seen; its waits add up to 114.5 s at worst: keep them under `maxDuration`.
 - Booking (`lib/booking.ts`): terms are written once and served as stored; `termsHash` covers those bytes. Kept until 90 days after the complaint window.
 - Evidence: 20 per booking, one SET NX slot each, so parallel requests cannot pass the limit. Text is keyed by its hash and never overwritten. `GET .../evidence?e=<hash>` (not in spec 3.3) serves jurors the text, every line quoted, then the terms.
 - Dispute: accepts only the exact evidence URI this server returned, and refuses an on-chain `termsHash` other than the stored terms'. It does not check on-chain status: the contract does. Jurors see only EvidenceModule events, so the payer's wallet then sends `submitEvidence` (README).
@@ -49,7 +49,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 ## Traps
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change. https://sepolia.optimism.io refuses `eth_getLogs` over more than 10,000 blocks.
 - Live health checks the RPC chain, the code at the address and that both keys are the contract's, not the operator's gas nor Redis. The log says why it failed.
-- One testnet payment has settled through a local live server (`DEMO-0001`); none through the deployed API yet. Live booking works on Arbitrum Sepolia up to an open dispute (261, court 8); no ruling has been read yet.
+- Testnet payments have settled through a local live server (`DEMO-0001`) and the deployed API (`DEMO-0002`, `DEMO-0003`). Live booking works on Arbitrum Sepolia up to an open dispute (261, court 8); no ruling has been read yet.
 - Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it.
 - With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
 - `x-forwarded-for` is trusted: Vercel sets it, but behind another host a client can dodge the rate limit.

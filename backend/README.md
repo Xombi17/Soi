@@ -39,6 +39,7 @@ Call `POST /api/settle` again with the same `orderId` and `txHash`, at any time:
 - `settled` (with the receipt) and `refunded` are final.
 - `paid` or `processing` can mean that another request, or a server that stopped half way, holds the order's lock. The lock ends within 150 s: call again.
 - On `CHAIN_ERROR` or `TX_NOT_FOUND`, call again after a few seconds. `QUOTE_EXPIRED` means no payment is on the contract.
+- In live mode one call waits out RPC nodes that are behind and can take close to 120 s at worst: do not time the request out sooner.
 
 `GET /api/order/:id` only reads. An order moves on only through settle.
 
