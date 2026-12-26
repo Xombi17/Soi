@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const frontendOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:3000";
 
 const config: NextConfig = {
-  transpilePackages: ["@ethcm/api"],
+  transpilePackages: ["@ethcm/api", "@ethcm/qr"],
   // Otherwise `next dev` writes its own AGENTS.md into backend/, competing with the repo's rules.
   agentRules: false,
   experimental: { agentUpgrade: false },

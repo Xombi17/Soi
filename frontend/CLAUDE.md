@@ -12,9 +12,15 @@ From the repo root:
 ## Decisions
 - Every screen runs on in-memory demo data in `lib/store.tsx`. No backend, wallet or chain call exists yet.
 - Failure states are chosen on `/test-qr` ("What should happen").
-- Look: `styles/tokens.css` holds all colours, type and motion, and the website will import it. Pillars in `components/light.tsx` light up one per payment step. Orange light means something stopped.
+- Look: Soi Studio design. Tokens in `styles/tokens.css`, shared pieces in `components/soi.tsx`, pictures in `art/`. A screen picks its ground with `<Screen ground="paper|blue|ink">`.
+- Motion: timings, page transitions and `[data-reveal]` are in `styles/motion.css`, helpers in `components/motion.tsx`, screen details in `styles/app-motion.css`. Animate transform and opacity only, and check with reduced motion on. Links going back pass `transitionTypes={["back"]}`.
+- Short confirmations use `toast()` from `components/toast.tsx`. Errors stay on the page.
+- `/` is the landing page: `components/landing.tsx`, `components/wallet-open.tsx` (the wallet that opens on scroll, layered from `art/wallet/`) and `app/landing.css`. Lenis smooths the mouse wheel there only. The app starts at `/wallet`.
+- Landing sections with their own files: "How it works" (`components/how.tsx`, `app/how.css`; the phone sticks and the chapter level with it picks the screen) and the five boxes (`components/bits*.tsx`, `app/bits.css`). Each box plays once when seen, through `useScene`, and again on tap.
+- Protected Booking rules and demo data are in `lib/bookings.ts`, with tests. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
 - `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
-- Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
+- Balances round down (`format`), charges round up (`usdc`). Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
+- Pay with any token is simulated: fixed demo prices in `lib/tokens.ts`, swapped to USDC as part of paying. The contracts only take USDC, so refunds and rulings come back as USDC.
 - Receipt references are `DEMO-0001`, counted in memory until the backend issues them.
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
 
@@ -22,7 +28,8 @@ From the repo root:
 None yet.
 
 ## Traps
-- Top Up is a mock from the first brief. Spec v4 removed the bridge from scope; the team has not decided whether the tab stays.
+- `next dev` crashed once with a Turbopack internal error. Restart it; the production build was not affected.
+- Top Up is a mock from the first brief. Spec v4 removed the bridge from scope; the team has not decided whether the screen stays.
 - Copy says nothing leaves the wallet. That becomes false when `payPromptPay` is live: change the approval sheet and receipt wording first.
 - The camera needs HTTPS or localhost, so test scanning on a phone through a deployed URL. Real camera scanning is untested.
 - Test QR codes are plain text (`PAYFI-TEST|...`), not PromptPay payloads. The backend will reject them.

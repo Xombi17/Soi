@@ -1,0 +1,71 @@
+/* Micro-interactions for the app screens. This file can load before globals.css, so every
+   override here is more specific than the rule it changes. */
+
+/* Toast */
+.toast-region { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + var(--s3)); display: flex; justify-content: center; padding-inline: var(--s3); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 0.625rem; max-width: 100%; padding: 0.75rem 1.125rem; border-radius: 99rem; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 1.5px var(--paper); font-weight: 700; line-height: 1.25; transition: opacity var(--hover), transform var(--drop) var(--ease), visibility var(--drop); }
+.toast > .icon { width: 1.25rem; height: 1.25rem; }
+.toast[data-open="false"] { opacity: 0; transform: translateY(0.75rem); visibility: hidden; }
+@starting-style { .toast[data-open="true"] { opacity: 0; transform: translateY(0.75rem); } }
+/* Keeps the toast above the pages while one screen slides into the next. */
+.toast-region:has([data-open="true"]) { view-transition-name: toast; }
+::view-transition-group(toast) { z-index: 4; }
+
+/* A button that is waiting */
+.spin { flex: none; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+/* Fields */
+.screen .field :is(input, select, textarea) { transition: border-color var(--hover), background-color var(--hover); }
+@media (hover: hover) {
+  .screen .field :is(input, select, textarea):hover { background-color: #fff; }
+}
+.screen .field :is(input, select, textarea):focus { border-color: var(--cobalt); }
+.screen .field :is(input, textarea)[data-valid] { border-color: var(--cobalt); }
+.screen .field :is(input, select, textarea):is([aria-invalid="true"], :user-invalid) { border-color: var(--ember); background-color: color-mix(in srgb, var(--persimmon) 12%, var(--card)); }
+.screen .field small { transition: color var(--hover); }
+
+/* Wallet */
+.screen .balance b span { color: inherit; font-size: inherit; }
+.screen .tiles a { transition: scale var(--press) var(--ease), background-color var(--hover); }
+@media (hover: hover) {
+  .screen .tiles a:hover { background: var(--cobalt-deep); }
+  .screen .tiles a[data-warm]:hover { background: color-mix(in srgb, var(--persimmon) 88%, var(--ink)); }
+  .screen .tiles a:hover > .icon { translate: 0 -0.2rem; }
+}
+
+/* Scan */
+.scan .finder[data-live] { overflow: clip; }
+.scan .finder[data-live]::after { top: 0; height: 100%; border-radius: 0; background: linear-gradient(var(--persimmon) 0 0) center / 100% 5px no-repeat; animation: sweep 2.4s ease-in-out infinite alternate; }
+@keyframes sweep { from { transform: translateY(-38%); } to { transform: translateY(38%); } }
+.scan .finder > .finder-corners { transition: transform var(--hover) var(--ease), border-color var(--hover); }
+.scan .finder[data-hit] > .finder-corners { transform: scale(0.94); border-color: var(--persimmon); }
+.scan .scan-ways > * { transition: scale var(--press) var(--ease); }
+.scan .scan-ways i { transition: background-color var(--hover), border-color var(--hover); }
+.scan .scan-ways > :focus-visible i { background: rgb(255 255 255 / 0.18); }
+@media (hover: hover) {
+  .scan .scan-ways > :not(:disabled):hover i { background: rgb(255 255 255 / 0.18); }
+}
+.scan .scan-ways > :disabled { cursor: progress; }
+.scan .scan-ways .spin { width: 1.5rem; height: 1.5rem; }
+
+/* Pay: the price's time, as a bar. Linear, so it moves evenly between clock ticks. */
+.pay .timer { position: relative; overflow: clip; transition: background-color var(--hover), color var(--hover); }
+.pay .timer :is(b, .icon) { transition: color var(--hover); }
+.pay .timer-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--ember); transform-origin: left; transition: transform var(--sheet) linear, background-color var(--hover); }
+.pay .timer[data-low] { background: var(--persimmon); color: var(--ink); }
+.pay .timer[data-low] :is(b, .icon) { color: var(--ink); }
+.pay .timer[data-low] .timer-bar { background: var(--ink); }
+.progress .split-lead .art { margin-block: 1rem; }
+.progress .split-lead .art.turning { animation: turn-over 6s ease-in-out infinite; }
+@keyframes turn-over { 0%, 35% { transform: rotate(0deg); } 50%, 85% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+.progress .after > * { animation: fade-in var(--sheet) both; }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Receipt: the paper prints out of the header, then the stamp lands. The stamp is only ever
+   scaled, never hidden, so no frame shows the amount without it. */
+.receipt .slip { animation: print var(--reveal) var(--ease) backwards; }
+@keyframes print { from { transform: translateY(-100%); clip-path: inset(100% -6rem 0 -6rem); } to { transform: none; clip-path: inset(0 -6rem 0 -6rem); } }
+.receipt .stamp { animation: land var(--hover) var(--ease-in) 450ms backwards; }
+@keyframes land { from { scale: 1.25; } }
+.receipt > main > .btn.copy { margin-top: 0; }

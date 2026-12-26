@@ -141,7 +141,7 @@ describe("mock chain", () => {
   it("is not changed by editing a booking passed in or returned", async () => {
     const id = word("3");
     const input = { status: "disputed" as const, disputeId: 7n, txHashes: [txHash] };
-    chain.setBooking(id, input);
+    await chain.setBooking(id, input);
     input.txHashes.push(refHash);
 
     const booking = await chain.booking.getBooking(id);

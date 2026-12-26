@@ -106,6 +106,16 @@ describe("createQuote", () => {
     expect(JSON.stringify(stored)).not.toContain(qrPayload());
   });
 
+  it("commits to the same trimmed string it parsed", async () => {
+    const { quote, deps } = setup();
+    const res = await quote({ qrPayload: ` \n${qrPayload()}\r\n ` });
+    const stored = await deps.store.get<StoredOrder>(`order:${res.quote.orderId}`);
+
+    expect(res.quote.qrCommitment).toBe(
+      keccak256(concat([stored!.salt, toHex(stringToBytes(qrPayload()))])),
+    );
+  });
+
   it("gives every quote a new order id and commitment", async () => {
     const { quote } = setup();
     const [a, b] = [await quote(), await quote()];

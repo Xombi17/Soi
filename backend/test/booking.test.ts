@@ -152,7 +152,7 @@ describe("bookingStatus", () => {
     const { deps, book } = setup();
     const { bookingId } = await book();
     const txHashes: Hex[] = [`0x${"01".repeat(32)}`];
-    deps.chain.setBooking(bookingId, { status: "ruled", disputeId: 0n, ruling: 0, txHashes });
+    await deps.chain.setBooking(bookingId, { status: "ruled", disputeId: 0n, ruling: 0, txHashes });
     expect(await bookingStatus(deps, bookingId)).toStrictEqual({
       status: "ruled",
       disputeId: "0",

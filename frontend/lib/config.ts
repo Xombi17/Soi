@@ -1,5 +1,5 @@
 /** Working name. Change it here only. */
-export const APP_NAME = "PayFi";
+export const APP_NAME = "Soi";
 
 /** Demo values. Replace with the quote API response (spec section 5). */
 export const RATE_SATANG_PER_USDC = 3240n; // 1 USDC = 32.40 THB
