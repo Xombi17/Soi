@@ -1,14 +1,12 @@
 "use client";
 import Link from "next/link";
-import { BOOKING, QUICKPAY } from "@/lib/flags";
+import { BRIDGE } from "@/lib/flags";
 import { MIN_AMOUNT } from "@/lib/live/bridge/amounts";
 import { useWallet } from "./connect";
 
-const BOTH = QUICKPAY === "live" && BOOKING === "live";
-
 /** Offered when the other network holds enough to cover what is missing on this one. */
 export function MoveLink({ to, short }: { to: "optimism" | "arbitrum"; short: bigint }) {
-  return BOTH ? <Offer to={to} short={short} /> : null;
+  return BRIDGE ? <Offer to={to} short={short} /> : null;
 }
 
 function Offer({ to, short }: { to: "optimism" | "arbitrum"; short: bigint }) {
