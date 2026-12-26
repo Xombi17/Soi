@@ -29,13 +29,13 @@ function Choices({ legend, names, at, onPick, className, punched }: Radios & { c
 export const Picker = (props: Radios) => <Choices {...props} className="pass-picker" />;
 export const Steps = ({ punched, ...rest }: Radios & { punched(i: number): boolean }) => <Choices {...rest} punched={punched} className="pass-steps" />;
 
-type PassProps = { id: string; className: string; serial: string; href: string; action: string; step: number; live?: boolean; seen?: boolean; ref?: Ref<HTMLElement>; children: ReactNode };
+type PassProps = { id: string; className: string; href: string; action: string; step: number; live?: boolean; seen?: boolean; ref?: Ref<HTMLElement>; children: ReactNode };
 
 /** A die-cut ticket. Its call to action is the stub that tears off. */
-export const Pass = ({ className, serial, href, action, step, live, seen, children, ...rest }: PassProps) => (
+export const Pass = ({ className, href, action, step, live, seen, children, ...rest }: PassProps) => (
   <article {...rest} className={`pass ${className}`} data-step={step} data-live={live || undefined} data-seen={seen || undefined}>
     <div className="pass-main">
-      <p className="pass-top"><span className="mono">{serial}</span><i className="pass-hole" aria-hidden /></p>
+      <div className="pass-top" aria-hidden><i className="pass-hole" /></div>
       {children}
       <i className="pass-perf" aria-hidden />
     </div>
@@ -75,7 +75,7 @@ export function ModePay() {
   const dollars = usdc(satangToUsdcMicro(satang));
 
   return (
-    <Pass ref={ref} id="quick-pay" className="pass-pay" serial="01" href="/scan" action="Scan to pay" step={step} live={live}>
+    <Pass ref={ref} id="quick-pay" className="pass-pay" href="/scan" action="Scan to pay" step={step} live={live}>
       <div className="pass-body">
         <h3>Pay like a local<Dot /></h3>
         <div className="coaster" data-two={cups === 1 || undefined} aria-hidden>

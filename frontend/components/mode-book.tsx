@@ -63,7 +63,7 @@ export function ModeBook() {
   const pick = (i: number) => { if (i !== at) { setWas(at); setAt(i); } };
 
   return (
-    <Pass ref={ref} id="protected-booking" className="pass-book" serial="02" href={`/bookings/new?item=${id}`} action="Book with protection" step={step} seen={seen}>
+    <Pass ref={ref} id="protected-booking" className="pass-book" href={`/bookings/new?item=${id}`} action="Book with protection" step={step} seen={seen}>
       <div className="pass-body">
         <h3>Book without worry<Dot /></h3>
         <div className="yard" aria-hidden>
