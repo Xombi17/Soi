@@ -6,7 +6,7 @@ Shreysh's stream. Owns `frontend/, shared/qr/`. Full detail: `docs/SPEC.md` sect
 
 ## Phases
 
-- [ ] **Phase 1: App scaffold, route map, `shared/qr` parser with tests (backend needs it in phase 2)** - 14:00-15:00
+- [x] **Phase 1: App scaffold, route map, `shared/qr` parser with tests (backend needs it in phase 2)** - 14:00-15:00
 - [ ] **Phase 2: All screens on fixtures, including failure states** - 15:00-18:30
 - [ ] **Phase 3: WalletConnect, real pay flow, camera/upload/paste, receipt, test QR generator** - 18:30-22:30
 - [ ] **Phase 4: Booking screens live, dispute status, ruling screen, evidence** - 22:30-03:00
@@ -18,9 +18,9 @@ Shreysh's stream. Owns `frontend/, shared/qr/`. Full detail: `docs/SPEC.md` sect
 **Goal**: App scaffold, route map, `shared/qr` parser with tests (backend needs it in phase 2)
 **Depends on**: Nothing
 **Success Criteria** (what must be TRUE):
-  1. parser passes on 5 real Thai QR payloads
+  1. parser passes on 5 real Thai QR payloads (met with 6 published library payloads; no photographed shop code tested yet)
 **Window**: 14:00-15:00
-**Plans**: TBD
+**Plans**: 1/1 complete
 
 ### Phase 2: All screens on fixtures, including failure states
 **Goal**: All screens on fixtures, including failure states
