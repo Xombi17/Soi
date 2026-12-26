@@ -24,7 +24,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default async function Layout({ children }: { children: ReactNode }) {
   let app = <StoreProvider><BookingsProvider>{children}</BookingsProvider></StoreProvider>;
   // Imported here so that mock mode never loads or mounts the wallet code.
-  if (process.env.NEXT_PUBLIC_QUICKPAY === "live") {
+  if (process.env.NEXT_PUBLIC_QUICKPAY === "live" || process.env.NEXT_PUBLIC_BOOKING === "live") {
     const { LiveProvider } = await import("@/components/live/provider");
     app = <LiveProvider>{app}</LiveProvider>;
   }

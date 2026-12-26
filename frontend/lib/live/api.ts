@@ -20,7 +20,8 @@ const SETTLE_TIMEOUT_MS = 150_000;
 
 const isCode = (code: unknown): code is ErrorCode => (ERROR_CODES as readonly unknown[]).includes(code);
 
-async function request<T>(path: string, body: unknown, timeout: number, signal?: AbortSignal): Promise<T> {
+/** `as: "text"` returns the body unchanged. Errors are JSON either way. */
+export async function request<T>(path: string, body: unknown, timeout: number, signal?: AbortSignal, as: "json" | "text" = "json"): Promise<T> {
   const base = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
   const limit = AbortSignal.timeout(timeout);
   let res: Response;
@@ -30,7 +31,11 @@ async function request<T>(path: string, body: unknown, timeout: number, signal?:
       ...(body !== undefined && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
       signal: signal ? AbortSignal.any([signal, limit]) : limit,
     });
-    json = await res.json();
+    if (as === "text") {
+      const text = await res.text();
+      if (res.ok) return text as T;
+      json = JSON.parse(text);
+    } else json = await res.json();
   } catch {
     throw new ApiFailure("OFFLINE", "Could not reach the server.");
   }

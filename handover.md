@@ -28,20 +28,22 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Shreysh
 
-- **Last updated:** 26 Dec 2026, about 19:05
-- **Done:** `@ethcm/qr` parser (40 tests). Every screen on demo data, in the Soi Studio look: landing page with a wallet that opens on scroll, a pinned "How it works" that changes text and phone screen as you scroll and interactive feature boxes, a street map of Chiang Mai behind every page, a floating navigation bar, wallet, scan, pay, failure and refund, receipt, test QR, top up, and the five Protected Booking screens. Route map in `frontend/ROUTES.md`.
-- **In progress:** Phase 3. The real Quick Pay flow is written: connect a wallet, scan, quote from the deployed API, approve, `payPromptPay`, settle, receipt, refund, and carrying on after the phone drops the tab. It was clicked through against a **simulated** wallet and chain, with real quotes from the API; `DEMO-0001` shows its real receipt. **No real payment has been sent from the app yet.**
-- **Next steps:** a real payment from a phone, by 22:30. Then phase 4, the booking screens on the real contract.
+- **Last updated:** 26 Dec 2026, about 19:45
+- **Done:** `@ethcm/qr` parser (40 tests). Every screen on demo data, in the Soi Studio look: landing page with a wallet that opens on scroll, "One wallet. Two modes." shown as two playable passes, a pinned "How it works" that changes text and phone screen as you scroll and interactive feature boxes, a street map of Chiang Mai behind every page, a floating navigation bar, wallet, scan, pay, failure and refund, receipt, test QR, top up, and the five Protected Booking screens. Route map in `frontend/ROUTES.md`.
+- **In progress:** Phases 3 and 4 are written and clicked through against a **simulated** wallet and chain. **No real payment and no real booking has been sent from the app yet.** Quick Pay: connect, scan, quote from the deployed API, approve, `payPromptPay`, settle, receipt, refund. Booking on Arbitrum Sepolia: offer, accept, release, cancel, dispute, the evidence transaction, ruling with the split. Dispute 261 shows correctly from the real chain.
+- **Next steps:** the site stays on demo data (Varad, 26 Dec, 19:10), so nothing real is sent from the app until the team says so. Phase 5: phone polish, empty and error states. When the team says go: one real Quick Pay payment, then one real booking offered from the app and accepted by the seller wallet.
 - **Blockers / notes:**
-  - **Varad, to switch the live site to real payments** (after this branch is in `main`): set `NEXT_PUBLIC_QUICKPAY=live` and `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (Shreysh will send the id) on the `ethchiangmai` Vercel project; `NEXT_PUBLIC_API_URL` must stay set, or the build stops with a message. They are read at build time, so deploy again after setting them. Without `NEXT_PUBLIC_QUICKPAY` the site stays the demo.
-  - **Varad:** the USDC wording is fixed, and every token swap is labelled simulated. Not deployed yet.
+  - **Varad, to switch on real bookings** (only after a real Quick Pay payment works): also set `NEXT_PUBLIC_BOOKING=live` and deploy again. Without it bookings stay the demo.
+  - **Varad, to accept a booking:** open the link Shreysh sends (`/bookings/0x…`) with the seller wallet `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795` on Arbitrum Sepolia, and tap "Accept this booking". The same link works for both sides.
+  - **Varad, when the team decides to switch on real payments:** set `NEXT_PUBLIC_QUICKPAY=live` and `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (Shreysh will send the id) on the `ethchiangmai` Vercel project; `NEXT_PUBLIC_API_URL` must stay set, or the build stops with a message. They are read at build time, so deploy again after setting them. Without `NEXT_PUBLIC_QUICKPAY` the site stays the demo.
+  - **Varad:** the USDC wording is fixed and every token swap is labelled simulated.
   - **Everyone:** `@walletconnect/ethereum-provider` is pinned to 2.21.8. Newer ones make `pnpm install` fail for the whole repo, so please do not upgrade it.
   - **Piyush, Varad: agreed, 26 Dec, on the three changes to spec 3.2** (`ProtectedBooking`):
     - `bookings(bytes32) returns (address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status)`
     - `event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)`, on every status change.
     - `extraData = abi.encode(uint256(courtId), uint256(minJurors), uint256(1))`: 3 words, never packed.
     - Still to do: `docs/SPEC.md` (section 0 row 7 and section 3.2) and `backend/lib/booking.ts` on `varad` show 2 words. Check `status` before `disputeId` or `ruling`: 0 can be a real value there.
-    - The frontend will send the evidence as a second transaction after `dispute`, in phase 3.
+    - The frontend sends the evidence as a second transaction after `dispute`: done.
   - Pay with any token exists in the demo version only, labelled as a simulated swap. Real payments take USDC only, so no swap has to be built.
   - The parser is tested on 6 published library payloads. Nobody has tried a photographed shop code or the camera on a phone yet.
   - Top Up: with real payments on, it links to the two faucets. The simulated bridge is left in the demo version only. Quick Pay needs USDC on Optimism and bookings need it on Arbitrum.

@@ -1,12 +1,12 @@
 import { createConfig, http, injected } from "wagmi";
-import { optimismSepolia } from "wagmi/chains";
+import { arbitrumSepolia, optimismSepolia } from "wagmi/chains";
 import { walletConnect } from "wagmi/connectors";
 import { APP_NAME } from "../config.ts";
 
 const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
 
 export const wagmiConfig = createConfig({
-  chains: [optimismSepolia],
+  chains: [optimismSepolia, arbitrumSepolia],
   connectors: [
     injected(),
     // Browser only: WalletConnect opens indexedDB as soon as it is set up.
@@ -22,7 +22,7 @@ export const wagmiConfig = createConfig({
         })]
       : []),
   ],
-  transports: { [optimismSepolia.id]: http() },
+  transports: { [optimismSepolia.id]: http(), [arbitrumSepolia.id]: http() },
   ssr: true,
 });
 

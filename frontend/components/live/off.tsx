@@ -11,3 +11,14 @@ export function QuickPayOff({ title }: { title: string }) {
     </Screen>
   );
 }
+
+export function BookingsOff() {
+  return (
+    <Screen>
+      <Bar title="Bookings" back="/wallet" here="bookings" />
+      <main style={{ paddingTop: "var(--s4)" }}>
+        <Stopped title="Bookings are switched off" action={<Link className="btn ink" href="/scan">Scan to pay</Link>}>Booking is not available right now.</Stopped>
+      </main>
+    </Screen>
+  );
+}
