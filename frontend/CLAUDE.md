@@ -17,6 +17,8 @@ From the repo root:
 - Screens come in two versions, chosen at build time by `NEXT_PUBLIC_QUICKPAY` and `NEXT_PUBLIC_BOOKING`: `mock` (default, in-memory demo data), `live` (needs `NEXT_PUBLIC_API_URL`), `off`. A route's `page.tsx` picks `demo.tsx` beside it or a screen in `components/live/`. Compare `process.env.NEXT_PUBLIC_…` there directly and import dynamically, or wallet code lands in the demo build.
 - Quick Pay live is on Optimism Sepolia; booking live is on Arbitrum Sepolia (`lib/live/booking/`, `components/live/booking/`). `/wallet` and `/top-up` are live when either is. `useWallet("booking")` reads the booking chain.
 - `/bookings/0x…` is one address for payer and seller. Chain state is the truth for status and money. The test seller, the only one the API accepts, is `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`.
+- The seller's agent (`lib/live/booking/seller.ts`, `components/live/booking/seller.tsx`): the payer's page asks `POST /api/booking/:id/seller` once; any odd answer means "agent off". Only the chain says "accepted".
+- One AI juror has cast every vote in our disputes. Say "a Kleros court decides", never that several people read a case.
 - Filing a dispute and sending the evidence are two transactions; the second must follow within 15 minutes.
 - Demo failure states are chosen on `/test-qr` ("What should happen"). In live mode that page makes PromptPay codes for the made-up shop on the server's allowlist (`demoPayload`).
 - Look: Soi Studio design. Tokens in `styles/tokens.css`, shared pieces in `components/soi.tsx`, pictures in `art/`. A screen picks its ground with `<Screen ground="paper|blue|ink">`.
@@ -48,7 +50,8 @@ From the repo root:
 
 ## Traps
 - `next dev` crashed once with a Turbopack internal error. Restart it; the production build was not affected.
-- The simulated Top Up is in the demo only. Live `/top-up` shows faucet links and, with both modes live, "Move USDC".
+- The simulated Top Up is in the demo only. Live `/top-up` shows faucet links and, with both modes live and the bridge switched on, "Move USDC".
+- `NEXT_PUBLIC_BRIDGE=on` (both modes live) shows Move USDC, its links and offers. Unset builds none of it in: compare `process.env.NEXT_PUBLIC_BRIDGE` directly where the code is imported (`app/top-up/page.tsx`).
 - Move USDC (`lib/live/bridge/`, `components/live/bridge.tsx`): Circle CCTP V2 with forwarding, no backend of ours. No real transfer has been made yet, so do not call it working. A transfer is saved before the wallet is asked; dismissed ones are kept (`closed`) so the log search cannot reuse their hash.
 - The camera needs HTTPS or localhost, so test scanning on a phone through a deployed URL. Real camera scanning is untested.
 - Demo test codes are plain text (`PAYFI-TEST|...`). The API and live mode reject them.
