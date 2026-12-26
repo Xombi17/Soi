@@ -1,7 +1,8 @@
+import type { ActivityBooking, ActivityBridge, ActivityPayment } from "@ethcm/api";
 import { parseUnits } from "viem";
 import { baht, usdc } from "../money.ts";
 import type { StoredBooking } from "./booking/store.ts";
-import { chainNow, role, STATUS, statusWords, unoffered, type ChainBooking } from "./booking/view.ts";
+import { chainNow, role, shares, STATUS, statusWords, unoffered, type ChainBooking } from "./booking/view.ts";
 import type { Payment, PaymentStatus } from "./payments.ts";
 import { receiptFee } from "./quote.ts";
 import { formatMoney, type BridgeHistoryItem } from "./tusd-bridge.ts";
@@ -15,6 +16,10 @@ export type Entry = {
   satang?: bigint; usdc: bigint; href: string;
   /** Replaces the USDC amount in the row, e.g. "0.001 ETH → 1.58 tUSD". */
   amount?: string;
+  /** USDC returned to the payer, when the contract says so. */
+  refundUsdc?: bigint;
+  /** True when only part of the booking amount was refunded (ruling 3). */
+  partial?: boolean;
   /** Lower case, for search. */
   words: string;
 };
@@ -108,11 +113,65 @@ export function bookingEntry(
 ): Entry {
   const at = chainNow(now);
   const b = chain ?? (chain === null ? unoffered(stored) : undefined);
-  const status = b ? `${statusWords(b, role(b, address), at)}${failed ? " (may be old)" : ""}` : failed ? "Could not read the status" : "Reading the status";
+  const base = b ? `${statusWords(b, role(b, address), at)}${failed ? " (may be old)" : ""}` : failed ? "Could not read the status" : "Reading the status";
+  const split = b ? shares(b) : null;
+  const refunded = b && (b.status === STATUS.Refunded || (b.status === STATUS.Ruled && (b.ruling === 2 || b.ruling === 3)));
+  const refundUsdc = refunded && split && split.payer > 0n ? split.payer : undefined;
+  const partial = refundUsdc !== undefined && split !== null && split.seller > 0n && split.payer > 0n;
+  // A split ruling returns only part of the money; show both halves instead of calling the whole price refunded.
+  const status = partial && refundUsdc !== undefined && split
+    ? `${base} · ${usdc(refundUsdc)} USDC refunded, ${usdc(split.seller)} USDC to seller`
+    : base;
   return {
     id: stored.id, kind: "booking", title: stored.item, status, state: bookingState(b, at), at: stored.createdAt, usdc: stored.amount,
+    ...(refundUsdc !== undefined && { refundUsdc }),
+    ...(partial && { partial }),
     href: `/bookings/${stored.id}`,
     words: searchable([stored.item, status, ...amountWords(`${usdc(stored.amount)} USDC`), dateWords(stored.createdAt)]),
+  };
+}
+
+/** Convert a server-backed payment row into the shape the local activity rows already use. */
+export function activityPayment(item: ActivityPayment): Payment {
+  return {
+    orderId: item.id,
+    payer: item.payer,
+    satang: BigInt(item.thbSatang),
+    usdc: BigInt(item.tokenAmount),
+    rate: item.thbPerUsdc,
+    maskedId: item.maskedId,
+    expiry: BigInt(item.expiry),
+    createdAt: item.createdAt,
+    status: item.status,
+    ...(item.receipt && { receipt: item.receipt }),
+  };
+}
+
+export function activityBooking(item: ActivityBooking): StoredBooking {
+  return {
+    id: item.id,
+    item: item.itemRef,
+    seller: item.seller,
+    amount: BigInt(item.amount),
+    serviceTime: BigInt(item.serviceTime),
+    acceptDeadline: BigInt(item.acceptDeadline),
+    complaintWindow: BigInt(item.complaintWindow),
+    termsHash: item.termsHash,
+    createdAt: item.createdAt,
+  };
+}
+
+export function activityBridge(item: ActivityBridge): BridgeHistoryItem {
+  return {
+    sourceTx: item.id,
+    sender: item.sender,
+    ethWei: item.ethWei,
+    status: item.status,
+    ...(item.tusdOut !== undefined && { tusdOut: item.tusdOut }),
+    ...(item.swapTxHash !== undefined && { swapTxHash: item.swapTxHash }),
+    ...(item.payoutTxHash !== undefined && { payoutTxHash: item.payoutTxHash }),
+    createdAt: Math.floor(item.createdAt / 1000),
+    updatedAt: Math.floor(item.updatedAt / 1000),
   };
 }
 

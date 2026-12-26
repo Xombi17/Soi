@@ -1,7 +1,9 @@
 import { z } from "zod";
 
+import { recordBookingActivity } from "@/lib/activity";
 import { auditRefusal, recordAuditEvent } from "@/lib/audit";
 import { apiBase, createBooking } from "@/lib/booking";
+import { parseDecimal } from "@/lib/money";
 import { requireApprovedCustomer } from "@/lib/compliance";
 import { address, decimalString, readJson, route, UNSAFE_TEXT } from "@/lib/http";
 import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
@@ -40,6 +42,24 @@ export const POST = route(async (req) => {
     assertAddressAllowed(seller);
     const deps = { store: getBookingStore(), now: unixNow };
     const booking = await createBooking(deps, input, apiBase(req));
+    const amount = parseDecimal(input.amountUsdc, 6);
+    if (amount !== null) {
+      await recordBookingActivity(store, {
+        ...(uid ? { uid } : {}),
+        booking: {
+          kind: "booking",
+          id: booking.bookingId,
+          createdAt: unixNow() * 1000,
+          itemRef: input.itemRef,
+          seller: input.seller,
+          amount: amount.toString(),
+          serviceTime: String(booking.serviceTime),
+          acceptDeadline: String(booking.acceptDeadline),
+          complaintWindow: String(booking.complaintWindow),
+          termsHash: booking.termsHash,
+        },
+      });
+    }
     await recordAuditEvent(store, {
       action: "booking",
       status: "allowed",
