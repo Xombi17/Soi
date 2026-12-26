@@ -1,6 +1,6 @@
 # backend
 
-API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism; it is not tested against a deployed contract yet, and booking status and dispute are not live. State is in Upstash Redis when it is configured, else in memory, where a restart loses it.
+API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism; it is not tested against a deployed contract yet, and booking status and dispute are not live. State, the mock chain's orders included, is in Upstash Redis when it is configured, else in memory, where a restart loses it and instances do not share it.
 
 ## Run
 
