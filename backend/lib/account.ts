@@ -4,6 +4,7 @@ import type { Identity } from "@/lib/auth/token";
 import { decryptText, encryptText } from "@/lib/crypto";
 import { UNSAFE_TEXT } from "@/lib/http";
 import type { Store } from "@/lib/store";
+import { unlinkAllWallets } from "@/lib/wallet-link";
 
 /** `name` is the legacy plaintext shape; new writes use `nameEnc`. */
 type Profile = { createdAt: number; nameEnc?: string | null; name?: string | null };
@@ -85,6 +86,7 @@ export async function isTravellerCheckApproved(store: Store, uid: string): Promi
 }
 
 export async function deleteAccount({ store }: Deps, uid: string): Promise<void> {
+  await unlinkAllWallets(store, uid);
   await store.del(checkKey(uid));
   await store.del(profileKey(uid));
 }

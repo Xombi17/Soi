@@ -288,8 +288,11 @@ describe("/api/me", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.text()).toBe("");
     expect(redis.commands.filter(([command]) => String(command).toLowerCase() === "del")).toEqual([
+      ["del", `accounts:${PROJECT}:account:wallets:uid-ana`],
       ["del", `accounts:${PROJECT}:check:uid-ana`],
       ["del", `accounts:${PROJECT}:account:uid-ana`],
+      ["del", "mock:10:0x1111111111111111111111111111111111111111:activity:uid:uid-ana:orders"],
+      ["del", "mock:10:0x1111111111111111111111111111111111111111:activity:uid:uid-ana:bookings"],
     ]);
     expect(await getAccountStore().get("account:uid-ana")).toBeNull();
     expect(await getAccountStore().get("check:uid-ana")).toBeNull();

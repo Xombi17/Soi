@@ -150,3 +150,4 @@ export type ApiError = {
 };
 
 export * from "./account.ts";
+export * from "./activity.ts";

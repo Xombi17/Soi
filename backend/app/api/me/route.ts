@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { cleanName, deleteAccount, readAccount, renameAccount } from "@/lib/account";
+import { deleteUidActivity } from "@/lib/activity";
 import { requireApp, signedIn } from "@/lib/auth";
 import { privateRoute, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
@@ -37,5 +38,6 @@ export const PATCH = privateRoute(async (req) => {
 export const DELETE = privateRoute(async (req) => {
   const { who, deps } = await caller(req);
   await deleteAccount(deps, who.uid);
+  await deleteUidActivity(getStore(), who.uid).catch(() => {});
   return new Response(null, { status: 204 });
 });
