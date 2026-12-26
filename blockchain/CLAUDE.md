@@ -42,5 +42,6 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `rule()` only callable by arbitrator; never reverts on valid rulings 0–3; duplicate call is idempotent so Kleros is never blocked.
 - `dispute()` does not submit evidence (backend does via Kleros EvidenceModule).
 - `foundry.toml` has fs_permissions read `./script/templates` for the deploy script; `forge install` tracks `lib/forge-std` as a submodule.
+- Flow check GUI: `blockchain/flow-gui/` static blueprint monitor; serve with `python3 -m http.server 4173 --bind 127.0.0.1` and open `/blockchain/flow-gui/`. Read-only RPC, no wallet, no build deps; auto-refresh 10s.
 - Keys only in `blockchain/.env` (gitignored, mode 600); Forge loads it automatically for scripts. Never print or commit it.
 - Never hand-edit `shared/contracts/abi/*.json`; regenerate with `sync-abi.mjs`.

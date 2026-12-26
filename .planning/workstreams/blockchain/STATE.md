@@ -9,8 +9,8 @@ created: 2026-12-26
 
 **Status:** In progress
 **Current Phase:** Phase 4 - ProtectedBooking, tests, dispute template, on Arbitrum Sepolia
-**Last Activity:** 2026-12-26 17:47 +07
-**Last Activity Description:** Refund timing verified on live Optimism Sepolia 60s treasury (early refund revert, 60s refund success, Processing refund revert, post-timeout refund success; team signer/operator/600s timeout restored). PR #13 open piyush->mergedTest. Court 8 dispute 260 filed with evidence, ruling pending; backend live flow pending; mainnet out of scope.
+**Last Activity:** 2026-12-26 18:09 +07
+**Last Activity Description:** Built `blockchain/flow-gui/` read-only testnet blueprint GUI (Quick Pay + Protected Booking state diagrams, live config checks, counters, event trace); headless Chrome verified live data (5 orders / 3 bookings / disputes 260, 261; 14/14 config rows OK). Branch synced with main; PR #13 merged. Refund timing verified on-chain earlier; Court 8 disputes pending ruling; mainnet out of scope.
 
 ## Progress
 
@@ -19,5 +19,5 @@ created: 2026-12-26
 
 ## Session Continuity
 
-**Stopped At:** Testnet contracts + templates live; Court 8 dispute 260 with evidence awaiting ruling; refund-timing checks passed on OP Sepolia; PR #13 open; mainnet out of scope.
+**Stopped At:** Testnet contracts + templates live; flow check GUI served at localhost:4173/blockchain/flow-gui/; Court 8 disputes 260/261 awaiting rulings; refund-timing checks passed; PR #13 merged; mainnet out of scope.
 **Resume File:** None
