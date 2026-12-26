@@ -53,19 +53,6 @@
 .scan .scan-ways > :disabled { cursor: progress; }
 .scan .scan-ways .spin { width: 1.5rem; height: 1.5rem; }
 
-/* Pay: the price's time, as a bar. Linear, so it moves evenly between clock ticks. */
-.pay .timer { position: relative; overflow: clip; transition: background-color var(--hover), color var(--hover); }
-.pay .timer :is(b, .icon) { transition: color var(--hover); }
-.pay .timer-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--ember); transform-origin: left; transition: transform var(--sheet) linear, background-color var(--hover); }
-.pay .timer[data-low] { background: var(--persimmon); color: var(--ink); }
-.pay .timer[data-low] :is(b, .icon) { color: var(--ink); }
-.pay .timer[data-low] .timer-bar { background: var(--ink); }
-.progress .split-lead .art { margin-block: 1rem; }
-.progress .split-lead .art.turning { animation: turn-over 6s ease-in-out infinite; }
-@keyframes turn-over { 0%, 35% { transform: rotate(0deg); } 50%, 85% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
-.progress .after > * { animation: fade-in var(--sheet) both; }
-@keyframes fade-in { from { opacity: 0; } }
-
 /* Receipt: the paper prints out of the header, then the stamp lands. The stamp is only ever
    scaled, never hidden, so no frame shows the amount without it. */
 .receipt .slip { animation: print var(--printing) var(--ease) backwards; }

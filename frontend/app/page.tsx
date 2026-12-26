@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import street from "@/art/street.webp";
+import { EnterApp } from "@/components/account/cta";
 import { Bits } from "@/components/bits";
 import { HowTabs } from "@/components/how";
 import { Questions, SiteBar } from "@/components/landing";
@@ -10,7 +11,7 @@ import { Dot, Icon, Logo, PageMotion } from "@/components/soi";
 import { StreetRoute } from "@/components/street-route";
 import { TwoModes } from "@/components/two-modes";
 import { WalletHero } from "@/components/wallet-open";
-import { BOOKING, QUICKPAY } from "@/lib/flags";
+import { QUICKPAY } from "@/lib/flags";
 import "./landing.css";
 import "./bits.css";
 import "./how.css";
@@ -32,7 +33,7 @@ export default function Landing() {
               <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
               <p>Scan a Thai QR or protect a booking, and pay in USDC.</p>
               <div className="hero-act">
-                <Link className="btn go" href={LIVE && BOOKING === "live" ? "/demo" : "/wallet"}>{LIVE && BOOKING === "live" ? "View transactions" : "Open wallet"} <Icon name="out" /></Link>
+                <EnterApp className="btn go" />
                 <a className="btn line" href="#how">How it works</a>
               </div>
               <p className="mono">No money is sent to shops</p>

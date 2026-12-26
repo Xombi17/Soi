@@ -2,13 +2,19 @@ import { createConfig, http, injected } from "wagmi";
 import { arbitrumSepolia, optimismSepolia } from "wagmi/chains";
 import { walletConnect } from "wagmi/connectors";
 import { APP_NAME } from "../config.ts";
+import { metaMaskApp } from "./metamask.ts";
 
 const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+
+const metamask = typeof window === "undefined" ? undefined : metaMaskApp({ name: APP_NAME, url: window.location.origin }, [optimismSepolia, arbitrumSepolia]);
+/** Called before the button can be tapped, so that opening the app is not held up by a download. */
+export const prepareMetaMask = () => void metamask?.prepare().catch(() => {});
 
 export const wagmiConfig = createConfig({
   chains: [optimismSepolia, arbitrumSepolia],
   connectors: [
     injected(),
+    ...(metamask ? [metamask.connector] : []),
     // Browser only: WalletConnect opens indexedDB as soon as it is set up.
     ...(projectId && typeof window !== "undefined"
       ? [walletConnect({

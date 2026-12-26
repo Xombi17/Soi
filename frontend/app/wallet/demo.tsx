@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import art from "@/art/wallet.webp";
+import { AccountEntry } from "@/components/account/entry";
 import { Count } from "@/components/motion";
 import { Art, Bar, Dot, Icon, Screen } from "@/components/soi";
 import { toast } from "@/components/toast";
 import { TokenCoin } from "@/components/token";
+import { CheckEntry } from "@/components/verify/entry";
 import { baht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
 import { format, TOKEN_IDS, TOKENS } from "@/lib/tokens";
@@ -39,6 +41,7 @@ export default function DemoWallet() {
               </ul>
             </section>
           )}
+          <CheckEntry />
           <nav className="tiles" aria-label="Pay or book">
             <Link href="/scan"><Icon name="scan" />Scan QR</Link>
             <Link href="/bookings" data-warm><Icon name="calendar" />Protected Booking</Link>
@@ -52,6 +55,7 @@ export default function DemoWallet() {
               ))}
             </ul>
           )}
+          <AccountEntry />
         </section>
       </main>
     </Screen>

@@ -1,5 +1,6 @@
 import type { Hex } from "@ethcm/api";
 import type { Side } from "./routes.ts";
+import { deviceStorage } from "../../account/session.ts";
 
 /** One move started on this device. `createdAt` is milliseconds; `startBlock` is on the source chain. */
 export type Transfer = {
@@ -123,7 +124,7 @@ export function createTransferStore(storage: () => MoveStorage | undefined) {
   };
 }
 
-const store = createTransferStore(() => (typeof window === "undefined" ? undefined : window.localStorage));
+const store = createTransferStore(deviceStorage);
 
 export const getTransfers = store.list;
 export const getTransfer = store.get;

@@ -35,13 +35,15 @@ From the repo root:
 - Public RPCs limit `eth_getLogs`: 10,000 blocks on sepolia.optimism.io, 50,000 on publicnode. Always ask in chunks.
 - Demo booking rules and data are in `lib/bookings.ts`, with tests; live rules are in `lib/live/booking/view.ts`. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
 - Live payments: `lib/live/` holds the logic, with tests (`settle.ts` retries, `confirm.ts` finds a payment after a reload, `payments.ts` stores them on the device). A payment is saved before the wallet is asked, because a phone may drop the tab. Never say "nothing was sent" once the wallet was asked, unless the wallet declined or the chain says so.
-- WalletConnect shows only when `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set. Without it, only wallets in the browser (or the wallet app's own browser) are offered.
+- WalletConnect shows only when `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set. Without it: wallets in the browser, and MetaMask. MetaMask Connect (`lib/live/metamask.ts`) opens the app from a phone browser and is hidden where MetaMask is already found. It wraps wagmi's connector: keeps the extension listed, downloads the SDK only when used, and turns analytics off (wagmi drops that option). Recheck all three after upgrading wagmi.
 - `@walletconnect/ethereum-provider` is pinned to 2.21.8: from 2.21.9 on it pulls a `@reown/appkit` with an install script, and then `pnpm install` fails for the whole repo.
 - `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Live review masks the recipient and reveals the ID and payload only on request. A valid checksum does not verify the recipient or make the QR eligible for payment. Routes are listed in `ROUTES.md`.
 - Balances round down (`format`), charges round up (`usdc`). Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
 - Pay with any token exists in the demo only: fixed prices in `lib/tokens.ts`, labelled as a simulated swap. Live mode takes USDC only.
 - Demo receipt references are counted in memory; live ones come from the API. `/receipt?order=0x…` also works on another device.
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
+- Accounts (Firebase) are on only when `NEXT_PUBLIC_FIREBASE_API_KEY` is set. `lib/account/gate.ts` decides who sees what (login, email, traveller check); only `firebase.ts` imports the SDK, and only from code behind that variable. Payments, bookings, moves and the check are stored per account (`deviceStorage`). The token goes only on the calls in `NEEDS_LOGIN` (`lib/live/api.ts`). Never say whether an email is registered.
+- To test signed in without a real account: placeholder Firebase values and a replaced `window.fetch` in the page. Never create accounts in the real project to test.
 
 ## Addresses and URLs
 - https://ethchiangmai.vercel.app/demo runs both modes live on testnets. The deployed /scan accepts a static PromptPay payload through Paste text and shows the masked details on /pay. The example order expires after seven days. Refresh exampleOrder and exampleTx in lib/live/demo.ts together.

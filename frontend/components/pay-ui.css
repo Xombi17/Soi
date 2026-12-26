@@ -1,0 +1,101 @@
+/* Scan to pay: one column, who, how much, one button. */
+.screen.pay { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.pay .pay-col { flex: 1; display: flex; flex-direction: column; gap: var(--s3); width: 100%; max-width: 28rem; margin-inline: auto; padding-top: var(--s4); }
+.pay-col > form { flex: 1; display: flex; flex-direction: column; gap: var(--s3); }
+
+.pay-to { display: grid; justify-items: center; gap: 0.25rem; text-align: center; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.pay-to p { overflow-wrap: anywhere; }
+.pay-to b { font-size: var(--t-l); font-weight: 800; letter-spacing: -0.035em; }
+.pay-verb { display: block; color: var(--quiet); font-size: 0.9375rem; }
+.pay-avatar { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--cobalt); color: #fff; }
+.pay-avatar .icon { width: 1.875rem; height: 1.875rem; }
+.pay-sub { color: var(--quiet); font-size: 0.9375rem; line-height: 1.3; }
+.pay-amount { width: 100%; container-type: inline-size; margin-top: var(--s2); }
+.pay-amount h1 { font-size: min(4.75rem, calc(100cqi / (var(--n) * 0.56))); line-height: 1.05; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pay-usdc { font-size: var(--t-l); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pay-link { min-height: 2.75rem; color: var(--cobalt-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 0.25em; }
+
+/* The typed amount stands where the printed one would. */
+.pay-input { display: flex; justify-content: center; align-items: baseline; width: 100%; margin-top: var(--s2); border-bottom: 3px solid var(--line); font-size: min(4.75rem, calc((100vw - 4rem) / (var(--n) * 0.56))); font-weight: 800; letter-spacing: -0.055em; line-height: 1.2; cursor: text; }
+.pay-input:focus-within { border-color: var(--cobalt); }
+.pay-input input { min-width: 1ch; max-width: 100%; border: 0; padding: 0; background: none; font: inherit; letter-spacing: inherit; font-variant-numeric: tabular-nums; outline: none; }
+
+.pay-details > summary { justify-content: center; gap: 0.375rem; list-style: none; text-decoration: none; }
+.pay-details > summary::-webkit-details-marker { display: none; }
+.pay-details > summary svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: rotate var(--drop) var(--ease); }
+.pay-details[open] > summary svg { rotate: 180deg; }
+.pay-details > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); padding-top: var(--s1); text-align: left; }
+.pay-details .rows { font-size: 1rem; }
+
+/* What you press sits together at the bottom of the phone. */
+.pay-dock { position: sticky; z-index: 2; bottom: max(0.75rem, env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; margin-top: auto; padding: 0.875rem; border: 1.5px solid var(--ink); border-radius: 2rem; background: var(--card); box-shadow: 0.25rem 0.25rem 0 var(--sand); text-align: center; }
+/* Arrivals hide what starts low on the screen; the button must never be one of those. */
+.screen.pay .pay-col .pay-dock[data-rise="wait"] { opacity: 1; }
+.pay-dock > [role="alert"] { display: grid; gap: 0.625rem; }
+.pay-dock .tk-row { border-color: var(--line); text-align: left; }
+.pay-dock .tk-row :is(b, .tk-amount) { white-space: nowrap; }
+/* A problem is told in less room here, so it does not push the card over the amount and Details. */
+.pay-dock .stopped { gap: 0.125rem 0.625rem; padding: 0.75rem 0.875rem; font-size: 0.9375rem; line-height: 1.35; }
+.pay-dock .stopped h2 { font-size: 1.125rem; line-height: 1.15; }
+.pay-dock .stopped p { margin-top: 0.125rem; }
+.pay-dock .stopped > .btn { min-height: 2.75rem; padding-block: 0.375rem; margin-top: 0.5rem; }
+.pay-dock .tk-row:is(div) { cursor: default; }
+.pay-dock .tk-row:is(div):active { scale: none; }
+.pay-line { color: var(--quiet); font-size: 0.9375rem; line-height: 1.35; }
+.pay-low { color: var(--ember); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Progress and result, on the blue ground */
+.pay .pay-progress { align-items: center; gap: var(--s4); padding-top: clamp(1rem, 7vh, 4rem); text-align: center; }
+.pay-after { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--s2); width: 100%; min-width: 0; animation: pay-in var(--sheet) var(--ease) both; }
+.pay-after > p { max-width: 100%; overflow-wrap: anywhere; }
+.pay-after h1 { font-size: 2.25rem; line-height: 1; }
+.pay-after .pay-amount h1 { font-size: min(4.75rem, calc(100cqi / (var(--n) * 0.56))); }
+.pay-after .pay-amount { margin-top: 0; }
+.pay-big { font-size: 3rem; font-weight: 800; letter-spacing: -0.05em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.pay-status { font-size: var(--t-l); letter-spacing: -0.02em; animation: pay-in var(--sheet) var(--ease) both; }
+.pay-quiet { opacity: 0.85; font-size: 0.9375rem; }
+.pay-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); width: 100%; margin-top: auto; padding-top: var(--s3); }
+.pay-actions > [role="alert"]:empty { position: absolute; }
+.pay-after .pay-details { width: 100%; }
+.pay-sim { padding: 0.625rem 1rem; border-radius: 99rem; background: var(--persimmon); color: var(--ink); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; rotate: -2deg; margin-block: var(--s1); }
+.tick { font-variant-numeric: tabular-nums; }
+@keyframes pay-in { from { opacity: 0; transform: translateY(0.5rem); } }
+
+.pay-ring { flex: none; width: 7.5rem; height: 7.5rem; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.pay-track { opacity: 0.25; }
+.pay-arc { stroke-dasharray: 26 74; transform-origin: 50px 50px; animation: spin 0.9s linear infinite; transition: opacity var(--sheet); }
+.pay-full, .pay-tick { stroke-dasharray: 100 101; }
+.pay-disc { fill: #fff; stroke: #fff; transform-origin: 50px 50px; }
+.pay-tick { stroke: var(--cobalt); stroke-width: 9; }
+.pay-bang { stroke: var(--ink); stroke-width: 9; }
+.pay-ring:not([data-state="working"]) .pay-arc { opacity: 0; }
+.pay-ring[data-state="working"] :is(.pay-full, .pay-disc, .pay-tick, .pay-bang), .pay-ring[data-state="done"] .pay-bang, .pay-ring[data-state="stopped"] :is(.pay-tick, .pay-full) { opacity: 0; }
+.pay-ring[data-state="done"] .pay-full { animation: pay-draw 420ms var(--ease) backwards; }
+.pay-ring[data-state="done"] .pay-disc { animation: pay-fill 380ms 300ms var(--spring) backwards; }
+.pay-ring[data-state="done"] .pay-tick { animation: pay-draw 360ms 520ms var(--ease) backwards; }
+.pay-ring[data-state="stopped"] .pay-disc { fill: var(--persimmon); stroke: var(--persimmon); animation: pay-fill 380ms var(--spring) backwards; }
+.pay-ring[data-state="stopped"] .pay-bang { animation: pay-in 300ms 180ms backwards; }
+@keyframes pay-draw { from { stroke-dashoffset: 100; opacity: 0; } 1% { opacity: 1; } }
+@keyframes pay-fill { from { transform: scale(0.5); opacity: 0; } }
+
+@media (height < 44rem) and (width < 56rem) {
+  .pay .pay-col { padding-top: var(--s3); gap: var(--s2); }
+  .pay-avatar { width: 3rem; height: 3rem; }
+  .pay-avatar .icon { width: 1.5rem; height: 1.5rem; }
+  .pay-amount, .pay-input { margin-top: 0; }
+  .pay .pay-progress { gap: var(--s3); padding-top: var(--s2); }
+  .pay-after { gap: var(--s1); }
+  .pay-actions { padding-top: var(--s2); gap: var(--s1); }
+  .pay-ring { width: 6rem; height: 6rem; }
+}
+/* On a short window (a phone on its side, an open keyboard) a stuck card would sit on the amount. */
+@media (height < 34rem) { .pay-dock { position: static; } }
+@media (height < 34rem) and (width < 56rem) { .pay-ring { width: 4.5rem; height: 4.5rem; } }
+@media (max-width: 21.5rem) { .pay-dock { padding: 0.625rem; border-radius: 1.75rem; } }
+@media (min-width: 56rem) {
+  .screen.pay > main { justify-content: center; padding-block: var(--s5); }
+  .pay .pay-col { flex: none; padding-top: 0; }
+  .pay-col > form { flex: none; }
+  .pay-dock { position: static; margin-top: var(--s2); }
+  .pay .pay-progress { min-height: 34rem; padding-top: 0; }
+}

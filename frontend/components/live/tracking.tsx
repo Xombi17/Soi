@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "@ethcm/api";
 import type { PublicClient } from "viem";
 import { usePublicClient, useWriteContract } from "wagmi";
-import hourglass from "@/art/hourglass.webp";
-import { Art, Bar, Dot, Icon, Screen, Stopped, Track, type Step } from "@/components/soi";
+import { Amount, Details, PayProgress, Simulated, when } from "@/components/pay-ui";
+import { Bar, Dot, Screen, Stopped } from "@/components/soi";
 import { TREASURY_ABI } from "@/lib/live/abi";
 import { CHAIN_ID, findPayment, TREASURY_ADDRESS, txUrl } from "@/lib/live/chain";
 import { confirmPayment } from "@/lib/live/confirm";
@@ -107,73 +107,72 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
   // Held here, so that a refund in progress carries over from slow to stuck.
   const refund = useRefund(payment, slow || stuck, stuck);
 
-  // How many of the three steps are finished.
+  // How far it got: 1 the wallet approved, 2 the contract has the money, 3 finished.
   const at = done ? 3 : stage !== "confirming" || status !== "quoted" ? 2 : txHash ? 1 : 0;
-  const mark = (i: number): Step["state"] => (at > i ? "done" : stuck && at === i ? "stopped" : at === i ? "now" : "next");
 
-  let title: string;
+  const stopped = status === "refunded" || status === "expired" || stuck;
+  const title = done ? "Payment confirmed on testnet" : status === "refunded" ? "Refunded" : status === "expired" ? "Not paid" : stuck ? "Still waiting" : at === 0 ? "Check your wallet" : "Paying test treasury";
+  const line = at === 1 ? "Approved" : status === "processing" ? "Paying out in baht (simulated)" : "Money received";
+  const tx = !done && txHash && <Details><ReferenceDetails rows={[["Payment transaction ID", txHash, txUrl(txHash)]]} /></Details>;
+
   let body: ReactNode;
   if (done) {
-    title = "Payment confirmed";
     body = <>
-      <p>{receipt.usdc} test USDC on Optimism Sepolia.</p>
-      <p>No baht was sent to the shop.</p>
-      {payment.scannedPromptPay && <p>Scanned PromptPay · {payment.scannedPromptPay}</p>}
-      <details>
-        <summary>Transaction details</summary>
+      <Amount value={receipt.thb} />
+      <p className="pay-status">{title}</p>
+      <p>To the test treasury, {when(payment.createdAt)}</p>
+      <Simulated />
+      <p className="mono">{receipt.ref}</p>
+      <Details>
+        <p className="pay-quiet">{receipt.usdc} test USDC on Optimism Sepolia.</p>
+        {payment.scannedPromptPay && <p className="pay-quiet">Scanned PromptPay {payment.scannedPromptPay}</p>}
         <ReferenceDetails rows={[
           ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
-          ["Reference", receipt.ref],
+          ["Simulated payout reference", receipt.ref],
         ]} />
-      </details>
-      <Link className="btn paper wide" href={`/receipt?order=${orderId}`}>View receipt <Icon name="go" /></Link>
+      </Details>
+      <div className="pay-actions">
+        <Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Done</Link>
+        <Link className="btn line wide" href={`/receipt?order=${orderId}`}>See receipt</Link>
+      </div>
     </>;
-  } else if (status === "refunded") {
-    title = "Refunded";
-    body = <><p>{price} is back in your wallet. The shop was never paid.</p><Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Back to wallet</Link></>;
-  } else if (status === "expired") {
-    title = "Not paid";
-    body = <><p>{txHash ? "The payment was rejected on the network, so no USDC moved." : "Nothing was taken from your wallet."}</p>{retry ? <button className="btn paper wide" onClick={retry}>Get a new price</button> : <Link className="btn paper wide" href="/scan">Scan again</Link>}</>;
-  } else if (stuck) {
-    title = "Still waiting";
+  } else if (stopped) {
     body = <>
-      <p>{refund.status === CHAIN_STATUS.Settled ? "The payment is settled. Try again to get your receipt."
+      <h1>{title}<Dot /></h1>
+      <p>{status === "refunded" ? `${price} is back in your wallet. The shop was never paid.`
+        : status === "expired" ? (txHash ? "The payment was rejected on the network, so no USDC moved." : "Nothing was taken from your wallet.")
+        : refund.status === CHAIN_STATUS.Settled ? "The payment is settled. Try again to get your receipt."
         : refund.owed ? "The test payout is pending. The contract still holds your test USDC."
         : "We could not finish checking this payment."}</p>
-      <button className="btn paper wide" disabled={refund.busy} onClick={tryAgain}>Try again</button>
-      {refund.controls}
+      {tx}
+      <div className="pay-actions">
+        {status === "refunded" ? <Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Back to wallet</Link>
+          : status === "expired" ? (retry ? <button className="btn paper wide" onClick={retry}>Get a new price</button> : <Link className="btn paper wide" href="/scan">Scan again</Link>)
+          : <><button className="btn paper wide" disabled={refund.busy} onClick={tryAgain}>Try again</button>{refund.controls}</>}
+      </div>
     </>;
-  } else if (at === 0) {
-    title = "Check your wallet";
-    body = <><p>If the payment is waiting in your wallet, approve it there. We are also looking for it on the network.</p><p>If you did not approve it, nothing is taken. We can say so about a minute after the price runs out.</p></>;
   } else {
-    title = "Processing";
     body = <>
-      <p>This can take a minute. You can leave this page and come back.</p>
-      {slow && <><p role="status">This is taking longer than usual. We are still trying.</p>{refund.controls}</>}
+      <h1>{title}{at === 0 && <Dot />}</h1>
+      <p className="pay-big">฿{baht(payment.satang)}</p>
+      {at === 0 ? <>
+        <p>If the payment is waiting in your wallet, approve it there. We are also looking for it on the network.</p>
+        <p className="pay-quiet">If you did not approve it, nothing is taken. We can say so about a minute after the price runs out.</p>
+      </> : <>
+        <p className="pay-status" key={line}>{line}</p>
+        <p className="pay-quiet">This can take a minute. You can leave this page and come back.</p>
+        {slow && <p role="status">This is taking longer than usual. We are still trying.</p>}
+      </>}
+      {tx}
+      {slow && <div className="pay-actions">{refund.controls}</div>}
     </>;
   }
 
   return (
-    <Screen ground="blue" className="split progress">
+    <Screen ground="blue" className="pay">
       <Bar title="Quick Pay" back="/wallet" here="scan" />
       <main>
-        <section className="split-lead"><h1>{title}<Dot /></h1><Art src={hourglass} sizes="(min-width: 56rem) 19rem, min(54vw, 15rem)" className={!stuck && !isFinished(payment) ? "turning" : undefined} /></section>
-        <section className="split-body">
-          {!done && status !== "refunded" && status !== "expired" && <Track steps={[
-            { title: "Approved in your wallet", note: price, state: mark(0) },
-            { title: "USDC received", note: "Held by the contract", state: mark(1) },
-            { title: stuck ? "Test payout pending" : "Checking test payout", note: `฿${baht(payment.satang)}`, state: mark(2) },
-          ]} />}
-          <div key={title} className="after">
-            {body}
-            {!done && txHash && <details>
-              <summary>Transaction details</summary>
-              <ReferenceDetails rows={[["Payment transaction ID", txHash, txUrl(txHash)]]} />
-            </details>}
-          </div>
-        </section>
-        <p className="sr" role="status">{title}</p>
+        <PayProgress ring={done ? "done" : stopped ? "stopped" : "working"} view={done || stopped ? title : at === 0 ? "ask" : "working"} say={title === "Paying test treasury" ? line : title}>{body}</PayProgress>
       </main>
     </Screen>
   );

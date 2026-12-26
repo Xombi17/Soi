@@ -8,6 +8,8 @@ import { USDC_ABI } from "@/lib/live/abi";
 import { BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS } from "@/lib/live/booking/chain";
 import { CHAIN_ID, USDC_ADDRESS } from "@/lib/live/chain";
 import { isRejected } from "@/lib/live/errors";
+import { METAMASK_ID } from "@/lib/live/metamask";
+import { prepareMetaMask } from "@/lib/live/wagmi";
 
 export const shortAddress = (a: Hex) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -92,7 +94,13 @@ function ConnectSheet({ onClose }: { onClose: () => void }) {
   const named = connectors.filter((c) => c.type === "injected" && c.id !== "injected");
   const generic = named.length || !("ethereum" in window) ? [] : connectors.filter((c) => c.id === "injected");
   const walletConnect = connectors.filter((c) => c.id === "walletConnect");
-  const list = [...named, ...generic, ...walletConnect];
+  // The extension and MetaMask's own browser are already listed, or are the browser wallet.
+  const here = named.some((c) => c.id.startsWith("io.metamask"))
+    || (!named.length && !!(window as { ethereum?: { isMetaMask?: boolean } }).ethereum?.isMetaMask);
+  const app = here ? [] : connectors.filter((c) => c.id === METAMASK_ID);
+  const offered = app.length > 0;
+  useEffect(() => { if (offered) prepareMetaMask(); }, [offered]);
+  const list = [...named, ...generic, ...app, ...walletConnect];
   const label = (c: Connector) => (c.id === "injected" ? "Browser wallet" : c.name);
 
   const join = async (connector: Connector) => {
@@ -100,7 +108,7 @@ function ConnectSheet({ onClose }: { onClose: () => void }) {
     setPending(connector.uid);
     setProblem(undefined);
     // Its window would sit under our dialog, which is in the top layer.
-    if (connector.id === "walletConnect") sheet.current?.close();
+    if (connector.id === "walletConnect" || connector.id === METAMASK_ID) sheet.current?.close();
     try {
       await mutateAsync({ connector });
       toast("Wallet connected", "wallet");

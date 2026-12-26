@@ -2,13 +2,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bar, Icon, Logo, Note, Screen } from "@/components/soi";
-import { Qr } from "@/components/qr";
+import { Details, when } from "@/components/pay-ui";
+import { Bar, Icon, Logo, Screen } from "@/components/soi";
 import { baht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
 import { payLabel } from "@/lib/tokens";
-
-const NOTE = "SIMULATED: no money was sent";
 
 /** Copies the demo reference only, never anything that reads like proof of payment. */
 function CopyReference({ reference }: { reference: string }) {
@@ -35,7 +33,6 @@ export default function DemoReceipt() {
   const ready = !!order?.paidAt;
   useEffect(() => { if (!ready) router.replace("/wallet", { transitionTypes: ["back"] }); }, [ready, router]);
   if (!order?.paidAt) return <Screen ground="blue"><Bar title="Receipt" back="/wallet" /><main><h1 className="sr">Receipt</h1></main></Screen>;
-  const time = new Date(order.paidAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
     <Screen ground="blue" className="receipt">
       <Bar title="Receipt" back="/wallet" />
@@ -45,15 +42,20 @@ export default function DemoReceipt() {
           <h1 className="slip-amount"><span className="sr">Receipt for </span>฿{baht(order.satang)}</h1>
           <p className="stamp"><b>SIMULATED:</b> no money was sent</p>
           <dl className="slip-rows">
-            <div><dt>Shop</dt><dd>Test café</dd></div>
-            <div><dt>Status</dt><dd>No payout</dd></div>
-            <div><dt>In USDC</dt><dd>{usdc(order.usdcMicro)}</dd></div>
+            <div><dt>To</dt><dd>Test café</dd></div>
             <div><dt>Paid with</dt><dd>{payLabel(order.usdcMicro, order.paidWith ?? "USDC")}</dd></div>
-            <div><dt>Rate</dt><dd>1 USDC = 32.40 THB</dd></div>
-            <div><dt>Network fee</dt><dd>about ฿{baht(order.feeSatang)}</dd></div>
-            <div><dt>Time</dt><dd>{time}</dd></div>
+            <div><dt>Time</dt><dd>{when(order.paidAt)}</dd></div>
           </dl>
-          <div className="slip-foot"><Qr text={NOTE} label={`QR code that reads: ${NOTE}`} quiet={1} /><Note icon="alert"><b>Do not use this as proof of payment.</b></Note></div>
+          <Details>
+            <dl className="slip-rows">
+              <div><dt>Status</dt><dd>No payout</dd></div>
+              <div><dt>In USDC</dt><dd>{usdc(order.usdcMicro)}</dd></div>
+              <div><dt>Rate</dt><dd>1 USDC = 32.40 THB</dd></div>
+              <div><dt>Network</dt><dd>Optimism</dd></div>
+              <div><dt>Network fee</dt><dd>about ฿{baht(order.feeSatang)}</dd></div>
+            </dl>
+          </Details>
+          <p className="slip-warn">Do not use this as proof of payment.</p>
         </article>
         <CopyReference reference={order.ref} />
         <Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Done</Link>

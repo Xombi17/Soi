@@ -1,4 +1,5 @@
 "use client";
+import { EnterApp } from "@/components/account/cta";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Reveal } from "@/components/motion";
@@ -57,14 +58,14 @@ export function SiteBar() {
         ))}
         <Link href="/test-qr">Test QR</Link>
       </nav>
-      <Link className="btn ink small" href={LIVE && BOOKED ? "/demo" : "/wallet"}>{LIVE && BOOKED ? "View transactions" : "Open wallet"} <Icon name="out" /></Link>
+      <EnterApp className="btn ink small" />
       <button className="site-menu" aria-haspopup="dialog" aria-label="Menu" onClick={() => menu.current?.showModal()}><i /><i /></button>
       <dialog ref={menu} className="sheet site-sheet" aria-label="Menu" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
         <p className="site-sheet-label mono">On this page</p>
         <nav aria-label="On this page">{SECTION_LINKS.map(([id, name]) => <a key={id} href={`#${id}`} onClick={close}>{name}<Icon name="go" /></a>)}</nav>
         <p className="site-sheet-label mono">App routes</p>
         <nav aria-label="App routes">{APP_LINKS.map(([href, name]) => <Link key={href} href={href} onClick={close}>{name}<Icon name="out" /></Link>)}</nav>
-        <Link className="btn go" href={LIVE && BOOKED ? "/demo" : "/wallet"} onClick={close}>{LIVE && BOOKED ? "View transactions" : "Open wallet"} <Icon name="out" /></Link>
+        <EnterApp className="btn go" onClick={close} />
         <button className="btn line" onClick={close}>Close</button>
       </dialog>
     </header>
@@ -84,6 +85,7 @@ const ASKED: [string, ReactNode][] = [
   ["What if the shop *never gets paid*?", LIVE
     ? "The contract holds your test USDC until the payout is done. You can take it back without asking us: one minute after paying if the payout has not started, or ten minutes after it starts if it does not finish."
     : "In practice checkout, you can try claiming a refund a few seconds after a payout fails."],
+  ["Why do you *check travellers*?", "Thailand's TouristDigiPay sandbox lets licensed partners turn a tourist's digital money into baht after checking who they are. In Soi your passport photo and selfie stay on your device and are wiped when you finish, and the check itself is simulated."],
   ["What if my *booking* goes wrong?", BOOKED
     ? "Report it within 24 hours of the start time. A Kleros court decides who gets the test USDC. The court fee is 0.00081 test ETH, even if you win."
     : "Open the booking and select Report a problem to try filing a dispute. No funds leave your wallet."],

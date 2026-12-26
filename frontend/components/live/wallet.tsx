@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useConnection } from "wagmi";
+import { AccountEntry } from "@/components/account/entry";
 import art from "@/art/wallet.webp";
 import { ConnectButton, shortAddress, useWallet } from "@/components/live/connect";
 import { Copy } from "@/components/live/copy";
 import { Unfinished } from "@/components/live/unfinished";
 import { Art, Bar, Dot, Icon, Note, Screen } from "@/components/soi";
+import { CheckEntry } from "@/components/verify/entry";
 import { BOOKING, BRIDGE, QUICKPAY } from "@/lib/flags";
 import { BOOKING_CHAIN_ID } from "@/lib/live/booking/chain";
 import { CHAIN_ID } from "@/lib/live/chain";
@@ -79,6 +81,7 @@ export function LiveWallet() {
             </>
           )}
           <Link className="btn line wide" href="/top-up">Get test funds <Icon name="plus" /></Link>
+          {QUICK && <CheckEntry />}
           <nav className="tiles" aria-label="Pay or book">
             <Link href="/scan"><Icon name="scan" />Scan QR</Link>
             <Link href="/bookings" data-warm><Icon name="calendar" />Protected Booking</Link>
@@ -91,6 +94,7 @@ export function LiveWallet() {
               )}
             </>
           )}
+          <AccountEntry onLeave={disconnect} />
         </section>
       </main>
     </Screen>
