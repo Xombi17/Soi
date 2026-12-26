@@ -1,0 +1,3 @@
+Provider arrived: no
+Service delivered: no
+Notes: Waited at the meeting point for 30 minutes, nobody came.

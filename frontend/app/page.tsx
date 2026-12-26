@@ -35,7 +35,7 @@ export default function Landing() {
               <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
               <p>Scan a Thai QR or protect a booking, and pay in USDC.</p>
               <div className="hero-act">
-                <Link className="btn go" href="/wallet">Try the demo <Icon name="out" /></Link>
+                <Link className="btn go" href={LIVE && BOOKING === "live" ? "/demo" : "/wallet"}>Try the demo <Icon name="out" /></Link>
                 <a className="btn line" href="#how">How it works</a>
               </div>
               <p className="mono">Shop payouts are simulated.</p>

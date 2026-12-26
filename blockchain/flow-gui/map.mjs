@@ -1,149 +1,155 @@
 // Both boards in two shapes: "wide" for desktops and projectors, "tall" for phones.
-const RADIUS = 30;
-const CHAR = 9.6;
-const COIN = [22, -22];
-export const tagWidth = (text) => Math.round(text.length * CHAR + 12);
-
 const station = (x, y, name, note, extra = {}) => ({ x, y, name, note, ...extra });
-const edge = (from, to, seen, label, at, points, rotate = false) => ({ from, to, seen, label, at, points, rotate });
+// at is where the direction chevron sits.
+const edge = (from, to, seen, at, points) => ({ from, to, seen, at, points });
 
 const QUICK_NOTES = {
-  quote: ["Quote", "Price signed off-chain"],
-  paid: ["Paid", "USDC held in contract"],
-  processing: ["Processing", "Payout in progress"],
-  settled: ["Settled", "USDC goes to treasury"],
-  refunded: ["Refunded", "USDC back to payer"],
+  quote: ["Quote", "Price is agreed"],
+  paid: ["Paid", "Contract holds the USDC"],
+  processing: ["Processing", "Payout has started"],
+  settled: ["Settled", "Treasury gets the USDC"],
+  refunded: ["Refunded", "Payer gets it back"],
 };
 const BOOKING_NOTES = {
-  offered: ["Offered", "Payer's USDC is locked"],
-  accepted: ["Accepted", "Seller took the booking"],
-  released: ["Released", "Seller gets the USDC"],
-  disputed: ["Disputed", "Kleros jurors decide"],
-  ruled: ["Ruled", "USDC paid as ruled"],
-  refunded: ["Refunded", "Not accepted in time"],
+  offered: ["Offered", "Payer puts USDC in"],
+  accepted: ["Accepted", "Seller says yes"],
+  released: ["Released", "Seller is paid"],
+  disputed: ["Disputed", "Payer reports a problem"],
+  ruled: ["Ruled", "Jurors have decided"],
+  refunded: ["Refunded", "Payer gets it back"],
 };
 
 function stations(notes, spots) {
   return Object.fromEntries(Object.entries(spots).map(([id, [x, y, extra]]) => [id, station(x, y, ...notes[id], extra)]));
 }
 
-// tag is the centre of the record id, relative to its station, placed where no line, label or name runs.
-const top = { where: "above", tag: [92, 38] };
-const topEnd = { where: "above", tag: [0, 52] };
-const bottom = { where: "below", tag: [92, -38] };
-const bottomEnd = { where: "below", tag: [0, -52] };
-const side = { where: "right", tag: [89, -42] };
+const top = { where: "above" };
+const bottom = { where: "below" };
+const side = { where: "right" };
 
-export const LAYOUTS = {
+const WIDE = { size: [940, 336], radius: 38, coin: [30, -23], coinRadius: 19, chevron: 13 };
+const TALL = { radius: 28, coin: [22, -30], coinRadius: 14, chevron: 10 };
+
+const LAYOUTS = {
   quickPay: {
     wide: {
-      size: [940, 305],
+      ...WIDE,
       stations: stations(QUICK_NOTES, {
-        quote: [110, 110, { ...top, hollow: true }],
-        paid: [330, 110, top],
-        processing: [600, 110, top],
-        settled: [850, 110, topEnd],
-        refunded: [465, 222, { ...bottomEnd, branch: true }],
+        quote: [115, 112, { ...top, hollow: true }],
+        paid: [350, 112, top],
+        processing: [605, 112, top],
+        settled: [825, 112, top],
+        refunded: [478, 238, { ...bottom, branch: true }],
       }),
       edges: [
-        edge("quote", "paid", "pay", "pay", [220, 110], [[110, 110], [330, 110]]),
-        edge("paid", "processing", "mark", "markProcessing", [465, 110], [[330, 110], [600, 110]]),
-        edge("processing", "settled", "settle", "recordSettlement", [725, 110], [[600, 110], [850, 110]]),
-        edge("paid", "refunded", "refundFromPaid", "refund", [330, 166], [[330, 110], [330, 222], [465, 222]]),
-        edge("processing", "refunded", "refundFromProcessing", "refund", [600, 166], [[600, 110], [600, 222], [465, 222]]),
+        edge("quote", "paid", "pay", [235, 112], [[115, 112], [350, 112]]),
+        edge("paid", "processing", "mark", [480, 112], [[350, 112], [605, 112]]),
+        edge("processing", "settled", "settle", [718, 112], [[605, 112], [825, 112]]),
+        edge("paid", "refunded", "refundFromPaid", [350, 188], [[350, 112], [350, 238], [478, 238]]),
+        edge("processing", "refunded", "refundFromProcessing", [605, 188], [[605, 112], [605, 238], [478, 238]]),
       ],
     },
     tall: {
-      size: [320, 720],
+      ...TALL,
+      size: [328, 610],
       stations: stations(QUICK_NOTES, {
-        quote: [88, 60, { ...side, hollow: true }],
-        paid: [88, 216, side],
-        processing: [88, 372, side],
-        settled: [88, 528, side],
-        refunded: [88, 678, { ...side, branch: true }],
+        quote: [76, 46, { ...side, hollow: true }],
+        paid: [76, 176, side],
+        processing: [76, 306, side],
+        settled: [76, 436, side],
+        refunded: [76, 566, { ...side, branch: true }],
       }),
       edges: [
-        edge("quote", "paid", "pay", "pay", [112, 124], [[88, 60], [88, 216]]),
-        edge("paid", "processing", "mark", "markProcessing", [177, 280], [[88, 216], [88, 372]]),
-        edge("processing", "settled", "settle", "recordSettlement", [187, 436], [[88, 372], [88, 528]]),
-        edge("paid", "refunded", "refundFromPaid", "refund", [16, 520], [[88, 216], [16, 216], [16, 678], [88, 678]], true),
-        edge("processing", "refunded", "refundFromProcessing", "refund", [44, 520], [[88, 372], [44, 372], [44, 678], [88, 678]], true),
+        edge("quote", "paid", "pay", [76, 111], [[76, 46], [76, 176]]),
+        edge("paid", "processing", "mark", [76, 241], [[76, 176], [76, 306]]),
+        edge("processing", "settled", "settle", [76, 371], [[76, 306], [76, 436]]),
+        edge("paid", "refunded", "refundFromPaid", [13, 400], [[76, 176], [13, 176], [13, 566], [76, 566]]),
+        edge("processing", "refunded", "refundFromProcessing", [37, 480], [[76, 306], [37, 306], [37, 566], [76, 566]]),
       ],
     },
   },
   booking: {
     wide: {
-      size: [940, 305],
+      ...WIDE,
       stations: stations(BOOKING_NOTES, {
-        offered: [130, 110, top],
-        accepted: [420, 110, top],
-        released: [750, 110, topEnd],
-        disputed: [420, 222, { ...bottom, branch: true }],
-        ruled: [750, 222, { ...bottomEnd, branch: true }],
-        refunded: [130, 222, { ...bottom, branch: true }],
+        offered: [115, 112, top],
+        accepted: [420, 112, top],
+        released: [770, 112, top],
+        disputed: [420, 238, { ...bottom, branch: true }],
+        ruled: [770, 238, { ...bottom, branch: true }],
+        refunded: [115, 238, { ...bottom, branch: true }],
       }),
       edges: [
-        edge("offered", "accepted", "accept", "accept", [275, 110], [[130, 110], [420, 110]]),
-        edge("accepted", "released", "release", "release", [585, 110], [[420, 110], [750, 110]]),
-        edge("accepted", "disputed", "dispute", "dispute", [420, 166], [[420, 110], [420, 222]]),
-        edge("disputed", "ruled", "rule", "rule", [585, 222], [[420, 222], [750, 222]]),
-        edge("offered", "refunded", "cancel", "cancel", [130, 166], [[130, 110], [130, 222]]),
+        edge("offered", "accepted", "accept", [268, 112], [[115, 112], [420, 112]]),
+        edge("accepted", "released", "release", [595, 112], [[420, 112], [770, 112]]),
+        edge("accepted", "disputed", "dispute", [420, 175], [[420, 112], [420, 238]]),
+        edge("disputed", "ruled", "rule", [595, 238], [[420, 238], [770, 238]]),
+        edge("offered", "refunded", "cancel", [115, 175], [[115, 112], [115, 238]]),
       ],
     },
     tall: {
-      size: [320, 880],
+      ...TALL,
+      size: [328, 740],
       stations: stations(BOOKING_NOTES, {
-        offered: [88, 60, side],
-        accepted: [88, 216, side],
-        released: [88, 372, side],
-        disputed: [88, 528, { ...side, branch: true }],
-        ruled: [88, 684, { ...side, branch: true }],
-        refunded: [88, 840, { ...side, branch: true }],
+        offered: [76, 46, side],
+        accepted: [76, 176, side],
+        released: [76, 306, side],
+        disputed: [76, 436, { ...side, branch: true }],
+        ruled: [76, 566, { ...side, branch: true }],
+        refunded: [76, 696, { ...side, branch: true }],
       }),
       edges: [
-        edge("offered", "accepted", "accept", "accept", [134, 124], [[88, 60], [88, 216]]),
-        edge("accepted", "released", "release", "release", [139, 280], [[88, 216], [88, 372]]),
-        edge("accepted", "disputed", "dispute", "dispute", [44, 372], [[88, 216], [44, 216], [44, 528], [88, 528]], true),
-        edge("disputed", "ruled", "rule", "rule", [124, 592], [[88, 528], [88, 684]]),
-        edge("offered", "refunded", "cancel", "cancel", [16, 700], [[88, 60], [16, 60], [16, 840], [88, 840]], true),
+        edge("offered", "accepted", "accept", [76, 111], [[76, 46], [76, 176]]),
+        edge("accepted", "released", "release", [76, 241], [[76, 176], [76, 306]]),
+        edge("accepted", "disputed", "dispute", [37, 306], [[76, 176], [37, 176], [37, 436], [76, 436]]),
+        edge("disputed", "ruled", "rule", [76, 501], [[76, 436], [76, 566]]),
+        edge("offered", "refunded", "cancel", [13, 530], [[76, 46], [13, 46], [13, 696], [76, 696]]),
       ],
     },
   },
 };
 
 const NAME_AT = {
-  above: (s) => [s.x, s.y - 76, s.x, s.y - 54, "middle"],
-  below: (s) => [s.x, s.y + 54, s.x, s.y + 75, "middle"],
-  right: (s) => [s.x + 44, s.y - 3, s.x + 44, s.y + 19, "start"],
+  above: (s) => [s.x, s.y - 74, s.x, s.y - 50, "middle"],
+  below: (s) => [s.x, s.y + 65, s.x, s.y + 89, "middle"],
+  right: (s) => [s.x + 40, s.y - 2, s.x + 40, s.y + 21, "start"],
 };
-export const nameAt = (s) => NAME_AT[s.where](s);
+
+// Points along the direction of the segment the chevron sits on.
+function heading({ at: [x, y], points }) {
+  for (let i = 1; i < points.length; i++) {
+    const [[ax, ay], [bx, by]] = [points[i - 1], points[i]];
+    if (x >= Math.min(ax, bx) && x <= Math.max(ax, bx) && y >= Math.min(ay, by) && y <= Math.max(ay, by)) {
+      return (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+    }
+  }
+  return 0;
+}
 
 function svgFor(layout, shape) {
   const [width, height] = layout.size;
   const branch = (e) => (layout.stations[e.to].branch ? " is-branch" : "");
+  const size = layout.chevron;
   const lines = layout.edges
     .map((e) => `<polyline class="line${branch(e)}" data-seen="${e.seen}" points="${e.points.join(" ")}"/>`)
     .join("");
-  const labels = layout.edges
-    .map((e) => {
-      const w = Math.round(e.label.length * CHAR + 10);
-      return `<g class="label" transform="translate(${e.at})${e.rotate ? " rotate(-90)" : ""}"><rect x="${-w / 2}" y="-12" width="${w}" height="24"/><text y="5">${e.label}</text></g>`;
-    })
+  const chevrons = layout.edges
+    .map((e) => `<path class="chevron${branch(e)}" transform="translate(${e.at}) rotate(${heading(e)})" d="M${-size * 0.7} ${-size}L${size} 0L${-size * 0.7} ${size}Z"/>`)
     .join("");
   const rings = Object.entries(layout.stations)
     .map(([id, s]) => {
       const [nx, ny, tx, ty, anchor] = NAME_AT[s.where](s);
       return `<g class="station${s.hollow ? " is-hollow" : ""}${s.branch ? " is-branch" : ""}" data-station="${id}">
-        <circle cx="${s.x}" cy="${s.y}" r="${RADIUS}"/>
-        <text class="count" x="${s.x}" y="${s.y + 11}">${s.hollow ? "" : "–"}</text>
+        <circle cx="${s.x}" cy="${s.y}" r="${layout.radius}"/>
+        <text class="count" x="${s.x}" y="${s.y + layout.radius * 0.36}">${s.hollow ? "" : "–"}</text>
         <text class="name" x="${nx}" y="${ny}" text-anchor="${anchor}">${s.name}</text>
-        <text class="note" x="${tx}" y="${ty}" text-anchor="${anchor}">${s.note.replaceAll("'", "&#39;")}</text>
+        <text class="note" x="${tx}" y="${ty}" text-anchor="${anchor}">${s.note}</text>
       </g>`;
     })
     .join("");
   return `<svg class="map map-${shape}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Flow map, loading">
-    ${lines}${labels}${rings}
-    <g class="coin" hidden><circle r="16"/><text class="baht" y="7">฿</text><g class="tag"><rect y="-12" height="24"/><text y="5"></text></g></g>
+    ${lines}${chevrons}${rings}
+    <g class="coin" hidden><circle r="${layout.coinRadius}"/><text class="baht" y="${layout.coinRadius * 0.42}">฿</text></g>
   </svg>`;
 }
 
@@ -168,7 +174,7 @@ function route(layout, from, to) {
 function travel(coin, layout, from, to) {
   const points = route(layout, from, to);
   if (!points || points.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const [dx, dy] = COIN;
+  const [dx, dy] = layout.coin;
   const lengths = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]));
   const total = lengths.reduce((a, b) => a + b, 0);
   let run = 0;
@@ -184,7 +190,7 @@ export function createMap(key, container) {
   container.innerHTML = svgFor(layouts.wide, "wide") + svgFor(layouts.tall, "tall");
   let shown = null;
 
-  // model: { counts, seen, latest: { id, station, tag, warn } | null, summary }, or null before the first load.
+  // model: { counts, seen, latest: { id, station, warn } | null, summary }, or null before the first load.
   return function paint(model) {
     if (!model) return;
     const { latest } = model;
@@ -202,6 +208,7 @@ export function createMap(key, container) {
         group.classList.toggle("is-latest", latest?.station === id);
         const count = group.querySelector(".count");
         const next = layout.stations[id].hollow ? "" : String(model.counts[id] ?? 0);
+        count.classList.toggle("is-zero", next === "0");
         if (count.textContent === next) continue;
         const changed = count.textContent !== "–";
         count.textContent = next;
@@ -214,16 +221,8 @@ export function createMap(key, container) {
       const at = latest && layout.stations[latest.station];
       coin.toggleAttribute("hidden", !at);
       if (!at) continue;
-      coin.style.transform = `translate(${at.x + COIN[0]}px, ${at.y + COIN[1]}px)`;
+      coin.style.transform = `translate(${at.x + layout.coin[0]}px, ${at.y + layout.coin[1]}px)`;
       coin.classList.toggle("is-warn", latest.warn);
-      const tag = coin.querySelector(".tag");
-      const width = tagWidth(latest.tag);
-      const [cx, cy] = [at.tag[0] - COIN[0], at.tag[1] - COIN[1]];
-      tag.setAttribute("transform", `translate(${cx} ${cy})`);
-      tag.querySelector("rect").setAttribute("x", -width / 2);
-      tag.querySelector("rect").setAttribute("width", width);
-      const text = tag.querySelector("text");
-      text.textContent = latest.tag;
       if (from) travel(coin, layout, from, latest.station);
     }
   };

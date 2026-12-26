@@ -3,6 +3,7 @@
 | Route | Screen | Status | API calls | Wallet calls |
 | --- | --- | --- | --- | --- |
 | `/` | Landing page | built | none | none |
+| `/demo` | Live testnet walkthrough, optional `?order=0x…` | built | Bank health, sample slip verification, order, payout and booking status | No signature |
 | `/wallet` | App home: balance, both ways to pay, activity | built | none | none |
 | `/scan` | Scan a QR: camera, picture or pasted text | built | none | none |
 | `/pay` | Review and pay, with refund when the payout fails | built | `POST /api/quote`, `POST /api/settle`, `GET /api/order/:id` | `payPromptPay` |
