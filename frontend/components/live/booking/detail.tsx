@@ -9,8 +9,9 @@ import { WalletSheet } from "@/components/bookings";
 import { Art, Bar, Dot, Icon, Note, Rows, Screen, Stopped, Track, type Step } from "@/components/soi";
 import { USDC_ABI } from "@/lib/live/abi";
 import { acceptCall, approveCall, cancelCall, offerCall, releaseCall } from "@/lib/live/booking/calls";
-import { BOOKING_ADDRESS, BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS } from "@/lib/live/booking/chain";
+import { BOOKING_ADDRESS, BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS, DEMO_SELLER } from "@/lib/live/booking/chain";
 import { itemIdOf } from "@/lib/live/booking/check";
+import { shouldAsk } from "@/lib/live/booking/seller";
 import { getBooking, saveBooking, type StoredBooking } from "@/lib/live/booking/store";
 import { useStoredBookings } from "@/lib/live/booking/use-bookings";
 import { actions, shares, STATUS, statusWords } from "@/lib/live/booking/view";
@@ -20,6 +21,7 @@ import { Copy } from "../copy";
 import { MoveLink } from "../move-link";
 import { Evidence, useEvidence } from "./evidence";
 import { BookingScreen, reportUntil, when, type Loaded } from "./parts";
+import { SellerAgent, SellerChecks, useSellerAgent, type Asked } from "./seller";
 import { Gate, SendButton, useSend } from "./send";
 import { Terms } from "./terms";
 
@@ -41,6 +43,8 @@ function Booking(x: Loaded) {
   const paid = shares(b);
   const disputed = b.status === STATUS.Disputed;
   const words = statusWords(b, who, now);
+  // Here, not in the payer's panel: that one comes and goes with the wallet.
+  const asked = useSellerAgent(id, shouldAsk(b, who, now), x.refresh);
 
   // A booking opened by one of its two people is kept in their list.
   useEffect(() => {
@@ -70,7 +74,7 @@ function Booking(x: Loaded) {
             : <>
               <Track steps={steps(x)} />
               {b.status === STATUS.Offered && <>
-                {payer && <Waiting {...x} />}
+                {payer && <Waiting {...x} asked={asked} />}
                 {seller && <Offer {...x} />}
               </>}
               {b.status === STATUS.Accepted && <Accepted {...x} />}
@@ -181,7 +185,7 @@ function Hold({ stored, refresh }: { stored: StoredBooking; refresh: Loaded["ref
 }
 
 /** Offered, as the payer sees it. */
-function Waiting({ id, booking: b, who, now, refresh }: Loaded) {
+function Waiting({ id, booking: b, who, now, refresh, asked }: Loaded & { asked: Asked }) {
   const wallet = useWallet("booking");
   const send = useSend(String(b.status), refresh);
   const price = `${usdc(b.amount)} USDC`;
@@ -190,6 +194,7 @@ function Waiting({ id, booking: b, who, now, refresh }: Loaded) {
     <Gate wallet={wallet}><SendButton send={send} onClick={() => send.run(cancelCall(id))}>Cancel and get {price} back</SendButton></Gate>
   </>;
   return <>
+    <SellerAgent asked={asked} deadline={b.acceptDeadline} />
     <Note icon="clock">Waiting for the seller. Accept by {when(b.acceptDeadline)}. After that you can take your money back.</Note>
     <Copy text={`${window.location.origin}/bookings/${id}`} label="Copy the link for the seller" className="btn ink wide" />
   </>;
@@ -218,6 +223,7 @@ function Accepted({ id, booking: b, who, now, refresh }: Loaded) {
       : !payer && <Note icon="clock">The payer can release the payment at any time. After {when(reportUntil(b))} anyone can.</Note>}
     {can.release && <Gate wallet={wallet}><SendButton send={send} onClick={() => setAsking(true)}>Release payment <Icon name="go" /></SendButton></Gate>}
     {can.report && !send.busy && <Link className="btn ink wide" href={`/bookings/${id}/dispute`}>Report a problem</Link>}
+    {b.seller.toLowerCase() === DEMO_SELLER.toLowerCase() && <SellerChecks id={id} />}
     <WalletSheet open={asking && can.release} title={`Release ${usdc(b.amount)} USDC?`} confirm="Release payment" decline="Not now"
       onConfirm={() => { setAsking(false); void send.run(releaseCall(id)); }} onDecline={() => setAsking(false)}>
       <p>This pays the seller and cannot be undone.{payer && !over && " You will not be able to report a problem afterwards."} Your wallet asks next.</p>
@@ -235,7 +241,7 @@ function Dispute(x: Loaded) {
       { title: "Filed", note: `Dispute number ${b.disputeId}`, state: "done" },
       { title: "Evidence", state: evidence.sent ? "done" : "now",
         note: evidence.sent ? "The payer's words were sent" : evidence.sent === false ? "The payer has not sent their words yet" : "Could not tell yet whether it was sent" },
-      { title: "Ruling pending", note: "Jurors read the evidence and decide. This page updates by itself.", state: evidence.sent ? "now" : "next" },
+      { title: "Ruling pending", note: "A Kleros court reads the evidence and decides. This page updates by itself.", state: evidence.sent ? "now" : "next" },
     ]} />
     {who === "other" && <Bystander address={x.address} />}
   </>;
