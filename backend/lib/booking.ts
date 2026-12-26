@@ -34,6 +34,8 @@ const DEFAULT_MINUTES = 24 * 60;
 const RETENTION_SECONDS = 90 * DAY_SECONDS;
 const MAX_EVIDENCE = 20;
 const JURORS = 3n;
+/** The classic kit. With court and jurors it is what the contract itself sends KlerosCore. */
+const DISPUTE_KIT = 1n;
 /** Kleros court per chain: Agentic Commerce on Arbitrum One, its testnet copy on Sepolia. */
 const COURTS: Record<number, bigint> = { 42161: 34n, 421614: 8n };
 
@@ -269,7 +271,11 @@ export async function buildDispute(
     throw new ApiException("CHAIN_ERROR", "no Kleros court is set for this chain");
   }
   // encode, never encodePacked: the packed form falls back to court 1.
-  const extraData = encodeAbiParameters(parseAbiParameters("uint256, uint256"), [court, JURORS]);
+  const extraData = encodeAbiParameters(parseAbiParameters("uint256, uint256, uint256"), [
+    court,
+    JURORS,
+    DISPUTE_KIT,
+  ]);
   const cost = (await chain.booking.arbitrationCost(extraData)).toString();
 
   return {

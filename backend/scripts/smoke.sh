@@ -226,8 +226,8 @@ expect "evidence URI opens" 200 \
 
 request POST "$BASE/api/booking/$BOOKING/dispute" \
   "$(jq -nc --arg u "$evidence_uri" '{evidenceUri: $u}')"
-expect "dispute tx pays arbitrationCost, extraData is 64 bytes" 200 \
-  '.tx.value == .arbitrationCost and (.arbitrationCost | tonumber) > 0 and (.extraData | length) == 130
+expect "dispute tx pays arbitrationCost, extraData is 96 bytes" 200 \
+  '.tx.value == .arbitrationCost and (.arbitrationCost | tonumber) > 0 and (.extraData | length) == 194
    and (.tx.data | startswith("0x")) and (.tx.to | length) == 42'
 
 request GET "$BASE/api/booking/$BOOKING"

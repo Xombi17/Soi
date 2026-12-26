@@ -388,7 +388,7 @@ describe("getBooking", () => {
 });
 
 describe("arbitrationCost", () => {
-  const EXTRA_DATA = encodeAbiParameters(parseAbiParameters("uint256, uint256"), [8n, 3n]);
+  const EXTRA_DATA = encodeAbiParameters(parseAbiParameters("uint256, uint256, uint256"), [8n, 3n, 1n]);
   const abi = parseAbi(["function arbitrationCost(bytes extraData) view returns (uint256)"]);
 
   it.each([421614, 42161] as const)("asks KlerosCore on chain %i", async (chainId) => {
