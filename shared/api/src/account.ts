@@ -1,6 +1,6 @@
 // Accounts are not part of spec 3.3, so their codes stay out of its frozen list.
 
-import type { ErrorCode } from "./index";
+import type { ErrorCode } from "./index.ts";
 
 export const ACCOUNT_ERROR_CODES = [
   "UNAUTHENTICATED",

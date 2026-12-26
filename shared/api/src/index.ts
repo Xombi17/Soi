@@ -149,4 +149,4 @@ export type ApiError = {
   error: { code: ErrorCode; message: string };
 };
 
-export * from "./account";
+export * from "./account.ts";
