@@ -45,7 +45,6 @@ const CONNECT_SRC = [
   "https://ethereum-sepolia-rpc.publicnode.com",
   "wss://optimism-sepolia-rpc.publicnode.com",
   "wss://arbitrum-sepolia-rpc.publicnode.com",
-  "https://iris-api-sandbox.circle.com",
   "https://*.googleapis.com",
   "https://*.google.com",
   "https://*.firebaseapp.com",
