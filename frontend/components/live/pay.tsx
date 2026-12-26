@@ -5,6 +5,7 @@ import type { Hex } from "@ethcm/api";
 import { Bar, Screen } from "@/components/soi";
 import { getPayments, isFinished } from "@/lib/live/payments";
 import { readScanned, saveScanned } from "@/lib/live/scanned";
+import { demoPayload } from "@/lib/qr";
 import { Review } from "./review";
 import { Tracking } from "./tracking";
 
@@ -21,7 +22,7 @@ function Flow() {
   const router = useRouter();
   const param = useSearchParams().get("order");
   // Read once: a payment that finishes while on screen must not change what the screen is about.
-  const [start] = useState(() => {
+  const [start, setStart] = useState(() => {
     const scanned = readScanned();
     return { scanned, unfinished: scanned ? undefined : getPayments().find((p) => !isFinished(p))?.orderId };
   });
@@ -38,5 +39,14 @@ function Flow() {
     if (param) router.replace("/pay");
   });
   if (id) return <Tracking key={id} id={id} retry={retry} />;
-  return scanned ? <Review scanned={readScanned() ?? scanned} onSent={setSent} /> : <Blank />;
+  if (!scanned) return <Blank />;
+  const switchToTestShop = (satang: bigint) => {
+    const next = { payload: demoPayload(satang), satang, originalPayload: scanned.originalPayload ?? scanned.payload };
+    saveScanned(next);
+    setStart({ scanned: next, unfinished: undefined });
+    window.scrollTo(0, 0);
+  };
+  // Changing recipients must discard the previous estimate, quote and approval state.
+  const active = readScanned() ?? scanned;
+  return <Review key={active.payload} scanned={active} onTestShop={switchToTestShop} onSent={setSent} />;
 }

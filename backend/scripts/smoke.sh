@@ -153,6 +153,10 @@ ORDER=$(field .quote.orderId)
 
 request POST "$BASE/api/quote" "$(quote_body "$BAD_CRC_QR" 100)"
 expect "quote with a bad CRC is BAD_QR" 400 '.error.code == "BAD_QR"'
+request POST "$BASE/api/quote/preview" "$(jq -nc --arg qr "$OTHER_QR" '{qrPayload:$qr,thbAmount:"100"}')"
+expect "external PromptPay QR gets an unsigned preview" 200 \
+  '.eligible == false and .thbSatang == "10000" and (.feeMicro | tonumber) > 0 and .signature == null and .quote == null and .orderId == null'
+
 request POST "$BASE/api/quote" "$(quote_body "$OTHER_QR" 100)"
 expect "quote for another QR is NOT_ALLOWED" 403 '.error.code == "NOT_ALLOWED"'
 request POST "$BASE/api/quote" "$(quote_body "$DEMO_QR" 1000)"

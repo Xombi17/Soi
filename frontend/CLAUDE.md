@@ -10,7 +10,10 @@ From the repo root:
 - If the pnpm launcher fails on Windows: `pnpm_config_manage_package_manager_versions=false npx -y pnpm@12.8.1 --filter frontend dev`.
 
 ## Decisions
-- With both modes live, the landing demo opens `/demo`. It reads the API without wallet signatures. The KBank sample is unrelated to the simulated shop payout. Receipt links pass `?order=`. Dispute 262 links straight to the contract ruling because this API has no stored terms for it.
+- Live /pay calls /api/quote/preview for supported Thai PromptPay transfers before connecting. Only eligible previews proceed to a signed quote. For external recipients, users can explicitly switch to the team test shop with the same amount up to 5 USDC. Recheck eligibility before signing. The original recipient receives nothing.
+- Checkout keeps the original scan details visible after switching to the demo shop. The full ID and payload are opt-in and are cleared from the tab scan state when payment starts.
+- The live receipt checks the backend payout record and links to settlement on the explorer. Its sample slip link opens `/demo`, where users can run a separate KBank sandbox check without a wallet. Dispute 262 links to the contract ruling because this API has no stored terms for it.
+- Confirmation, receipt and demo trace display copyable transaction IDs. The receipt uses confirmed block time in ICT. The demo shows the separate Kleros rulings and Arbitrum Sepolia transactions.
 - Screens come in two versions, chosen at build time by `NEXT_PUBLIC_QUICKPAY` and `NEXT_PUBLIC_BOOKING`: `mock` (default, in-memory demo data), `live` (needs `NEXT_PUBLIC_API_URL`), `off`. A route's `page.tsx` picks `demo.tsx` beside it or a screen in `components/live/`. Compare `process.env.NEXT_PUBLIC_…` there directly and import dynamically, or wallet code lands in the demo build.
 - Quick Pay live is on Optimism Sepolia; booking live is on Arbitrum Sepolia (`lib/live/booking/`, `components/live/booking/`). `/wallet` and `/top-up` are live when either is. `useWallet("booking")` reads the booking chain.
 - `/bookings/0x…` is one address for payer and seller. Chain state is the truth for status and money. The test seller, the only one the API accepts, is `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`.
@@ -32,13 +35,14 @@ From the repo root:
 - Live payments: `lib/live/` holds the logic, with tests (`settle.ts` retries, `confirm.ts` finds a payment after a reload, `payments.ts` stores them on the device). A payment is saved before the wallet is asked, because a phone may drop the tab. Never say "nothing was sent" once the wallet was asked, unless the wallet declined or the chain says so.
 - WalletConnect shows only when `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set. Without it, only wallets in the browser (or the wallet app's own browser) are offered.
 - `@walletconnect/ethereum-provider` is pinned to 2.21.8: from 2.21.9 on it pulls a `@reown/appkit` with an install script, and then `pnpm install` fails for the whole repo.
-- `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
+- `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Live review masks the recipient and reveals the ID and payload only on request. A valid checksum does not verify the recipient or make the QR eligible for payment. Routes are listed in `ROUTES.md`.
 - Balances round down (`format`), charges round up (`usdc`). Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
 - Pay with any token exists in the demo only: fixed prices in `lib/tokens.ts`, labelled as a simulated swap. Live mode takes USDC only.
 - Demo receipt references are counted in memory; live ones come from the API. `/receipt?order=0x…` also works on another device.
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
 
 ## Addresses and URLs
+- https://ethchiangmai.vercel.app/demo runs both modes live on testnets. The deployed /scan accepts a static PromptPay payload through Paste text and shows the masked details on /pay. The example order expires after seven days. Refresh exampleOrder and exampleTx in lib/live/demo.ts together.
 - Contract and USDC addresses come from `@ethcm/contracts/addresses.json`. Never type them.
 - API: https://ethchiangmai-api.vercel.app, real testnet. It accepts browser calls only from `http://localhost:3000` and https://ethchiangmai.vercel.app, so run live mode on port 3000.
 

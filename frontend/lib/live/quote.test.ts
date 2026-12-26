@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { QuoteResponse } from "@ethcm/api";
-import { allowanceFor, checkQuote, payArgs, secondsLeft, showRate } from "./quote.ts";
+import { allowanceFor, checkPreview, checkQuote, payArgs, secondsLeft, showRate } from "./quote.ts";
 
 const payer = `0x${"Ab".repeat(20)}` as const;
 const now = 1_000_000_000;
@@ -49,4 +49,15 @@ test("the rate rounds by integers", () => {
   assert.equal(showRate("33.875"), "33.88");
   assert.equal(showRate("33.999"), "34.00");
   assert.equal(showRate("32"), "32.00");
+});
+
+test("previews work without a payer and never authorize an oversized or external payment", () => {
+  const preview = { thbSatang: "2000", tokenAmount: "592739", feeMicro: "2362", rate: response().rate, eligible: false };
+  const checked = checkPreview(preview, 2000n);
+  assert.equal(checked.eligible, false);
+  assert.equal(checked.total - checked.fee, 590377n);
+  assert.equal(checkPreview({ ...preview, eligible: true }, 2000n).eligible, true);
+  assert.equal(checkPreview({ ...preview, eligible: true, tokenAmount: "5000001" }, 2000n).eligible, false);
+  assert.throws(() => checkPreview(preview, 1000n));
+  assert.throws(() => checkPreview({ ...preview, feeMicro: "-1" }, 2000n));
 });

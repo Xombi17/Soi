@@ -5,7 +5,9 @@ import lock from "@/art/lock.webp";
 import passes from "@/art/passes.webp";
 import torn from "@/art/torn.webp";
 import { Missing, Rising } from "@/components/bookings";
+import { ReferenceDetails } from "@/components/live/reference-details";
 import { Art, Bar, Dot, Screen } from "@/components/soi";
+import { QUICKPAY } from "@/lib/flags";
 import { shares, STATUS } from "@/lib/live/booking/view";
 import { BookingScreen, type Loaded } from "./parts";
 
@@ -50,8 +52,10 @@ function Ruling({ id, booking: b, item, who }: Loaded) {
           <div className="bk-bar" aria-hidden>
             <i style={{ flex: Number(paid.payer) }} /><i style={{ flex: Number(paid.seller) }} />
           </div>
-          <p>Dispute {String(b.disputeId)}. Decided by Kleros jurors on a test network.</p>
+          <p>Kleros ruling on Arbitrum Sepolia.</p>
+          <ReferenceDetails rows={[["Kleros dispute ID", String(b.disputeId)], ["Booking ID", id]]} />
           <p>The court fee is not returned.</p>
+          {QUICKPAY === "live" && <Link className="btn line wide" href="/demo#kleros">See the demo disputes</Link>}
           <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
         </section>
       </main>
