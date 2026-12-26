@@ -96,10 +96,10 @@ describe("account settings", () => {
     expect(authRequired()).toBe(true);
   });
 
-  it("refuses AUTH_REQUIRED=off in production", () => {
+  it("honours an explicit AUTH_REQUIRED=off in production (operator choice)", () => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("AUTH_REQUIRED", "off");
-    expect(() => authRequired()).toThrow("AUTH_REQUIRED=off is not allowed in production");
+    expect(authRequired()).toBe(false);
   });
 
   it.each([undefined, "", "off"])("has no App Check with APP_CHECK=%j", (value) => {

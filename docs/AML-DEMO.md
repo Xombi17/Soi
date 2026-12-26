@@ -92,7 +92,7 @@ Add to `backend/.env.example` (already documented there):
 
 | Variable | Purpose |
 | --- | --- |
-| `AUTH_REQUIRED=on` | Turns on Firebase login + verified email + approved demo traveller check for `/api/quote`, `/api/booking`, `/api/bridge/*`. Requires `FIREBASE_PROJECT_ID` and configured Firebase keys. Off/unset locally and in previews; **on by default in production** (`VERCEL_ENV=production`), where `off` is refused. |
+| `AUTH_REQUIRED=on` | Turns on Firebase login + verified email + approved demo traveller check for `/api/quote`, `/api/booking`, `/api/bridge/*`. Requires `FIREBASE_PROJECT_ID` and configured Firebase keys. Unset: off locally and in previews, **on in production** (`VERCEL_ENV=production`); explicit `off` disables it everywhere (demo only). |
 | `APP_CHECK=on` | Optional Firebase App Check requirement (needs `FIREBASE_PROJECT_NUMBER`, `FIREBASE_APP_IDS`). |
 | `BLOCKED_ADDRESSES` | Comma-separated 0x addresses for the **simulated** demo block list. |
 | `BRIDGE_PAYOUTS_PAUSED` | `on` / `1` / `true` pauses new bridge quotes and conversions. |
@@ -101,7 +101,7 @@ Add to `backend/.env.example` (already documented there):
 | `CRON_SECRET` | Bearer secret for `GET /api/cron/bridge`; route is hidden (404) while unset. Schedule it so pending bridge conversions finish without an open browser. |
 | `PUBLIC_API_URL` | Required https origin in production for terms/evidence links (never taken from `Host`). |
 
-**Hosted testnet:** production now turns `AUTH_REQUIRED` on when unset and refuses `AUTH_REQUIRED=off`; set `APP_CHECK=on` once App Check is ready, set `AUDIT_ADMIN_KEY`, `CRON_SECRET` and `PUBLIC_API_URL`, and only add `BLOCKED_ADDRESSES` values when demonstrating a block.
+**Hosted testnet:** production turns `AUTH_REQUIRED` on when unset (explicit `off` still disables it, demo only); set `AUTH_REQUIRED=on` explicitly on the hosted project, `APP_CHECK=on` once App Check is ready, set `AUDIT_ADMIN_KEY`, `CRON_SECRET` and `PUBLIC_API_URL`, and only add `BLOCKED_ADDRESSES` values when demonstrating a block.
 
 **Bridge worker and history:** `GET /api/cron/bridge` (Bearer `CRON_SECRET`) retries pending `bridge:request:*` records with the same idempotent, quote-bound payout path as browser polling. `GET /api/bridge/history?address=…` returns a wallet's recent bridge requests (no uid) for `/activity`. Source transactions must match a server-issued quote (`bridge:quote:<hash>`, 24 h TTL); the old fallback recipient and unquoted calldata are refused.
 
