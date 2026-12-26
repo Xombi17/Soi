@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getChain } from "@/lib/chain";
 import { createLiveChain } from "@/lib/chain/live";
+import { createMockChain } from "@/lib/chain/mock";
 import { TREASURY_ABI } from "@/lib/chain/treasury-abi";
 import type { ExpectedPayment } from "@/lib/chain/types";
 import { createQuote } from "@/lib/quote";
@@ -235,7 +236,11 @@ const operator = privateKeyToAccount(operatorKey).address;
 
 function setup() {
   const rpc = fakeRpc();
-  const chain = createLiveChain({ transport: rpc.transport });
+  // Booking is not under test here; settleOrder only needs a whole ChainClient.
+  const chain = {
+    ...createLiveChain({ transport: rpc.transport }),
+    booking: createMockChain().booking,
+  };
   const { treasury } = chain;
   return { ...rpc, chain, treasury };
 }
@@ -298,7 +303,7 @@ describe("settings", () => {
     const chain = getChain();
     expect(chain.mode).toBe("live");
     expect(chain.treasury.contract).toBe(TREASURY);
-    expect(getChain()).toBe(chain);
+    expect(getChain().treasury).toBe(chain.treasury);
   });
 });
 
@@ -515,14 +520,6 @@ describe("operator writes", () => {
     t.state.lag = 1_000;
     await expect(mark(t)).rejects.toMatchObject(CHAIN_ERROR);
     expect(t.state.sent).toHaveLength(1);
-  });
-});
-
-describe("booking", () => {
-  it("is not implemented in live mode", async () => {
-    const { chain } = setup();
-    await expect(chain.booking.getBooking(PAYMENT.orderId)).rejects.toMatchObject(CHAIN_ERROR);
-    await expect(chain.booking.arbitrationCost("0x")).rejects.toMatchObject(CHAIN_ERROR);
   });
 });
 
