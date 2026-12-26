@@ -52,6 +52,7 @@ Edit only your own section, to avoid merge conflicts.
 - **Next steps:** a testnet payment settled through our backend at 17:50 (order `0xf318a3c05d717dc0c5f06e560adac88548cf23cbfa157f6527540fab9d286675`, `DEMO-0001`). `DEMO-0002` settled through the deployed API, on the second settle call; the cause (stale RPC reads) is fixed and deployed, and `DEMO-0003` then settled on the first call. Next: the ruling of dispute 261.
 - **Blockers / notes:**
   - **Everyone:** all three branches are merged to `main` (pull requests 13 to 16, about 17:57). Run `git fetch origin && git merge origin/main` before you go on. All JS tests and the 55 Solidity tests pass on it.
+  - **Everyone (Varad, 26 Dec, 19:10):** the website stays on demo data for now: do not set `NEXT_PUBLIC_QUICKPAY=live` on Vercel. Piyush alone sends transactions.
   - **Everyone:** testnet only for now; mainnet is out of scope until the demo (Varad, 26 Dec).
   - **Everyone:** what is done, what to do now and what to decide is in `.planning/CHECKLIST.md`. I also updated your `ROADMAP.md`, at Varad's request; your `STATE.md` is untouched.
   - **Shreysh, Quick Pay on the deployed API is real testnet since about 18:00:**
@@ -74,6 +75,7 @@ Edit only your own section, to avoid merge conflicts.
     - Events: yes, I need them, and a getter. Spec 3.2 gives me no way to read a booking. Please add `bookings(bytes32) view returns (address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status)` and `event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)`, emitted on every status change.
     - `extraData`: I agree with your 3-word form, dispute kit 1. I checked by RPC that kit 1 is supported in court 8 and court 34; the fee is 0.00081 ETH either way.
   - **Everyone, Kleros timing (corrected: an earlier note said 36 h):** court 34 on Arbitrum One closes an unfunded appeal after about 18 h, still past the 08:00 deadline, so a dispute filed there cannot get a final ruling in time. Ask the sponsor whether an open dispute is enough. Court 8 on Sepolia is ruled by a third-party keeper and AI juror, usually in 60 to 95 min; two recent ones took 18.7 h. File the demo dispute by 02:00 to leave time for a second try, 04:00 at the latest.
+  - **Piyush, please run the refund dispute** (`backend/README.md`, "Live booking", mode `refund`): it files after the service time and adds the seller's own statement. Disputes so far: 260 ruled 0 (final), 261 voted 1. Send Varad the output.
   - **Piyush, before you write `ProtectedBooking`** (details in backend `04-RESEARCH.md`):
     - `rule()` must never revert on a valid ruling: the deployed KlerosCore has no try/catch, so a revert blocks the ruling.
     - Jurors do not see the string passed to `dispute()`. They see `submitEvidence(disputeId, json)` on the Kleros EvidenceModule (Sepolia `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397`).
