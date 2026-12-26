@@ -123,6 +123,22 @@ describe.each(stores)("%s", (_, create) => {
     read!.list.push(3);
     expect(await store.get("k")).toEqual({ list: [1] });
   });
+
+  it("pushes, ranges and trims JSON lists from the head", async () => {
+    const { store } = setup();
+    expect(await store.lrange("events", 0, -1)).toEqual([]);
+    expect(await store.lpush("events", { id: 1 })).toBe(1);
+    expect(await store.lpush("events", { id: 2 })).toBe(2);
+    expect(await store.lpush("events", { id: 3 })).toBe(3);
+    expect(await store.lrange("events", 0, -1)).toEqual([{ id: 3 }, { id: 2 }, { id: 1 }]);
+    expect(await store.lrange("events", 0, 1)).toEqual([{ id: 3 }, { id: 2 }]);
+    await store.ltrim("events", 0, 1);
+    expect(await store.lrange("events", 0, -1)).toEqual([{ id: 3 }, { id: 2 }]);
+    await store.ltrim("events", 0, 0);
+    expect(await store.lrange("events", 0, -1)).toEqual([{ id: 3 }]);
+    await store.ltrim("events", 1, 0);
+    expect(await store.lrange("events", 0, -1)).toEqual([]);
+  });
 });
 
 describe("getStore", () => {

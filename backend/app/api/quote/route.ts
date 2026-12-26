@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { auditRefusal, recordAuditEvent } from "@/lib/audit";
 import { getChain } from "@/lib/chain";
 import { requireApprovedCustomer } from "@/lib/compliance";
 import { address, decimalString, readJson, route } from "@/lib/http";
@@ -18,10 +19,32 @@ const Body = z.object({
 });
 
 export const POST = route(async (req) => {
-  await rateLimit(getStore(), req, "quote");
-  const account = await requireApprovedCustomer(req);
-  if (account) await rateLimitAccount(getStore(), account.uid, "quote");
-  const input = await readJson(req, Body, "BAD_QR");
-  const deps = { chain: getChain(), store: getStore(), rate: getRate, now: unixNow };
-  return Response.json(await createQuote(deps, input));
+  const store = getStore();
+  await rateLimit(store, req, "quote");
+  let uid: string | undefined;
+  let payer: string | undefined;
+  try {
+    const account = await requireApprovedCustomer(req);
+    uid = account?.uid;
+    if (account) await rateLimitAccount(store, account.uid, "quote");
+    const input = await readJson(req, Body, "BAD_QR");
+    payer = input.payer;
+    const deps = { chain: getChain(), store, rate: getRate, now: unixNow };
+    const quote = await createQuote(deps, input);
+    await recordAuditEvent(store, {
+      action: "quote",
+      status: "allowed",
+      ...(uid ? { uid } : {}),
+      address: input.payer,
+      amount: quote.quote.tokenAmount,
+      asset: "USDC",
+    });
+    return Response.json(quote);
+  } catch (error) {
+    await auditRefusal(store, "quote", error, {
+      ...(uid ? { uid } : {}),
+      ...(payer ? { address: payer } : {}),
+    });
+    throw error;
+  }
 });

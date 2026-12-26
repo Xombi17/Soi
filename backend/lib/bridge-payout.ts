@@ -33,6 +33,7 @@ import {
   TUSD_ADDRESS,
   readTusdPerEth,
 } from "@/lib/bridge";
+import { recordAuditEvent } from "@/lib/audit";
 import { reserveBridgeVolume } from "@/lib/bridge-limits";
 import { keyAccount, required } from "@/lib/chain/settings";
 import { ApiException } from "@/lib/errors";
@@ -210,6 +211,20 @@ function swapOutput(receipt: TransactionReceipt): bigint {
   return events[0]?.args.tusdOut ?? 0n;
 }
 
+async function recordPayoutAudit(deps: BridgePayoutDeps, record: BridgePayoutRecord): Promise<void> {
+  await recordAuditEvent(deps.store, {
+    action: "payout",
+    status: "paid",
+    ...(record.uid ? { uid: record.uid } : {}),
+    address: record.sender,
+    amount: record.ethWei,
+    asset: "ETH",
+    sourceTxHash: record.sourceTx,
+    ...(record.payoutTxHash ? { payoutTxHash: record.payoutTxHash } : {}),
+    ...(record.tusdOut ? { note: `tUSD ${record.tusdOut}` } : {}),
+  });
+}
+
 async function advanceBridgePayout(
   deps: BridgePayoutDeps,
   key: string,
@@ -226,6 +241,7 @@ async function advanceBridgePayout(
       if (paid.status === "success") {
         next = { ...next, status: "paid", updatedAt: deps.now() };
         await deps.store.set(key, next);
+        await recordPayoutAudit(deps, next);
         return result(next);
       }
       next = { ...next, payoutTxHash: undefined, updatedAt: deps.now() };
@@ -316,6 +332,7 @@ async function advanceBridgePayout(
     }
     next = { ...next, status: "paid", updatedAt: deps.now() };
     await deps.store.set(key, next);
+    await recordPayoutAudit(deps, next);
     return result(next);
   } catch (error) {
     if (error instanceof ApiException) throw error;
@@ -359,6 +376,17 @@ export async function convertBridge(
     const stored = await deps.store.set(key, fresh, { nx: true });
     record = stored ? fresh : await deps.store.get<BridgePayoutRecord>(key);
     if (!record) throw new ApiException("CHAIN_ERROR", "could not save the bridge request");
+    if (stored) {
+      await recordAuditEvent(deps.store, {
+        action: "bridge_convert",
+        status: "pending",
+        ...(opts.uid ? { uid: opts.uid } : {}),
+        address: verified.sender,
+        amount: verified.ethWei.toString(),
+        asset: "ETH",
+        sourceTxHash: hash,
+      });
+    }
     if (record.status === "paid") return result(record);
   }
 

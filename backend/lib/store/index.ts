@@ -12,6 +12,12 @@ export interface Store {
   del(key: string): Promise<void>;
   /** Deletes only if the key still holds `token`, so a slow worker cannot drop another's lock. */
   releaseLock(key: string, token: string): Promise<void>;
+  /** Prepends a JSON value to a list and returns its length. */
+  lpush(key: string, value: unknown): Promise<number>;
+  /** Reads a list range (Redis semantics; `stop` may be negative). */
+  lrange<T>(key: string, start: number, stop: number): Promise<T[]>;
+  /** Trims a list to an inclusive range (Redis semantics; `stop` may be negative). */
+  ltrim(key: string, start: number, stop: number): Promise<void>;
 }
 
 const globals = globalThis as typeof globalThis & {

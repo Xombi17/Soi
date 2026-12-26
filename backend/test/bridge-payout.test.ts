@@ -9,6 +9,7 @@ import {
   ETH_BRIDGE_RELAY_INSTRUCTIONS,
   ETH_BRIDGE_SOURCE_RELAYER,
 } from "@/lib/bridge";
+import { readAuditEvents } from "@/lib/audit";
 import { BRIDGE_DAILY_ADDRESS_WEI, readBridgeUsage, reserveBridgeVolume } from "@/lib/bridge-limits";
 import { convertBridge, type BridgePayoutDeps } from "@/lib/bridge-payout";
 import { createMemoryStore } from "@/lib/store/memory";
@@ -104,9 +105,19 @@ describe("bridge tUSD payout", () => {
     expect(again).toEqual(paid);
     expect(d.getTransaction).toHaveBeenCalledTimes(1);
     expect(d.writeContract).toHaveBeenCalledTimes(2);
-    // Retrying a paid request does not count the bridge volume twice.
+    // Retrying a paid request does not count the bridge volume or audit events twice.
     expect(await readBridgeUsage(d.store, { address: sender, now: 1_000 })).toEqual({
       accountWei: 0n, addressWei: amount, globalWei: amount,
+    });
+    const events = await readAuditEvents(d.store);
+    expect(events).toHaveLength(2);
+    expect(events[0]).toMatchObject({
+      action: "payout", status: "paid", address: sender, amount: amount.toString(),
+      asset: "ETH", sourceTxHash: sourceTx, payoutTxHash: payoutTx, note: "tUSD 315400",
+    });
+    expect(events[1]).toMatchObject({
+      action: "bridge_convert", status: "pending", address: sender, amount: amount.toString(),
+      asset: "ETH", sourceTxHash: sourceTx,
     });
   });
 
