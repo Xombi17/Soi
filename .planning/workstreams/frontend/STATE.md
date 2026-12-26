@@ -7,17 +7,17 @@ created: 2026-12-26
 
 ## Current Position
 
-**Status:** Not started
-**Current Phase:** None
+**Status:** Phase 1 complete, ready to plan phase 2
+**Current Phase:** 2
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Workstream created
+**Last Activity Description:** Built @ethcm/qr, moved the frontend onto it, restyled the app
 
 ## Progress
 
-**Phases Complete:** 0
+**Phases Complete:** 1
 **Current Plan:** N/A
 
 ## Session Continuity
 
-**Stopped At:** N/A
+**Stopped At:** Phase 1 done. Next: plan phase 2 (booking screens on fixtures)
 **Resume File:** None

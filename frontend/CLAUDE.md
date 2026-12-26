@@ -13,6 +13,7 @@ From the repo root:
 - Every screen runs on in-memory demo data in `lib/store.tsx`. No backend, wallet or chain call exists yet.
 - Failure states are chosen on `/test-qr` ("What should happen").
 - Look: `styles/tokens.css` holds all colours, type and motion, and the website will import it. Pillars in `components/light.tsx` light up one per payment step. Orange light means something stopped.
+- `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
 - Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
 - Receipt references are `DEMO-0001`, counted in memory until the backend issues them.
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
