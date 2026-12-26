@@ -5,6 +5,8 @@ created: 2026-12-26
 
 # Project State
 
+**USDC bridge (phase 6):** built on branch `bridge`, not merged or deployed. Passed in a browser with a simulated wallet; no real transfer yet. Next: one real 1 USDC transfer, then PR. Details in `phases/06-usdc-bridge/06-01-SUMMARY.md`.
+
 **Transaction IDs and Kleros:** Frontend 77d3fc0 is deployed through PRs #64 and #65. Demo order `DEMO-0004` shows payment, processing and settlement transaction IDs and the simulated payout reference/hash. The checkout, wallet and receipt expose the relevant references. Arbitrum Sepolia ruling receipts confirm the outcomes for 261, 262 and 265. The demo links to each ruling.
 
 **Checkout confirmation:** Frontend e6627ef is deployed through PRs #62 and #63. The frontend preserves the original QR details across the test-shop switch and displays the payout record on the live receipt. The laptop payment `DEMO-0004` settled on Optimism Sepolia and matched the stored payout hash. The separate KBank sandbox sample verified for ฿1. No API or contract changes.
