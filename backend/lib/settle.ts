@@ -156,7 +156,9 @@ export async function settleOrder(
 
   const lock = `${orderKey(quote.orderId)}:settle`;
   const token = randomUUID();
-  if (!(await store.set(lock, token, { nx: true, ex: LOCK_SECONDS }))) return view(deps, order);
+  const taken = await store.set(lock, token, { nx: true, ex: LOCK_SECONDS });
+  // The Redis client retries, so the write can land and its reply be lost: the retry then says no.
+  if (!taken && (await store.get<string>(lock)) !== token) return view(deps, order);
 
   try {
     await advance(deps, quote.orderId);

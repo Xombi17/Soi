@@ -12,6 +12,9 @@ import { createQuote } from "@/lib/quote";
 import { orderStatus, type SettleDeps, settleOrder } from "@/lib/settle";
 import type { Store } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
+import { createRedisClient, createRedisStore } from "@/lib/store/redis";
+
+import { createFakeUpstash } from "./fake-upstash";
 
 import { DEMO_PROXY, qrPayload } from "./qr-payload";
 
@@ -265,6 +268,24 @@ describe("settleOrder", () => {
     expect(t.record).not.toHaveBeenCalled();
     expect(await t.payout()).toBeNull();
     expect(await t.store.get(`order:${t.orderId}:settle`)).toBe("other");
+  });
+
+  it("keeps its own lock when the reply to taking it was lost", async () => {
+    const t = await setup();
+    const fake = createFakeUpstash(t.deps.now);
+    vi.stubGlobal("fetch", fake.fetch);
+    const store = createRedisStore(createRedisClient("https://fake.invalid", "token"), "");
+    await store.set(`order:${t.orderId}`, await t.store.get(`order:${t.orderId}`));
+    const takesLock = (c: (string | number)[]) => c[1] === `order:${t.orderId}:settle`;
+    fake.loseReplyTo(takesLock);
+
+    expect(await t.settle({ store })).toMatchObject({
+      status: "settled",
+      receipt: { ref: "DEMO-0001" },
+    });
+    // Sent twice: the client retried, and the retry was told the key exists.
+    expect(fake.commands.filter((c) => c[0] === "set" && takesLock(c))).toHaveLength(2);
+    expect(await store.get(`order:${t.orderId}:settle`)).toBeNull();
   });
 
   it("does not pay out when markProcessing fails", async () => {

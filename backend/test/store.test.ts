@@ -1,14 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getStore } from "@/lib/store";
+import { getStore, type Store } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
+import { createRedisClient, createRedisStore } from "@/lib/store/redis";
 
-function setup() {
-  const clock = { t: 1000 };
-  return { clock, store: createMemoryStore({ now: () => clock.t }) };
-}
+import { createFakeUpstash } from "./fake-upstash";
 
-describe("memory store", () => {
+type Clock = { t: number };
+
+const stores: [string, (clock: Clock) => Store][] = [
+  ["memory store", (clock) => createMemoryStore({ now: () => clock.t })],
+  [
+    "redis store",
+    (clock) => {
+      vi.stubGlobal("fetch", createFakeUpstash(() => clock.t).fetch);
+      return createRedisStore(createRedisClient("https://fake.invalid", "token"), "test:");
+    },
+  ],
+];
+
+describe.each(stores)("%s", (_, create) => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function setup() {
+    const clock = { t: 1000 };
+    return { clock, store: create(clock) };
+  }
+
   it("lets one of many racing nx writes win", async () => {
     const { store } = setup();
     const results = await Promise.all(
@@ -16,6 +36,36 @@ describe("memory store", () => {
     );
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(await store.get("k")).toBe(0);
+  });
+
+  it("has nothing under an unused key", async () => {
+    const { store } = setup();
+    expect(await store.get("k")).toBeNull();
+  });
+
+  it.each([
+    "123",
+    "true",
+    "null",
+    "",
+    "OK",
+    '{"a":1}',
+    "[1,2]",
+    '"quoted"',
+    "12345678901234567890",
+    "ภาษาไทย\nsecond line",
+  ])("gives back the string %j as it was stored", async (text) => {
+    const { store } = setup();
+    await store.set("k", text);
+    expect(await store.get("k")).toBe(text);
+  });
+
+  it("gives back numbers, booleans and objects with their types", async () => {
+    const { store } = setup();
+    for (const value of [7, false, { list: [1, "2"] }]) {
+      await store.set("k", value);
+      expect(await store.get("k")).toEqual(value);
+    }
   });
 
   it("expires a key, after which nx wins again", async () => {
@@ -31,7 +81,7 @@ describe("memory store", () => {
 
   it("releases a lock only for its own token", async () => {
     const { store } = setup();
-    await store.set("lock", "mine", { nx: true });
+    await store.set("lock", "mine", { nx: true, ex: 150 });
     await store.releaseLock("lock", "someone-else");
     expect(await store.get("lock")).toBe("mine");
     await store.releaseLock("lock", "mine");
@@ -45,7 +95,15 @@ describe("memory store", () => {
     expect(await store.get("n")).toBe(2);
   });
 
-  it("hands out copies, like Redis", async () => {
+  it("counts on from a stored 0, keeping its expiry", async () => {
+    const { store, clock } = setup();
+    await store.set("n", 0, { nx: true, ex: 10 });
+    expect(await store.incr("n")).toBe(1);
+    clock.t += 10;
+    expect(await store.get("n")).toBeNull();
+  });
+
+  it("hands out copies", async () => {
     const { store } = setup();
     const value = { list: [1] };
     await store.set("k", value);
@@ -54,7 +112,9 @@ describe("memory store", () => {
     read!.list.push(3);
     expect(await store.get("k")).toEqual({ list: [1] });
   });
+});
 
+describe("getStore", () => {
   it("is one store per process", () => {
     expect(getStore()).toBe(getStore());
   });
