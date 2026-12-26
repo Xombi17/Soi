@@ -87,7 +87,8 @@ request() {
     STATUS=000 BODY="no URL: an earlier response lacked it"
     return
   fi
-  STATUS=$(curl -s --max-time 10 -X "$1" "${data[@]}" -o "$TMP/body" -w '%{http_code}' "$2") || true
+  # The + form: bash before 4.4 (macOS) calls an empty array unbound under set -u.
+  STATUS=$(curl -s --max-time 10 -X "$1" ${data[@]+"${data[@]}"} -o "$TMP/body" -w '%{http_code}' "$2") || true
   BODY=$(<"$TMP/body")
 }
 
