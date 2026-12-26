@@ -18,6 +18,7 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - Mainnet is out of scope for now; not deployed.
 - `extraData` 3-word encoding agreed by all three (Shreysh commit `338fb1f`); merged via PR #22 (`docs/SPEC.md` §0 row 7 and §3.2).
 - PR #13, docs PRs #22/#23, flow GUI PR #28 and PR #39 merged; flow GUI and ruling docs are on `piyush`. Demo script `docs/DEMO_SCRIPT.md` and submission draft `docs/SUBMISSION.md` added.
+- Kleros facts: 260, 261, 262 were decided in Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes; 260 was a refusal because evidence had no booking terms (ruling 0 pays seller). Backend tests 579.
 
 ## Deployments
 
