@@ -12,7 +12,9 @@ From the repo root:
 ## Decisions
 - Every screen runs on in-memory demo data in `lib/store.tsx`. No backend, wallet or chain call exists yet.
 - Failure states are chosen on `/test-qr` ("What should happen").
-- Look: `styles/tokens.css` holds all colours, type and motion, and the website will import it. Pillars in `components/light.tsx` light up one per payment step. Orange light means something stopped.
+- Look: Soi Studio design. Tokens in `styles/tokens.css`, shared pieces in `components/soi.tsx`, pictures in `art/`. A screen picks its ground with `<Screen ground="paper|blue|ink">`. No entrance animations yet, by request.
+- `/` is the landing page. The app starts at `/wallet`.
+- Protected Booking rules and demo data are in `lib/bookings.ts`, with tests. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
 - `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
 - Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
 - Receipt references are `DEMO-0001`, counted in memory until the backend issues them.
@@ -22,7 +24,7 @@ From the repo root:
 None yet.
 
 ## Traps
-- Top Up is a mock from the first brief. Spec v4 removed the bridge from scope; the team has not decided whether the tab stays.
+- Top Up is a mock from the first brief. Spec v4 removed the bridge from scope; the team has not decided whether the screen stays.
 - Copy says nothing leaves the wallet. That becomes false when `payPromptPay` is live: change the approval sheet and receipt wording first.
 - The camera needs HTTPS or localhost, so test scanning on a phone through a deployed URL. Real camera scanning is untested.
 - Test QR codes are plain text (`PAYFI-TEST|...`), not PromptPay payloads. The backend will reject them.

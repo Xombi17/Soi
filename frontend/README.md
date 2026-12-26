@@ -1,6 +1,6 @@
 # frontend
 
-Mobile-first web app (Next.js): scan, review, pay, receipt and top up. See section 6 of the spec.
+Landing page and mobile-first web app (Next.js): wallet, scan, pay, receipt, top up and protected bookings. See section 6 of the spec.
 
 ## Run
 
@@ -21,10 +21,12 @@ When wired up, it calls the backend at `NEXT_PUBLIC_API_URL`, and types and ABIs
 
 ## Look
 
-Colours, type, spacing and motion live in `styles/tokens.css`. The website should import the same file.
+The design is the Soi Studio kit. Colours, type and spacing are in `styles/tokens.css`, shared pieces (top bar, rows, progress track, notes, icons) in `components/soi.tsx`, and pictures in `art/`. The website and the app use the same ones.
 
-- A black room lit from above. The light is green, and turns orange when something stops.
-- Pillars (`components/light.tsx`) show progress: one lights up per payment step.
-- The main button is a white pill with a green key. Slide to pay is the same object with a key that moves.
-- The baht amount is the largest thing on any payment screen.
-- Host Grotesk for Latin, Anuphan for Thai and the baht sign.
+- Ink on rice paper. Blue is for the main action, orange is for warnings and always carries ink text.
+- The ground tells you where you are: paper to decide, blue while money moves and on the receipt, ink for the camera and split rulings.
+- The violet and orange shape appears on the landing page only.
+- One large amount sits at the top of each payment screen.
+- Figtree for text, JetBrains Mono for references, Anuphan for Thai and the baht sign.
+- There are no entrance animations yet. They come later.
+- The app name is `APP_NAME` in `lib/config.ts`. The name also appears on the wallet picture and in `Logo`.
