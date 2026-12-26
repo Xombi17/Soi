@@ -184,4 +184,4 @@ Dispute 261 was ruled **1, pay the seller**, and executed about 19:45 on 26 Dec,
 
 The juror's reason: the payer's claim had no support beyond the payer's own word. It called the answer "Unlabelled option 1", so the labels of template 216 do not reach the juror; Piyush is looking into it.
 
-Other disputes on the same contract, filed directly by Piyush, so our API does not know their bookings: 260 ruled 0 (no terms in the evidence; seller paid 0.1 USDC, tx `0x20a83f06267617e7180124d380be1d38eecd6c42dca052e60e45fa8a7b88cf22`), and 262, meant to end in a refund, with a statement from the seller; in commit at 19:45.
+Other disputes on the same contract, filed directly by Piyush, so our API does not know their bookings: 260 ruled 0 (no terms in the evidence; seller paid 0.1 USDC, tx `0x20a83f06267617e7180124d380be1d38eecd6c42dca052e60e45fa8a7b88cf22`), and 262, with a statement from the seller, ruled 2 at 20:36, 70 min after filing: the payer was refunded 0.1 USDC, tx `0x8e97e5cef5faf02c850fee986d0c959d601037ee621db370e75dffafc06598e2`. The juror's reason: the seller confirms non-delivery and agrees that ruling 2 is the refund.

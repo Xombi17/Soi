@@ -34,7 +34,7 @@ export default function DemoReceipt() {
   const router = useRouter();
   const ready = !!order?.paidAt;
   useEffect(() => { if (!ready) router.replace("/wallet", { transitionTypes: ["back"] }); }, [ready, router]);
-  if (!order?.paidAt) return <Screen ground="blue"><Bar title="Receipt" back="/wallet" /></Screen>;
+  if (!order?.paidAt) return <Screen ground="blue"><Bar title="Receipt" back="/wallet" /><main><h1 className="sr">Receipt</h1></main></Screen>;
   const time = new Date(order.paidAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
     <Screen ground="blue" className="receipt">

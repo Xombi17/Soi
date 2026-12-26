@@ -15,6 +15,13 @@ export type SettleOptions = {
 
 export const SETTLE_LIMIT_MS = 240_000;
 const RETRY_MS = 5_000;
+const SLOW_MS = 75_000;
+
+/**
+ * When settling counts as slow, in milliseconds. The block's time survives a reload;
+ * the device's own sighting covers a clock that is behind the chain's.
+ */
+export const slowAt = (seenAt: number, blockAt = seenAt) => Math.min(seenAt, blockAt) + SLOW_MS;
 const BUSY_MS = 15_000;
 const RETRY_CODES: readonly ApiFailureCode[] = ["TX_NOT_FOUND", "CHAIN_ERROR", "BUSY", "OFFLINE"];
 

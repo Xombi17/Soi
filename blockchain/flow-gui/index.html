@@ -15,19 +15,16 @@
         <span class="logo">Soi<i>//</i></span>
         <h1>Chain flow check</h1>
       </div>
-      <p class="promise">Live from two test networks. Read-only: nothing here can move money.</p>
       <div class="chains">
         <p class="chain" data-chain="quickPay">
           <b>Optimism Sepolia</b>
-          <span class="mono" data-f="block">block –</span>
-          <span data-f="ago"></span>
           <span class="state" role="status" data-f="state">Connecting</span>
+          <span data-f="ago"></span>
         </p>
         <p class="chain" data-chain="booking">
           <b>Arbitrum Sepolia</b>
-          <span class="mono" data-f="block">block –</span>
-          <span data-f="ago"></span>
           <span class="state" role="status" data-f="state">Connecting</span>
+          <span data-f="ago"></span>
         </p>
         <button class="btn" id="refresh" type="button">Refresh</button>
       </div>
@@ -39,10 +36,9 @@
       <section class="board board-quick" data-board="quickPay" aria-labelledby="quick-title">
         <div class="board-info">
           <h2 id="quick-title">Quick Pay</h2>
-          <p>Optimism Sepolia</p>
-          <p><a data-f="contract" target="_blank" rel="noreferrer">Contract</a></p>
-          <p class="totals" data-f="totals">Loading orders</p>
-          <p class="board-state" data-f="boardState">Connecting</p>
+          <p class="what">USDC waits in the contract until the baht payout is recorded. Payouts are simulated.</p>
+          <div class="latest" data-f="latest"></div>
+          <p class="board-state" data-f="boardState" hidden></p>
           <button class="btn" type="button" data-f="retry" hidden>Try again</button>
         </div>
         <div class="board-map" data-f="map"></div>
@@ -51,47 +47,41 @@
       <section class="board board-booking" data-board="booking" aria-labelledby="booking-title">
         <div class="board-info">
           <h2 id="booking-title">Protected Booking</h2>
-          <p>Arbitrum Sepolia</p>
-          <p><a data-f="contract" target="_blank" rel="noreferrer">Contract</a></p>
-          <p class="totals" data-f="totals">Loading bookings</p>
-          <p class="board-state" data-f="boardState">Connecting</p>
+          <p class="what">USDC waits in the contract until the booking happens, or jurors decide.</p>
+          <div class="latest" data-f="latest"></div>
+          <p class="board-state" data-f="boardState" hidden></p>
           <button class="btn" type="button" data-f="retry" hidden>Try again</button>
         </div>
         <div class="board-map" data-f="map"></div>
       </section>
 
       <section class="section" aria-labelledby="disputes-title">
-        <h2 id="disputes-title">Kleros court disputes</h2>
-        <p class="lede" id="disputes-note"></p>
+        <h2 id="disputes-title">Disputes</h2>
         <div id="disputes"><p class="empty">Loading disputes</p></div>
       </section>
 
       <div class="records">
         <section class="section" aria-labelledby="orders-title">
-          <h2 id="orders-title">Latest orders</h2>
-          <div id="orders"><p class="empty">Loading orders</p></div>
+          <h2 id="orders-title">Payments</h2>
+          <div id="orders"><p class="empty">Loading payments</p></div>
         </section>
         <section class="section" aria-labelledby="bookings-title">
-          <h2 id="bookings-title">Latest bookings</h2>
+          <h2 id="bookings-title">Bookings</h2>
           <div id="bookings"><p class="empty">Loading bookings</p></div>
         </section>
       </div>
 
-      <section class="section" aria-labelledby="config-title">
-        <h2 id="config-title">Checking contract settings</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr id="config-head"><th scope="col">Setting</th><th scope="col">Live value</th><th scope="col">Result</th></tr>
-            </thead>
-            <tbody id="config"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="timeline-title">
-        <h2 id="timeline-title">Timeline</h2>
-        <div id="timeline"><p class="empty">Loading events</p></div>
+      <section class="section" aria-label="Contract settings">
+        <p class="verdict" id="verdict">Loading contract settings</p>
+        <details id="settings">
+          <summary>Show settings</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr id="config-head"></tr></thead>
+              <tbody id="config"></tbody>
+            </table>
+          </div>
+        </details>
       </section>
     </main>
 
