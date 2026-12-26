@@ -1,21 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Pillar } from "@/components/light";
-import { SlideToPay } from "@/components/slide";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import cup from "@/art/cup.webp";
+import hourglass from "@/art/hourglass.webp";
+import { Art, Bar, Dot, Icon, Note, Rows, Screen, Stopped, Track, type Step } from "@/components/soi";
 import { REFUND_WAIT_MS } from "@/lib/config";
 import { baht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
 
 type Phase = "review" | "wallet" | "approved" | "received" | "payout" | "done" | "failed" | "refunded";
-const STEPS: { phase: Phase; label: string }[] = [
-  { phase: "approved", label: "Approved in your wallet" },
-  { phase: "received", label: "USDC received" },
-  { phase: "payout", label: "Paying the shop (simulated)" },
-];
-/** How many steps have been reached in each phase. */
-const REACHED: Record<Phase, number> = { review: 0, wallet: 0, approved: 1, received: 2, payout: 3, done: 3, failed: 3, refunded: 0 };
+/** How many of the three steps are finished in each phase. */
+const FINISHED: Partial<Record<Phase, number>> = { approved: 1, received: 2, payout: 2, done: 3, failed: 2 };
 const NEXT: Partial<Record<Phase, [Phase, number]>> = { approved: ["received", 1800], received: ["payout", 1800], payout: ["done", 2400] };
 
 function useNow(on: boolean) {
@@ -31,7 +27,7 @@ function useNow(on: boolean) {
 const clock = (ms: number) => { const s = Math.ceil(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
 export default function Pay() {
-  const { order, wallet, connect, requote, clearProblem, markPaid, spend, deposit } = useStore();
+  const { order, wallet, connect, requote, clearProblem, markPaid, spend, deposit, log } = useStore();
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("review");
   const [declined, setDeclined] = useState(false);
@@ -39,7 +35,7 @@ export default function Pay() {
   const sheet = useRef<HTMLDialogElement>(null);
   const now = useNow(phase === "review" || phase === "wallet" || phase === "failed");
 
-  useEffect(() => { if (!order) router.replace("/"); }, [order, router]);
+  useEffect(() => { if (!order) router.replace("/scan"); }, [order, router]);
   useEffect(() => {
     const step = NEXT[phase];
     if (!step || !order) return;
@@ -53,14 +49,12 @@ export default function Pay() {
   const expired = !!order && now >= order.expiresAt;
   useEffect(() => { if (phase === "wallet" && expired) setPhase("review"); }, [phase, expired]);
   useEffect(() => { if (phase === "wallet") sheet.current?.showModal(); else sheet.current?.close(); }, [phase]);
-  if (!order) return <main className="pay" />;
+  if (!order) return <Screen><Bar title="Review payment" back="/scan" here="scan" /></Screen>;
 
-  const amount = baht(order.satang, true);
   const price = `${usdc(order.usdcMicro)} USDC`;
   const s = order.scenario;
   const have = s === "usdc" ? 1_200_000n : wallet.usdcMicro;
   const left = refundAt - now;
-  const moving = phase in NEXT;
 
   // One blocking problem at a time, in the order the person can fix them.
   const problem =
@@ -72,71 +66,80 @@ export default function Pay() {
     : declined ? { t: "You declined in your wallet", d: "Nothing was sent. You can try again while the price holds.", a: <button className="btn ink" onClick={() => setDeclined(false)}>Try again</button> }
     : null;
 
-  const approve = () => { spend(order.usdcMicro); setPhase("approved"); };
-  const title = { review: "You pay", wallet: "You pay", approved: "Paying", received: "Paying", payout: "Paying", done: "Demo complete", failed: "Payout stopped", refunded: "Refunded" }[phase];
+  const approve = () => {
+    spend(order.usdcMicro);
+    log({ icon: "cup", title: "Demo café", note: "Quick Pay, simulated", micro: -order.usdcMicro, satang: order.satang });
+    setPhase("approved");
+  };
+  const refund = () => {
+    deposit(order.usdcMicro, false);
+    log({ icon: "rate", title: "Refund from Demo café", note: "Shop payout failed", micro: order.usdcMicro });
+    setPhase("refunded");
+  };
+  const dialog = (
+    <dialog ref={sheet} className="sheet" onCancel={(e) => { e.preventDefault(); setDeclined(true); setPhase("review"); }} aria-labelledby="ask">
+      <h2 id="ask">Approve {price}?</h2>
+      <p>This stands in for your wallet app. It approves a simulated payment of {baht(order.satang)} THB, and nothing leaves your wallet.</p>
+      <button className="btn go" onClick={approve}>Approve</button>
+      <button className="btn line" onClick={() => { setDeclined(true); setPhase("review"); }}>Decline</button>
+    </dialog>
+  );
+
+  if (phase === "review" || phase === "wallet") return (
+    <Screen className="split pay">
+      <Bar title="Review payment" back="/scan" here="scan" />
+      <main>
+        <section className="split-lead">
+          <div className="shop"><i aria-hidden><Icon name="cup" /></i><p><b>Demo café</b><span>From a test QR, not a real shop</span></p></div>
+          <div className="price"><h1><span className="sr">{baht(order.satang)} Thai baht</span><span aria-hidden>฿{baht(order.satang)}</span></h1><p>{price}</p><Art src={cup} first /></div>
+        </section>
+        <section className="split-body">
+          <Rows rows={[
+            ["network", "Network", "Optimism"],
+            ["rate", "Rate", "1 USDC = 32.40 THB"],
+            ["fee", "Network fee, in ETH", `about ฿${baht(order.feeSatang)}`],
+            ["wallet", "Total", `฿${baht(order.satang + order.feeSatang)}`],
+          ]} />
+          <p className="compare">A card with a 2.5% foreign fee would add ฿{baht((order.satang * 25n + 999n) / 1000n)}.</p>
+          {!expired && <div className="timer" role="timer"><Icon name="clock" /><p>Price held for<b>{clock(order.expiresAt - now)}</b></p></div>}
+          <div role="alert">{problem && <Stopped title={problem.t} action={problem.a}>{problem.d}</Stopped>}</div>
+          {!problem && <><Note loud>The shop will not be paid.</Note>
+            {wallet.connected
+              ? <button className="btn go wide" onClick={() => setPhase("wallet")}>Confirm {price} <Icon name="go" /></button>
+              : <button className="btn go wide" onClick={connect}>Connect wallet</button>}</>}
+        </section>
+      </main>
+      {dialog}
+    </Screen>
+  );
+
+  const at = FINISHED[phase] ?? 0;
+  const mark = (i: number): Step["state"] => (at > i ? "done" : phase === "failed" ? "stopped" : at === i ? "now" : "next");
+  const [title, body]: [string, ReactNode] = {
+    approved: ["Processing", null], received: ["Processing", null], payout: ["Processing", null],
+    done: ["Demo complete", <><p>The shop payout was simulated. No money reached a shop.</p><Link className="btn paper wide" href="/receipt">See demo receipt <Icon name="go" /></Link></>],
+    failed: [left > 0 ? "Payout stopped" : "Refund ready", <>
+      <p>{left > 0 ? <>The contract is holding your USDC. You can take it back in <b className="tick">{clock(left)}</b>.</> : "The money goes straight back to the wallet you paid from."}</p>
+      <button className="btn paper wide" disabled={left > 0} onClick={refund}>Refund {price}</button></>],
+    refunded: ["Refunded", <><p>{price} is back in your wallet. The shop was never paid.</p><Link className="btn paper wide" href="/wallet">Back to wallet</Link></>],
+  }[phase as Exclude<Phase, "review" | "wallet">] as [string, ReactNode];
 
   return (
-    <main className="pay" data-phase={phase}>
-      <div className="pay-top">
-        {phase === "review" || phase === "wallet" ? <Link className="back" href="/">Cancel</Link> : <span />}
-        {(phase === "review" || phase === "wallet") && <span className="held" role="timer">{expired ? "Price ran out" : <>Price held <b>{clock(order.expiresAt - now)}</b></>}</span>}
-      </div>
-      <section className="amount" style={{ "--n": amount.length + 1 } as CSSProperties}>
-        <p>{title}</p>
-        <h1><span className="sr">{baht(order.satang)} Thai baht</span><span aria-hidden>฿{amount}</span></h1>
-        <p className="amount-usdc">{price}</p>
-      </section>
-
-      {phase === "review" || phase === "wallet" ? (
-        <section className="review">
-          <dl className="rows">
-            <div><dt>Rate</dt><dd>1 USDC = 32.40 THB</dd></div>
-            <div><dt>Network fee, paid in ETH</dt><dd>about {baht(order.feeSatang)} THB</dd></div>
-            <div className="total"><dt>Total</dt><dd>{baht(order.satang + order.feeSatang)} THB</dd></div>
-          </dl>
-          <p className="compare">A card with a 2.5% foreign fee would add {baht((order.satang * 25n + 999n) / 1000n)} THB.</p>
-          <div role="alert">{problem && <div className="stopped"><h2>{problem.t}</h2><p>{problem.d}</p>{problem.a}</div>}</div>
-          {!problem && (wallet.connected
-            ? <SlideToPay label={price} onDone={() => setPhase("wallet")} />
-            : <button className="btn go" onClick={connect}>Connect wallet</button>)}
+    <Screen ground="blue" className="split progress">
+      <Bar title="Quick Pay" here="scan" />
+      <main>
+        <section className="split-lead"><h1>{title}<Dot /></h1><Art src={hourglass} /></section>
+        <section className="split-body">
+          {phase !== "refunded" && <Track steps={[
+            { title: "Approved in your wallet", note: price, state: mark(0) },
+            { title: "USDC received", note: "Held by the contract", state: mark(1) },
+            { title: phase === "failed" ? "Shop payout failed" : "Simulating baht payout", note: `฿${baht(order.satang)}`, state: mark(2) },
+          ]} />}
+          <div className="after">{body}</div>
         </section>
-      ) : null}
-
-      {REACHED[phase] > 0 && (
-        <ol className="steps">
-          {STEPS.map((step, i) => {
-            const lit = REACHED[phase] > i, current = moving && REACHED[phase] === i + 1, halt = phase === "failed" && i === 2;
-            return (
-              <li key={step.phase} data-lit={lit || undefined} aria-current={current ? "step" : undefined}>
-                <Pillar h={`${[38, 62, 86][i]}%`} lit={lit} halt={halt} drain={halt ? Math.max(0, Math.min(1, left / REFUND_WAIT_MS)) : 1}>
-                  {halt ? "Shop payout failed" : step.label}
-                </Pillar>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {phase === "failed" && (
-        <section className="after">
-          <h2>{left > 0 ? "The contract is holding your USDC" : "You can take your money back now"}</h2>
-          <p>{left > 0 ? <>The refund opens in <b className="tick">{clock(left)}</b>.</> : "It goes straight to the wallet you paid from."}</p>
-          <button className="btn ink" disabled={left > 0} onClick={() => { deposit(order.usdcMicro, false); setPhase("refunded"); }}>Refund {price}</button>
-        </section>
-      )}
-      {phase === "refunded" && (
-        <section className="after"><h2>{price} is back in your wallet</h2><p>The shop was never paid. This was a demo.</p><Link className="btn ink" href="/">Scan another QR</Link></section>
-      )}
-      {phase === "done" && (
-        <section className="after"><h2>The shop payout was simulated</h2><p>No money reached a shop.</p><Link className="btn ink" href="/receipt">See test receipt</Link></section>
-      )}
-      <p className="sr" role="status">{moving ? STEPS[REACHED[phase] - 1].label : phase === "done" ? "Demo payment complete" : ""}</p>
-
-      <dialog ref={sheet} className="sheet" onCancel={(e) => { e.preventDefault(); setDeclined(true); setPhase("review"); }} aria-labelledby="ask">
-        <h2 id="ask">Approve {price}?</h2>
-        <p>This stands in for your wallet app. It approves a simulated payment of {baht(order.satang)} THB, and nothing leaves your wallet.</p>
-        <button className="btn go" onClick={approve}>Approve</button>
-        <button className="btn line" onClick={() => { setDeclined(true); setPhase("review"); }}>Decline</button>
-      </dialog>
-    </main>
+        <p className="sr" role="status">{title}</p>
+      </main>
+      {dialog}
+    </Screen>
   );
 }
