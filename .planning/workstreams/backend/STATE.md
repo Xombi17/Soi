@@ -24,7 +24,7 @@ created: 2026-12-26
 
 **Next, in order:**
 1. Get the pull request from `varad` to `mergedTest` merged.
-2. Task 3 when Piyush's testnet contract and `@ethcm/contracts` are merged and the operator wallet has test ETH (it had 0 at 15:05).
+2. Task 3 when Piyush's testnet contract and `@ethcm/contracts` are merged and the operator wallet has test ETH (it had 0 at 15:07; Piyush's branch has no contract code yet).
 3. Task 4, mainnet: ask Varad first.
 4. Phase 4 (booking on Arbitrum Sepolia) can be planned while waiting.
 
