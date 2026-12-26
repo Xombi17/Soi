@@ -7,7 +7,7 @@ Current facts only. Replace stale lines. Under 60 lines.
 ## Run and test
 From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - `dev`, `start`: port 3001. `build` before `start`.
-- `typecheck`, `test` (vitest), `build`.
+- `typecheck`, `test` (vitest), `build`. Testnet payment with the user's keys and a live server: `scripts/pay-testnet.mjs` (README).
 - `backend/scripts/smoke.sh` after `build`: every route on mock and the memory store, on its own server and free port. `smoke.sh URL` only sends requests to a running mock server that allows the demo QR and seller.
 - Do not run `build` at the same time as `typecheck` or `dev`: it writes `.next`.
 - Redis check, from `backend/`: `node --env-file=.env.local scripts/check-redis.mjs` (the user runs it; agents never read `.env.local`).
@@ -17,6 +17,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Money on the wire is a decimal string, never a float.
 - Fail with `ApiException(code, message)` and return `errorResponse(e)` (`lib/errors.ts`). Unknown errors are sent as a generic CHAIN_ERROR 500.
 - Unknown errors and CHAIN_ERROR `ApiException`s are logged: name, message, stack and causes, URLs replaced by `[url]`. Put the underlying error in `cause`. Never log a raw error object.
+- Quote typed data is `quoteTypedData` from `@ethcm/contracts`. `chain/treasury-abi.ts` stays typed by hand (a JSON import loses viem's types); a test holds it to the package ABI.
 - QR parsing is `@ethcm/qr` (read `shared/qr/CLAUDE.md`), wrapped by `parseQr` in `lib/qr.ts`, which turns a refusal into BAD_QR. Never put the payload or proxy id in a message or log. `createQuote` trims the payload once, so parsing and `qrCommitment` read the same bytes.
 - CORS is set in `next.config.ts` for `/api/:path*`. `FRONTEND_ORIGIN` is a comma-separated list (default `http://localhost:3000`): a listed Origin is sent back, any other gets no allow-origin header. It is read at build time; the deploy needs `https://ethchiangmai.vercel.app,http://localhost:3000`.
 - Routes: wrap in `route()` and parse bodies with `readJson(req, zodSchema, code)` (`lib/http.ts`). There is no BAD_REQUEST code: quote answers BAD_QR, settle TX_NOT_FOUND, booking routes NOT_ALLOWED.
@@ -32,8 +33,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Booking (`lib/booking.ts`): terms are written once and served as stored; `termsHash` covers those bytes. Kept until 90 days after the complaint window.
 - Evidence: 20 per booking, one SET NX slot each, so parallel requests cannot pass the limit. Text is keyed by its hash and never overwritten. `GET .../evidence?e=<hash>` (not in spec 3.3) serves jurors the text, every line quoted, then the terms.
 - Dispute: accepts only the exact evidence URI this server returned, and refuses an on-chain `termsHash` other than the stored terms'. It does not check on-chain status: the contract does. Jurors see only EvidenceModule events, so the payer's wallet then sends `submitEvidence` (README).
-- Links use `PUBLIC_API_URL`, else the origin of `req.url`.
-- Validate ids from the URL with `bytes32` before they go into a store key.
+- Links use `PUBLIC_API_URL`, else the origin of `req.url`. Validate ids from the URL with `bytes32` before they go into a store key.
 
 ## Mock chain
 - The first `verifyPayment` for an order counts as its payment (no wallet). A repeat must match it.
@@ -44,12 +44,12 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Contract addresses are fake (`0x11..11`, `0x22..22`), chain ids 10 and 42161. Over HTTP a mock booking always reads `none`: users send offer and accept from their wallets.
 
 ## Addresses and URLs
-Local: http://localhost:3001. Mock deploy: https://ethchiangmai-api.vercel.app (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
+- Treasury on Optimism Sepolia (11155420): `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`, USDC `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`, refundDelay 60 s, processingTimeout 600 s. No mainnet deploy. Local: http://localhost:3001. Mock deploy: https://ethchiangmai-api.vercel.app (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
 
 ## Traps
-- `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change.
+- `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change. https://sepolia.optimism.io refuses `eth_getLogs` over more than 10,000 blocks.
 - Live health checks the RPC chain and that the address has code, not the operator's role or gas, nor Redis. The log says why it failed.
-- Neither live client has run against a deployed contract; live booking only against a fake RPC. `treasury-abi.ts` copies spec 3.1 and `booking-abi.ts` holds a proposed getter and event, until `@ethcm/contracts` exists.
+- No real payment has gone through this server yet. Live booking has only met a fake RPC: `booking-abi.ts` holds a proposed getter and event until `@ethcm/contracts` has the ProtectedBooking ABI.
 - Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it.
 - With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
 - `x-forwarded-for` is trusted: Vercel sets it, but behind another host a client can dodge the rate limit.

@@ -1,6 +1,6 @@
 # backend
 
-API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism, and `BOOKING_MODE=live` the booking contract on Arbitrum ([Live booking](#live-booking)); neither is tested against a deployed contract yet. State, the mock chain's orders included, is in Upstash Redis when it is configured, else in memory, where a restart loses it and instances do not share it. Either live mode needs Redis.
+API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism ([Testnet payment](#testnet-payment)), and `BOOKING_MODE=live` the booking contract on Arbitrum ([Live booking](#live-booking)). No payment has been run through this server on a real chain yet, and the booking contract is not deployed. State, the mock chain's orders included, is in Upstash Redis when it is configured, else in memory, where a restart loses it and instances do not share it. Either live mode needs Redis.
 
 ## Run
 
@@ -61,6 +61,58 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | Origins CORS allows, comma separated, each written as a browser sends it (`https://host`). Anything else fails the build. For the deployed API: `https://ethchiangmai.vercel.app,http://localhost:3000`. Read at build time, so set it where the build runs. |
 
 `GET /api/health` describes Quick Pay only. `smoke.sh URL` expects both modes on mock.
+
+## Testnet payment
+
+`backend/scripts/pay-testnet.mjs` pays one quote on Optimism Sepolia through a live-mode server, settles it twice and proves the result on chain: the order is `Settled`, there is one each of the `PaymentReceived`, `ProcessingStarted` and `Settled` events, and the USDC moved to the treasury wallet. It spends test USDC and test ETH only. The THB payout is simulated: no money is sent.
+
+1. In `backend/.env.local` (ignored by git), set the four secrets. The two keys must be the ones the deployed contract names: quote signer `0x0B0D130f8123856c1Bc69E4c8219F51AF74779Bf`, operator `0xf9492B2a471Fe73137e5a44431003Be47e3cA670`. The operator pays the gas of both settlement transactions.
+
+   ```
+   QUOTE_SIGNER_KEY=
+   OPERATOR_KEY=
+   UPSTASH_REDIS_REST_URL=
+   UPSTASH_REDIS_REST_TOKEN=
+   ```
+
+2. In `backend/.env.testnet.local` (ignored by git), set the key of a payer wallet of its own, not the operator's:
+
+   ```
+   TEST_PAYER_KEY=
+   ```
+
+   That wallet needs at least 0.0005 Optimism Sepolia ETH, and test USDC from https://faucet.circle.com (network: OP Sepolia). 20 THB is about 0.6 USDC.
+
+3. First terminal, from the repo root. These settings win over the same names in `.env.local`. `BOOKING_MODE=mock` is required: without it booking follows `CHAIN_MODE`, and the booking routes fail.
+
+   ```bash
+   pnpm install
+   pnpm --filter @ethcm/backend build
+   CHAIN_MODE=live BOOKING_MODE=mock \
+   TREASURY_CHAIN_ID=11155420 \
+   TREASURY_ADDRESS=0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0 \
+   OPTIMISM_RPC_URL=https://sepolia.optimism.io \
+   ALLOWED_QR_OR_WALLETS=0066000000000 \
+   pnpm --filter @ethcm/backend start
+   ```
+
+4. Second terminal, from the repo root:
+
+   ```bash
+   TREASURY_ADDRESS=0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0 \
+   node --env-file=backend/.env.testnet.local backend/scripts/pay-testnet.mjs
+   ```
+
+Optional: `API_URL` (default `http://localhost:3001`), `OPTIMISM_SEPOLIA_RPC_URL` (default `https://sepolia.optimism.io`), `THB_AMOUNT` (default `20`) and `QR_PAYLOAD` (default: the demo QR above; the server must allow its proxy id).
+
+If a run stops after the payment was sent, it prints the command that finishes it, which needs no key:
+
+```bash
+TREASURY_ADDRESS=0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0 \
+node backend/scripts/pay-testnet.mjs settle <orderId> <txHash>
+```
+
+Refunds open 60 s after payment on this deploy: until the server starts processing, the payer may call `refund(orderId)` on the contract, and after that only once 600 s of processing have passed.
 
 ## Live booking
 

@@ -1,0 +1,54 @@
+{
+  "optimism": {
+    "chainId": 10,
+    "usdc": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+    "contracts": {
+      "PromptPayTreasury": {
+        "address": null,
+        "previous": []
+      }
+    }
+  },
+  "optimismSepolia": {
+    "chainId": 11155420,
+    "usdc": "0x5fd84259d66Cd46123540766Be93DFE6D43130D7",
+    "contracts": {
+      "PromptPayTreasury": {
+        "address": "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0",
+        "previous": []
+      }
+    }
+  },
+  "arbitrumOne": {
+    "chainId": 42161,
+    "usdc": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "kleros": {
+      "klerosCore": "0x991d2df165670b9cac3B022f4B68D65b664222ea",
+      "disputeTemplateRegistry": "0x0cFBaCA5C72e7Ca5fFABE768E135654fB3F2a5A2",
+      "courtId": 34,
+      "minJurors": 3
+    },
+    "contracts": {
+      "ProtectedBooking": {
+        "address": null,
+        "previous": []
+      }
+    }
+  },
+  "arbitrumSepolia": {
+    "chainId": 421614,
+    "usdc": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+    "kleros": {
+      "klerosCore": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
+      "disputeTemplateRegistry": "0xe763d31Cb096B4bc7294012B78FC7F148324ebcb",
+      "courtId": 8,
+      "minJurors": 3
+    },
+    "contracts": {
+      "ProtectedBooking": {
+        "address": null,
+        "previous": []
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/
+@kleros/kleros-v2-contracts/=node_modules/@kleros/kleros-v2-contracts/
+forge-std/=lib/forge-std/src/
