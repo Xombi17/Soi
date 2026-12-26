@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import passes from "@/art/passes.webp";
 import { Art, Bar, Dot, Icon, Note, Screen, Stopped } from "@/components/soi";
+import { toast } from "@/components/toast";
 import { parseBaht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
 
@@ -45,11 +46,11 @@ export default function TopUp() {
         </section>
         <section className="split-body">
           {!wallet.connected ? (
-            <><p>Your money stays in your own wallet. We only ask before each payment.</p><button className="btn go wide" onClick={connect}>Connect wallet</button></>
+            <><p>Your money stays in your own wallet. We only ask before each payment.</p><button className="btn go wide" onClick={() => { connect(); toast("Wallet connected", "wallet"); }}>Connect wallet</button></>
           ) : phase === "form" ? (
             <form onSubmit={(e) => { e.preventDefault(); if (valid) setPhase("moving"); }}>
               <div className="pair">
-                <label className="field"><span>Add, in USD</span><input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+                <label className="field"><span>Add, in USD</span><input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={amount !== "" && !valid} data-valid={valid || undefined} /></label>
                 <label className="field"><span>From</span><select value={source} onChange={(e) => setSource(e.target.value)}>{SOURCES.map((x) => <option key={x}>{x}</option>)}</select></label>
               </div>
               <label className="switch" id="gas">
@@ -65,7 +66,7 @@ export default function TopUp() {
             <div role="status" className="after"><h2>Moving {usdc(micro)} USD to Optimism</h2><p>This usually takes under a minute. You can keep using the app.</p><progress aria-label="Moving money" /></div>
           ) : phase === "arrived" ? (
             <div role="status" className="after"><h2>{usdc(arrives)} USDC arrived</h2><p>{gas ? "ETH for fees arrived with it." : "Remember that you also need ETH for fees."}</p>
-              {order && !order.paidAt ? <Link className="btn go wide" href="/pay">Back to your payment <Icon name="go" /></Link> : <Link className="btn go wide" href="/wallet">Back to wallet</Link>}</div>
+              {order && !order.paidAt ? <Link className="btn go wide" href="/pay" transitionTypes={["back"]}>Back to your payment <Icon name="go" /></Link> : <Link className="btn go wide" href="/wallet" transitionTypes={["back"]}>Back to wallet</Link>}</div>
           ) : (
             <div role="alert"><Stopped title="The top up did not finish" action={<button className="btn ink" onClick={() => { setFail(false); setPhase("form"); }}>Try again</button>}>Your {usdc(micro)} USD is still in your wallet on {source.split(" on ")[1]}. Nothing was moved.</Stopped></div>
           )}

@@ -5,6 +5,7 @@ import { Bar, Dot, Icon, Screen } from "@/components/soi";
 import { matrix, Qr } from "@/components/qr";
 import { baht, MAX_SATANG, parseBaht } from "@/lib/money";
 import { SCENARIOS, testPayload, type Scenario } from "@/lib/qr";
+import { toast } from "@/components/toast";
 import { useStore } from "@/lib/store";
 
 function savePng(text: string) {
@@ -34,7 +35,7 @@ export default function TestQr() {
         <section className="split-lead">
           <h1>Make a test&nbsp;QR<Dot /></h1>
           <label className="field big"><span>Amount in baht</span>
-            <input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={over || undefined} aria-describedby="limit" />
+            <input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={over || undefined} data-valid={text ? true : undefined} aria-describedby="limit" />
             <small id="limit" data-over={over || undefined}>{over ? `Too high. Demo payments stop at ${baht(MAX_SATANG, true)} THB.` : `Up to ${baht(MAX_SATANG, true)} THB in the demo.`}</small>
           </label>
           <label className="field"><span>What should happen</span>
@@ -51,7 +52,7 @@ export default function TestQr() {
           </div>
           <div className="pair">
             <button className="btn go" disabled={!text} onClick={() => { if (text && read(text) === "ok") router.push("/pay"); }}>Pay this QR <Icon name="go" /></button>
-            <button className="btn line" disabled={!text} onClick={() => text && savePng(text)}>Save picture</button>
+            <button className="btn line" disabled={!text} onClick={() => { if (!text) return; savePng(text); toast("Test QR download started", "picture"); }}>Save picture</button>
           </div>
         </section>
       </main>
