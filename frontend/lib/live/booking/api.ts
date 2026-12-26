@@ -48,6 +48,3 @@ export const askSellerAgent = (id: Hex) => request<unknown>(path(id, "seller"), 
 
 /** Its last answer, unchecked. */
 export const readSellerAnswer = (id: Hex, signal?: AbortSignal) => request<unknown>(path(id, "seller"), undefined, TIMEOUT_MS, signal);
-
-export const readStatus = (id: Hex, signal?: AbortSignal) =>
-  request<unknown>(`/api/booking/${encodeURIComponent(id)}`, undefined, TIMEOUT_MS, signal);

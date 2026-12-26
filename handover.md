@@ -63,6 +63,12 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Accounts checks** The local backend tests cover a Firebase Google-provider token, profile and traveller-check deletion, and account CORS preflight. Shreysh owns the Firebase browser integration, including deleting the Firebase user after `DELETE /api/me`. Keep `AUTH_REQUIRED` off until the browser flow is ready.
+
+- **Browser evidence handoff** Shreysh can regenerate a signed booking evidence fixture using the command in `backend/README.md`. The export shows the exact claim, message, headers and API responses. Both submissions return the same URI. The fixture uses mocked Arbitrum and Redis, and browser wallet signing is pending.
+
+- **Shreysh, five demo fixes in `frontend/`, made at Varad's request (27 Dec), from `claude/trusting-galileo-n51wlf`, in the 03:00 release:** the live ruling page now reads the claim, the seller's statement, the juror's reasoning and the ruling transaction from Arbitrum Sepolia (dispute 262 was filed straight on the contract, so the API answers 404 for it); 261 shows why the seller was paid; ฿60 is 1.78 USDC across the landing page; the token answer names both networks; the payout record label on `/live` is clear of the shop. Still open: if the API is down, `/live` falls back to the demo rate and shows 1.85.
+
 - **Security audit of the API (27 Dec, 02:00):** report in `.planning/workstreams/backend/phases/08-security-audit/08-AUDIT.md`. Every open route now has a request limit; answer 429 `BUSY` by waiting, as settle already does.
 - **Shreysh, two things from the audit, after login works:** (1) add a Content-Security-Policy to the site, which now holds login tokens; start with `object-src 'none'; base-uri 'self'; frame-ancestors 'none'`. (2) WalletConnect's packages have known alerts (`ws`, `zod` 3, `es-toolkit`); see whether you still need it once MetaMask is in. App Check comes later: the app will send a second header, and refusals carry `APP_NOT_VERIFIED` (403).
 

@@ -76,7 +76,9 @@ export function SiteBar() {
 const ASKED: [string, ReactNode][] = [
   ["Can I use it in a *real shop* today?", "No. Soi supports test payments only. Shops do not receive money."],
   ["Which *tokens* can I use?", LIVE
-    ? "USDC, on Optimism Sepolia, a test network. Refunds come back as USDC."
+    ? BOOKED
+      ? "USDC, on two test networks: Optimism Sepolia for shop payments and Arbitrum Sepolia for bookings. Refunds come back as USDC."
+      : "USDC, on Optimism Sepolia, a test network. Refunds come back as USDC."
     : "USDC. You can also try swapping USDT, DAI or ETH to USDC using practice funds. Refunds come back as USDC."],
   ["What does it *cost*?", LIVE
     ? "0.4% inside the exchange rate you see, plus a network fee paid in ETH. The rate follows the market. On the test network both are test money with no value."

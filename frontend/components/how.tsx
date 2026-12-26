@@ -4,7 +4,8 @@ import { Reveal } from "@/components/motion";
 import { Dot, Icon, Note, Rows } from "@/components/soi";
 import { TokenCoin } from "@/components/token";
 import { BOOKING, QUICKPAY } from "@/lib/flags";
-import { satangToUsdcMicro } from "@/lib/money";
+import { LIVE_RATE_SATANG_PER_USDC } from "@/lib/config";
+import { baht, samplePrice } from "@/lib/money";
 import { payLabel, TOKEN_IDS } from "@/lib/tokens";
 
 const LIVE = QUICKPAY === "live";
@@ -35,7 +36,7 @@ const STEPS: { title: string; text: string; screen: ReactNode }[] = [
     title: "Check, then confirm", text: LIVE
       ? "See the baht, the USDC and the rate first. If the payout does not finish, you can take the money back."
       : "See the baht, the USDC, the rate and the network fee first. If the shop is not paid, you can take the money back.",
-    screen: <><p className="how-price how-up" style={at_(0.25)}>฿60.00</p><p className="how-pay how-up" style={at_(0.35)}>{payLabel(satangToUsdcMicro(6000n, LIVE ? 3388n : undefined), "USDC")}</p><div className="how-panel how-bill"><Rows rows={LIVE ? [["rate", "Market rate", "33.88"], ["fee", "Our fee", "0.4%, in the price"], ["network", "Network fee", "in test ETH"]] : [["rate", "Rate", "32.40"], ["fee", "Network fee", "about ฿0.32"], ["wallet", "Total", "฿60.32"]]} /></div><div className="how-swap"><span className="btn go how-press" style={at_(1.2)}>{LIVE ? "Pay" : "Confirm"} <Icon name="go" /></span><Done>{LIVE ? "Sent on testnet" : "Practice payment confirmed"}</Done></div></>,
+    screen: <><p className="how-price how-up" style={at_(0.25)}>฿60.00</p><p className="how-pay how-up" style={at_(0.35)}>{payLabel(samplePrice(6000n, LIVE), "USDC")}</p><div className="how-panel how-bill"><Rows rows={LIVE ? [["rate", "Market rate", baht(LIVE_RATE_SATANG_PER_USDC)], ["fee", "Our fee", "0.4%, in the price"], ["network", "Network fee", "in test ETH"]] : [["rate", "Rate", "32.40"], ["fee", "Network fee", "about ฿0.32"], ["wallet", "Total", "฿60.32"]]} /></div><div className="how-swap"><span className="btn go how-press" style={at_(1.2)}>{LIVE ? "Pay" : "Confirm"} <Icon name="go" /></span><Done>{LIVE ? "Sent on testnet" : "Practice payment confirmed"}</Done></div></>,
   },
 ];
 

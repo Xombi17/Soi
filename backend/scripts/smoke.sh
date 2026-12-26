@@ -52,8 +52,8 @@ if [[ -z $BASE ]]; then
     # Set but empty, so Next does not fill them from .env.local and write to the real database.
     BANK_MODE=simulated CHAIN_MODE=mock BOOKING_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
       UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= SELLER_AGENT_KEY= \
-      AUTH_REQUIRED= FIREBASE_PROJECT_ID= AGENT_API_KEY= \
-      APP_CHECK= FIREBASE_PROJECT_NUMBER= FIREBASE_APP_IDS= \
+      AUTH_REQUIRED=off FIREBASE_PROJECT_ID= AGENT_API_KEY= \
+      APP_CHECK=off FIREBASE_PROJECT_NUMBER= FIREBASE_APP_IDS= \
       exec node "$next_bin" start -H 127.0.0.1 -p "$port"
   ) >"$TMP/server.log" 2>&1 &
   SERVER_PID=$!
@@ -160,6 +160,37 @@ else
 fi
 
 # Accounts
+account_preflight() {
+  curl -s --max-time 10 -D - -o /dev/null -X OPTIONS \
+    -H "Origin: $1" \
+    -H "Access-Control-Request-Method: $2" \
+    -H 'Access-Control-Request-Headers: authorization, content-type, x-firebase-appcheck' \
+    "$BASE$3" | tr -d '\r'
+}
+
+for method in PATCH DELETE PUT; do
+  path=/api/me
+  if [[ $method == PUT ]]; then path=/api/me/traveller-check; fi
+  headers=$(account_preflight 'http://localhost:3000' "$method" "$path") || true
+  if grep -q '^HTTP/[0-9.]* 20[04]' <<<"$headers" &&
+    grep -qix 'access-control-allow-origin: http://localhost:3000' <<<"$headers" &&
+    grep -qi "^access-control-allow-methods: .*$method" <<<"$headers" &&
+    grep -qi '^access-control-allow-headers: .*authorization.*content-type.*x-firebase-appcheck' <<<"$headers" &&
+    grep -qi '^vary: .*origin' <<<"$headers"; then
+    ok "account CORS preflight allows $method"
+  else
+    fail "account CORS preflight allows $method" "$headers"
+  fi
+done
+
+headers=$(account_preflight 'http://localhost:30001' DELETE /api/me) || true
+if grep -q '^HTTP/[0-9.]* 20[04]' <<<"$headers" &&
+  ! grep -qi '^access-control-allow-origin:' <<<"$headers"; then
+  ok "account CORS excludes a lookalike origin"
+else
+  fail "account CORS excludes a lookalike origin" "$headers"
+fi
+
 request GET "$BASE/api/me"
 expect "profile without a token is 401" 401 '.error.code == "UNAUTHENTICATED"'
 
