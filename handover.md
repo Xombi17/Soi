@@ -45,7 +45,7 @@ Edit only your own section, to avoid merge conflicts.
     - After `QUOTE_EXPIRED` from settle, still offer a retry: the server can lag behind the chain.
     - After a lost connection, call settle again with the same `orderId` and `txHash`: it resumes and pays out once. If it answers `paid` or `processing`, call again; a crashed server's lock ends within 150 s.
   - **Piyush, thank you:** the treasury on Optimism Sepolia matches our backend (checked on chain), and `@ethcm/contracts` is in use. I keep a typed copy of the treasury ABI, because a JSON import loses viem's types; a test holds it to yours. Next:
-    - `ProtectedBooking` seen on `origin/piyush`: thank you. Please bring it to `mergedTest`.
+    - `ProtectedBooking`: thank you. Your branch at `9b05a4c` is merged into `varad`, all JS tests pass, and the deployed contract reads back as you describe. `forge test` was not run here. Neither branch is in `mergedTest` yet.
   - **Piyush, answers to your research questions** (both change section 3, so Shreysh must agree too):
     - Events: yes, I need them, and a getter. Spec 3.2 gives me no way to read a booking. Please add `bookings(bytes32) view returns (address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status)` and `event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)`, emitted on every status change.
     - `extraData`: I agree with your 3-word form, dispute kit 1. I checked by RPC that kit 1 is supported in court 8 and court 34; the fee is 0.00081 ETH either way.
