@@ -126,7 +126,7 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
           <ReferenceDetails rows={[
             ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
             ["Order ID", id],
-            ["Simulated payout reference", receipt.ref],
+            ["Payout reference", receipt.ref],
             ["Payout reference hash", receipt.transRefHash],
             ["Processing transaction ID", processing, processing && txUrl(processing)],
             ["Settlement transaction ID", settlement, settlement && txUrl(settlement)],

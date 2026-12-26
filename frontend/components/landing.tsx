@@ -73,23 +73,25 @@ export function SiteBar() {
 
 /** The words between asterisks carry the colour. */
 const ASKED: [string, ReactNode][] = [
-  ["Can I use it in a *real shop* today?", "No. This is a hackathon prototype without a payment licence, so payouts to shops are simulated and every receipt says so."],
+  ["Can I use it in a *real shop* today?", "No. Soi supports test payments only. Shops do not receive money."],
   ["Which *tokens* can I use?", LIVE
-    ? "USDC, on Optimism Sepolia, a test network. It is the only token our contracts hold, so there is nothing to pick. Refunds come back as USDC."
-    : "USDC. It is the only token our contracts hold. The demo also lets you pick USDT, DAI or ETH, but that swap to USDC is simulated. Refunds come back as USDC."],
+    ? "USDC, on Optimism Sepolia, a test network. Refunds come back as USDC."
+    : "USDC. You can also try swapping USDT, DAI or ETH to USDC using practice funds. Refunds come back as USDC."],
   ["What does it *cost*?", LIVE
     ? "0.4% inside the exchange rate you see, plus a network fee paid in ETH. The rate follows the market. On the test network both are test money with no value."
-    : "The plan is 0.4% inside the exchange rate you see, plus a network fee paid in ETH, usually under one baht. The demo uses a fixed sample rate."],
-  ["Is there a *limit*?", `Yes. 5 USDC for each payment, about ${LIVE ? 165 : 162} baht. It is deliberately low while this is a prototype.`],
+    : "Practice checkout uses a fixed exchange rate and shows the fee in ETH."],
+  ["Is there a *limit*?", `Yes. 5 USDC for each payment, about ${LIVE ? 165 : 162} baht.`],
   ["What if the shop *never gets paid*?", LIVE
     ? "The contract holds your test USDC until the payout is done. You can take it back without asking us: one minute after paying if the payout has not started, or ten minutes after it starts if it does not finish."
-    : "The contract holds your USDC until the payout is done. If ten minutes pass without one, you can take the money back without asking us. The demo shortens the wait to a few seconds."],
-  ["What if my *booking* goes wrong?", "Report it within 24 hours of the start time. A Kleros court decides who gets the money. Reporting costs a court fee of 0.00081 ETH, and you pay it even if you win." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC. On this test network, one AI juror has cast every vote in our disputes so far." : LIVE ? " Booking is still a demo on made-up money, so nothing is charged for now." : "")],
+    : "In practice checkout, you can try claiming a refund a few seconds after a payout fails."],
+  ["What if my *booking* goes wrong?", BOOKED
+    ? "Report it within 24 hours of the start time. A Kleros court decides who gets the test USDC. The court fee is 0.00081 test ETH, even if you win."
+    : "Open the booking and select Report a problem to try filing a dispute. No funds leave your wallet."],
   ["Do I need a Thai *bank account*?", LIVE
     ? "No. You need a wallet with test USDC in it, and a little test ETH for fees. Both are free from public faucets and have no value."
     : BOOKED
-    ? "No. Booking needs your own wallet with test USDC and a little test ETH, both free from public faucets. Paying a QR is a demo, with a wallet and balances made up for you."
-    : "No. You need a wallet with USDC in it, and a little ETH for fees. In the demo, the wallet and its balances are made up for you."],
+    ? "No. Booking needs your own wallet with test USDC and a little test ETH, both free from public faucets. For QR payments, Soi provides a practice wallet."
+    : "No. Soi provides a practice wallet."],
 ];
 export const Questions = () => (
   <Reveal className="asked">
@@ -97,6 +99,6 @@ export const Questions = () => (
       const [before, key, after] = q.split("*");
       return <details key={q} name="asked"><summary><h3>{before}<em>{key}</em>{after}</h3><Icon name="plus" /></summary><p>{a}</p></details>;
     })}
-    <p className="asked-more">Rather see it? <Link href="/test-qr">Make a test QR</Link> and pay it.</p>
+    <p className="asked-more"><Link href="/test-qr">Make a test QR</Link> to try checkout.</p>
   </Reveal>
 );

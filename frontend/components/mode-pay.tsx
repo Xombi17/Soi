@@ -35,7 +35,7 @@ type PassProps = { id: string; className: string; serial: string; href: string; 
 export const Pass = ({ className, serial, href, action, step, live, seen, children, ...rest }: PassProps) => (
   <article {...rest} className={`pass ${className}`} data-step={step} data-live={live || undefined} data-seen={seen || undefined}>
     <div className="pass-main">
-      <p className="pass-top"><span className="mono">{serial}</span><i className="pass-hole" aria-hidden /><i className="pass-mark" aria-hidden>{"//"}</i></p>
+      <p className="pass-top"><span className="mono">{serial}</span><i className="pass-hole" aria-hidden /></p>
       {children}
       <i className="pass-perf" aria-hidden />
     </div>
@@ -49,7 +49,7 @@ const STEPS = ["Scan", "Check", "Pay"];
 const SAYS = [
   "Point your camera at the shop's PromptPay QR.",
   "See the price in baht and in USDC. It is held for two minutes.",
-  "Confirm in your wallet and you are done. Shop payouts are simulated for now.",
+  "Review the amount and confirm in your wallet. No money is sent to the shop.",
 ];
 const CUP_SIZES = "(min-width: 56rem) 16vw, 32vw";
 
@@ -75,7 +75,7 @@ export function ModePay() {
   const dollars = usdc(satangToUsdcMicro(satang));
 
   return (
-    <Pass ref={ref} id="quick-pay" className="pass-pay" serial="DEMO-0001" href="/scan" action="Scan to pay" step={step} live={live}>
+    <Pass ref={ref} id="quick-pay" className="pass-pay" serial="01" href="/scan" action="Scan to pay" step={step} live={live}>
       <div className="pass-body">
         <h3>Pay like a local<Dot /></h3>
         <div className="coaster" data-two={cups === 1 || undefined} aria-hidden>

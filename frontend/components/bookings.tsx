@@ -32,7 +32,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const b = offer({ id, itemId, amount: item.amount, serviceTime }, Date.now());
     spend(b.amount, tokenId);
-    log({ icon: item.icon, title: item.name, note: "Booking held, simulated", micro: -b.amount, paid: tokenId === "USDC" ? undefined : payLabel(b.amount, tokenId) });
+    log({ icon: item.icon, title: item.name, note: "Practice booking held", micro: -b.amount, paid: tokenId === "USDC" ? undefined : payLabel(b.amount, tokenId) });
     save([b, ...latest.current]);
     return id;
   }, [spend, log, save]);
@@ -46,7 +46,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     const back = before.status !== after.status ? shares(after)?.payer : undefined;
     if (back) {
       deposit(back, false);
-      log({ icon: "rate", title: ITEMS[after.itemId].name, note: after.ruling === 3 ? "Your half after the ruling, simulated" : "Booking refund, simulated", micro: back });
+      log({ icon: "rate", title: ITEMS[after.itemId].name, note: after.ruling === 3 ? "Your share after the practice ruling" : "Practice booking refund", micro: back });
     }
     save(latest.current.map((b) => (b.id === id ? after : b)));
   }, [deposit, log, save]);
@@ -99,5 +99,5 @@ export const Missing = ({ title, children, href, link }: { title: string; childr
 );
 
 export const NotFound = () => (
-  <Missing title="Booking not found" href="/bookings" link="See bookings">This demo keeps bookings only until you refresh or close the page.</Missing>
+  <Missing title="Booking not found" href="/bookings" link="See bookings">Practice bookings clear when you reload or close the page.</Missing>
 );

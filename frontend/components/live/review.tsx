@@ -314,7 +314,7 @@ export function Review({ scanned, onTestShop, onSent }: {
               </div>
               {!problem && !unavailable && (
                 <>
-                  {quote && <Note>Test USDC goes to the test treasury. The THB payout is simulated.</Note>}
+                  {quote && <Note>Test USDC goes to the treasury. No baht is sent to the shop.</Note>}
                   {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
                     : busy === "allow" || (!busy && needsAllowance) ? <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => allow(quote)}>{busy ? <>Allowing USDC <span className="spin" aria-hidden /></> : <>Allow {usdc(allowanceFor(quote.tokenAmount))} USDC <Icon name="go" /></>}</button>
                     : <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => pay(quote)}>{busy ? <>{asked ? "Confirm in your wallet" : "Checking the payment"} <span className="spin" aria-hidden /></> : <>Pay {usdc(quote.tokenAmount)} USDC <Icon name="go" /></>}</button>}

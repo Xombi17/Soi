@@ -5,7 +5,7 @@ import { Picture, type StaticImageData } from "@/components/picture";
 import { APP_NAME } from "@/lib/config";
 import { BOOKING, QUICKPAY } from "@/lib/flags";
 
-export const Logo = () => <span className="logo">{APP_NAME}<i aria-hidden>{"//"}</i></span>;
+export const Logo = () => <span className="logo">{APP_NAME}</span>;
 /** The full stop that ends every screen title. */
 export const Dot = () => <span className="dot" aria-hidden>.</span>;
 
@@ -62,7 +62,7 @@ export function Bar({ title, back, here }: { title?: string; back?: string; here
             </Link>
           ))}
         </nav>
-        <span className="bar-demo">{(here === "bookings" ? BOOKING : QUICKPAY) === "live" ? "Testnet" : "Demo"}</span>
+        <span className="bar-demo">{(here === "bookings" ? BOOKING : QUICKPAY) === "live" ? "Testnet" : "Practice"}</span>
       </header>
     </ViewTransition>
   );
