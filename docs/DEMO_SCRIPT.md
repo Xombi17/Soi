@@ -87,7 +87,7 @@ Point at **dispute 261** (Ruled — “Seller was paid”). Open the **Ruled** t
 
 If there is time, point at the Quick Pay map (6 orders: 4 settled, 2 refunded).
 
-> “Quick Pay is the first half: scan a Thai PromptPay QR, receive an EIP-712-signed quote, and pay USDC on Optimism Sepolia. If settlement does not happen, the payer can take the USDC back on-chain after the timer. We verified both refund paths on a 60-second test deployment. The THB payout is simulated. The hosted website runs in demo mode; the testnet API is live.”
+> “Quick Pay is the first half: scan a Thai PromptPay QR, receive an EIP-712-signed quote, and pay USDC on Optimism Sepolia. If settlement does not happen, the payer can take the USDC back on-chain after the timer. We verified both refund paths on a 60-second test deployment. The THB payout is simulated. The website and the API both run on these test networks.”
 
 ## Close (15 seconds)
 

@@ -4,7 +4,8 @@
 | --- | --- | --- | --- | --- |
 | `/` | Landing page | built | none | none |
 | `/demo` | Live testnet walkthrough, optional `?order=0x…` | built | Bank health, sample slip verification, order, payout and booking status | No signature |
-| `/wallet` | App home: balance, both ways to pay, activity | built | none | none |
+| `/wallet` | App home: one balance, both ways to pay, the three newest activity entries; the rest under "Wallet and account" | built | none | none (reads balances and, for bookings shown, the contract) |
+| `/activity` | Payments and bookings kept on this device, by day, with a spending summary, search and filters; practice list in mock | built | none | none (reads each booking from the contract) |
 | `/scan` | Scan a QR: camera, picture or pasted text | built | none | none |
 | `/pay` | Review a PromptPay amount, optionally switch to the test shop, pay an eligible order or refund | built | `POST /api/quote/preview`, `POST /api/quote`, `POST /api/settle`, `GET /api/order/:id` | `payPromptPay` |
 | `/receipt` | Simulated receipt | built | `GET /api/order/:id` | none |
@@ -28,10 +29,10 @@ The API and wallet calls above are what each route makes in live mode. In mock m
 ## Mock and live versions
 - `/wallet`, `/scan`, `/pay`, `/receipt`, `/top-up`, `/test-qr` and the booking routes have a demo screen and a live screen. The page picks one when it is built, by `NEXT_PUBLIC_QUICKPAY` or `NEXT_PUBLIC_BOOKING`. `/wallet` and `/top-up` are live when either is. Live screens are in `components/live/`.
 - Live `/pay` and `/receipt` take `?order=<order id>`, so they survive a reload. `/receipt` reads `GET /api/order/:id` when the device has no stored receipt.
-- Live `/wallet` reads balances from the chain (one line for each live network) and Quick Pay activity from this device. Live `/top-up` shows balances and links to public faucets. `/move` (live only, bridge on) moves test USDC between Optimism Sepolia and Arbitrum Sepolia through Circle, to the same address. `/bridge` (Quick Pay live, bridge on) links to Portal Bridge for Sepolia→OP Sepolia ETH and converts arrived ETH to tUSD with `EthToTusdSwap`. Live `/test-qr` makes an amount-only QR for the demo shop.
+- Live `/wallet` reads balances from the chain (one main balance, the rest folded away) and activity from this device. `/activity` is live when either is. On phones `/wallet`, `/bookings` and `/activity` carry a tab bar. Live `/top-up` shows balances and links to public faucets. `/move` (live only, bridge on) moves test USDC between Optimism Sepolia and Arbitrum Sepolia through Circle, to the same address. `/bridge` (Quick Pay live, bridge on) links to Portal Bridge for Sepolia→OP Sepolia ETH and converts arrived ETH to tUSD with `EthToTusdSwap`. Live `/test-qr` makes an amount-only QR for the demo shop.
 
 ## Accounts
-With Firebase set, `/wallet`, `/scan`, `/test-qr`, `/top-up`, `/bookings`, `/move`, `/verify` and `/pay` without an order need a verified login. `/`, `/live`, `/demo`, `/receipt`, `/bookings/0x…` and `/pay?order=…` stay open. The app calls `GET /api/me` and `PUT /api/me/traveller-check` after login, and `DELETE /api/me` from the wallet's "Delete account".
+With Firebase set, `/wallet`, `/scan`, `/test-qr`, `/top-up`, `/bookings`, `/activity`, `/move`, `/verify` and `/pay` without an order need a verified login. `/`, `/live`, `/demo`, `/receipt`, `/bookings/0x…` and `/pay?order=…` stay open. The app calls `GET /api/me` and `PUT /api/me/traveller-check` after login, and `DELETE /api/me` from the wallet's "Delete account".
 
 ## Notes
 - `/bookings/0x…` is one address for payer and seller: the connected wallet decides what may be done. Status and money come from the contract, not the API or the device.

@@ -65,11 +65,11 @@ test("bad entries are dropped", () => {
   assert.deepEqual(createPaymentStore(() => storage).list(), [payment(1)]);
 });
 
-test("at most 20 are kept, and no unfinished one is dropped", () => {
+test("at most 200 are kept, and no unfinished one is dropped", () => {
   const storage = memory();
   const kept = createPaymentStore(() => storage);
   kept.save(payment(0));
-  for (let n = 1; n <= 30; n++) kept.save(payment(n, { status: "refunded" }));
-  assert.equal(kept.list().length, 20);
-  assert.ok(kept.get(id(0)) && kept.get(id(30)) && !kept.get(id(1)));
+  for (let n = 1; n <= 230; n++) kept.save(payment(n, { status: "refunded" }));
+  assert.equal(kept.list().length, 200);
+  assert.ok(kept.get(id(0)) && kept.get(id(230)) && !kept.get(id(1)));
 });
