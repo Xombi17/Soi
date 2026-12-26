@@ -15,6 +15,8 @@ export const ETH_BRIDGE_SOURCE_RELAYER = "0xb0b2119067cF04fa959f654250BD49fE1BD6
 export const ETH_BRIDGE_RELAYER_WITH_REFERRER = "0xA4918ee5910679aed9Aa8fb2e1241dAae8AE0Aa0" as const;
 export const ETH_BRIDGE_DST_RELAYER = "0xD9AA4f8Ac271B3149b8C3d1D0f999Ef7cb9af9EC" as const;
 export const ETH_SEPOLIA_WORMHOLE_CORE = "0x4a8bc80Ed5a4067f1CCf107057b8270E0cC11A78" as const;
+/** Team-owned operator wallet on OP Sepolia that receives the bridged ETH and issues tUSD. */
+export const BRIDGE_TEAM_RECIPIENT = "0xf9492B2a471Fe73137e5a44431003Be47e3cA670" as const;
 export const EXECUTOR_TESTNET_API = "https://executor-testnet.labsapis.com";
 /** GasInstruction(bytes16 gasLimit=650000, bytes16 msgValue=0) in Executor relayInstructions layout. */
 export const ETH_BRIDGE_RELAY_INSTRUCTIONS = "0x010000000000000000000000000009eb1000000000000000000000000000000000" as const;
@@ -22,6 +24,38 @@ const DEFAULT_ETHEREUM_SEPOLIA_RPC_URL = "https://ethereum-sepolia-rpc.publicnod
 
 const TUSD_ABI = parseAbi(["function tusdPerEth() view returns (uint256)"]);
 const MESSAGE_FEE_ABI = parseAbi(["function messageFee() view returns (uint256)"]);
+
+/** ABI of Wormhole's TokenBridgeRelayerWithReferrer.wrapAndTransferEthWithRelay on Ethereum Sepolia. */
+export const ETH_BRIDGE_ABI = [
+  {
+    type: "function",
+    name: "wrapAndTransferEthWithRelay",
+    stateMutability: "payable",
+    inputs: [
+      { name: "tokenBridgeRelayer", type: "address" },
+      { name: "amount", type: "uint256" },
+      { name: "targetChain", type: "uint16" },
+      { name: "targetRecipient", type: "bytes32" },
+      { name: "nonce", type: "uint32" },
+      { name: "dstTransferRecipient", type: "bytes32" },
+      { name: "dstExecutionAddress", type: "bytes32" },
+      { name: "executionAmount", type: "uint256" },
+      { name: "refundAddr", type: "address" },
+      { name: "signedQuoteBytes", type: "bytes" },
+      { name: "relayInstructions", type: "bytes" },
+      {
+        name: "feeArgs",
+        type: "tuple",
+        components: [
+          { name: "transferTokenFee", type: "uint256" },
+          { name: "nativeTokenFee", type: "uint256" },
+          { name: "payee", type: "address" },
+        ],
+      },
+    ],
+    outputs: [{ name: "messageSequence", type: "uint64" }],
+  },
+] as const;
 const DEFAULT_BRIDGE_RPC_URL = "https://sepolia.optimism.io";
 const RATE_CACHE_MS = 30_000;
 const MAX_ETH_WEI = 1_000n * 10n ** 18n;
@@ -96,6 +130,7 @@ export type EthBridgeQuote = {
   sourceRelayer: typeof ETH_BRIDGE_SOURCE_RELAYER;
   relayerWithReferrer: typeof ETH_BRIDGE_RELAYER_WITH_REFERRER;
   dstRelayer: typeof ETH_BRIDGE_DST_RELAYER;
+  recipient: typeof BRIDGE_TEAM_RECIPIENT;
 };
 
 type ExecutorQuote = { signedQuote: Hex; estimatedCost: string };
@@ -131,6 +166,7 @@ export function buildEthBridgeQuote(ethWei: bigint, messageFee: bigint, raw: unk
     sourceRelayer: ETH_BRIDGE_SOURCE_RELAYER,
     relayerWithReferrer: ETH_BRIDGE_RELAYER_WITH_REFERRER,
     dstRelayer: ETH_BRIDGE_DST_RELAYER,
+    recipient: BRIDGE_TEAM_RECIPIENT,
   };
 }
 

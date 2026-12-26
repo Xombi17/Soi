@@ -14,7 +14,6 @@ export const ETH_TO_TUSD_SWAP = network.contracts.EthToTusdSwap.address as Hex;
 /** Ethereum Sepolia is the source chain for the direct Wormhole bridge. */
 export const ETH_SEPOLIA_CHAIN_ID = 11155111 as const;
 
-export const TUSD_BRIDGE_ABI = parseAbi(["function swap() payable returns (uint256)"]);
 export const TUSD_BALANCE_ABI = parseAbi(["function balanceOf(address owner) view returns (uint256)"]);
 
 /** Wormhole's TokenBridgeRelayerWithReferrer on Ethereum Sepolia (testnet). */
@@ -74,6 +73,18 @@ export type EthBridgeQuote = {
   sourceRelayer: Hex;
   relayerWithReferrer: Hex;
   dstRelayer: Hex;
+  recipient: Hex;
+};
+
+/** Result of the backend crediting tUSD for a verified bridge transaction. */
+export type BridgePayout = {
+  status: "pending" | "paid";
+  sourceTx: Hex;
+  sender: Hex;
+  ethWei: string;
+  tusdOut?: string;
+  payoutTxHash?: Hex;
+  reason?: "waiting_for_eth" | "payout_in_progress";
 };
 
 const MAX_ETH = 1_000n * 10n ** 18n;
@@ -99,16 +110,11 @@ export function quoteEthBridge(ethWei: bigint, signal?: AbortSignal): Promise<Et
   return request<EthBridgeQuote>(`/api/bridge/eth-quote?ethWei=${ethWei.toString()}`, undefined, 25_000, signal);
 }
 
-export const swapCall = (ethWei: bigint): Call => ({
-  chainId: TUSD_CHAIN_ID,
-  address: ETH_TO_TUSD_SWAP,
-  abi: TUSD_BRIDGE_ABI,
-  functionName: "swap",
-  args: [],
-  value: ethWei,
-});
+export function convertBridge(txHash: Hex, signal?: AbortSignal): Promise<BridgePayout> {
+  return request<BridgePayout>("/api/bridge/convert", { txHash }, 60_000, signal);
+}
 
-/** Direct source-chain transaction: wrap ETH, pay Wormhole/Executor fees, and start the transfer. */
+/** Direct source-chain transaction: wrap ETH, pay Wormhole/Executor fees, and send it to our team wallet. */
 export const ethBridgeCall = (quote: EthBridgeQuote, sender: Hex): Call => ({
   chainId: ETH_SEPOLIA_CHAIN_ID,
   address: quote.relayerWithReferrer,
@@ -118,7 +124,7 @@ export const ethBridgeCall = (quote: EthBridgeQuote, sender: Hex): Call => ({
     quote.sourceRelayer,
     BigInt(quote.ethWei),
     quote.dstWormholeChain,
-    pad(sender, { size: 32 }),
+    pad(quote.recipient, { size: 32 }),
     0,
     pad(quote.dstRelayer, { size: 32 }),
     pad(quote.dstRelayer, { size: 32 }),

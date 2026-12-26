@@ -47,6 +47,7 @@ test("direct Wormhole bridge call sends ETH to the Sepolia relayer contract", ()
     sourceRelayer: "0xb0b2119067cF04fa959f654250BD49fE1BD6F53c",
     relayerWithReferrer: "0xA4918ee5910679aed9Aa8fb2e1241dAae8AE0Aa0",
     dstRelayer: "0xD9AA4f8Ac271B3149b8C3d1D0f999Ef7cb9af9EC",
+    recipient: "0xf9492B2a471Fe73137e5a44431003Be47e3cA670",
   };
   const call = ethBridgeCall(quote, sender);
 
@@ -58,7 +59,7 @@ test("direct Wormhole bridge call sends ETH to the Sepolia relayer contract", ()
     quote.sourceRelayer,
     200000000000000n,
     10005,
-    pad(sender, { size: 32 }),
+    pad(quote.recipient, { size: 32 }),
     0,
     pad(quote.dstRelayer, { size: 32 }),
     pad(quote.dstRelayer, { size: 32 }),

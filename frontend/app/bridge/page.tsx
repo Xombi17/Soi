@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-export const metadata: Metadata = { title: "Bridge from Sepolia" };
+export const metadata: Metadata = { title: "Bridge & Convert" };
 
 export default async function Page() {
   if (process.env.NEXT_PUBLIC_BRIDGE === "on" && process.env.NEXT_PUBLIC_QUICKPAY === "live") {

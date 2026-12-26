@@ -28,7 +28,8 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/quote/preview` | Send `{qrPayload, thbAmount?}` without a wallet to estimate any valid tag 29 THB transfer. Returns `thbSatang`, `tokenAmount` and included `feeMicro` as decimal strings, plus `rate` and `eligible`. Both USDC fields use micro-units. Eligibility requires an approved recipient and at most 5 USDC. No order or signature is created. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
 | `GET /api/bridge/quote?ethWei=<wei>` | tUSD swap quote: reads `tusdPerEth()` from `EthToTusdSwap` on OP Sepolia and returns `chainId`, `ethWei`, `tusdOut`, `tusdPerEth`, `tusdDecimals: 6`, `swap` and `tusd`. `ethWei` is a positive decimal string up to 1,000 ETH. Rate cached 30 s; failures return `CHAIN_ERROR`. Limit 30/min. |
-| `GET /api/bridge/eth-quote?ethWei=<wei>` | Direct bridge quote: requests a fresh signed Wormhole Executor quote for Ethereum Sepolia (10002) → OP Sepolia (10005), reads the source core `messageFee()`, and returns the signed quote, relayer addresses, execution fee, message fee and total value in wei. Same input rules and `bridge` 30/min limit; failures return `CHAIN_ERROR`. |
+| `GET /api/bridge/eth-quote?ethWei=<wei>` | Direct bridge quote: requests a fresh signed Wormhole Executor quote for Ethereum Sepolia (10002) → OP Sepolia (10005), reads the source core `messageFee()`, and returns the signed quote, relayer addresses, execution fee, message fee, total value in wei and the team `recipient`. Same input rules and `bridge` 30/min limit; failures return `CHAIN_ERROR`. |
+| `POST /api/bridge/convert` | Body `{txHash}`. Verifies the Ethereum Sepolia transaction called `wrapAndTransferEthWithRelay` and sent ETH to the team wallet `0xf949…A670`, then idempotently credits tUSD (6 decimals) to the source wallet on OP Sepolia. The operator key swaps ETH via `EthToTusdSwap` and transfers tUSD. If the operator balance is below `amount + 0.0003 ETH`, returns 200 `{status:"pending", reason:"waiting_for_eth"}`; polling the same hash is safe. A paid response includes `tusdOut` and `payoutTxHash`. Limit `bridge` 30/min. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
 | `GET /api/order/:id/payout` | The stored ref and transRefHash plus current rail settings and simulation metadata including `provider`, `mode`, `ref`, `simulated`, `message`. Always `SIMULATED: no money was sent`. |
 | `GET /api/bank/health` | Bank rail health. In sandbox mode it asks the provider for an OAuth token. 503 when it fails or credentials are missing. |
@@ -80,10 +81,10 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `CHAIN_MODE` | `mock` | `mock` or `live`. Must be set in a Vercel production deployment. |
 | `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. An empty list blocks signed quotes and leaves previews available. |
 | `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
-| `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. |
+| `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. Bridge payouts also use `OPERATOR_KEY` (team bridge wallet `0xf949…A670`). |
 | `TREASURY_CHAIN_ID` | `10` | Mainnet. `11155420` is Optimism Sepolia. |
-| `BRIDGE_RPC_URL` | `https://sepolia.optimism.io` | Optional OP Sepolia RPC used only by `GET /api/bridge/quote` to read the tUSD swap rate. |
-| `ETHEREUM_SEPOLIA_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` | Optional Ethereum Sepolia RPC used by `GET /api/bridge/eth-quote` to read Wormhole's `messageFee()`. |
+| `BRIDGE_RPC_URL` | `https://sepolia.optimism.io` | Optional OP Sepolia RPC for bridge quotes, rate reads, tUSD payout and `POST /api/bridge/convert`. |
+| `ETHEREUM_SEPOLIA_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` | Optional Ethereum Sepolia RPC for `GET /api/bridge/eth-quote` (`messageFee()`) and verifying source transactions in `POST /api/bridge/convert`. |
 | `BOOKING_MODE` | `CHAIN_MODE` | `mock` or `live`, for booking alone. If Quick Pay goes live first, set `mock`, or the booking routes answer `CHAIN_ERROR`. |
 | `BOOKING_CHAIN_ID` | `42161` | Live booking. `421614` is Arbitrum Sepolia. |
 | `BOOKING_ADDRESS`, `ARBITRUM_RPC_URL` | empty | Required for live booking. |
