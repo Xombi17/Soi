@@ -14,6 +14,8 @@ export class ApiException extends Error {
   constructor(
     readonly code: ErrorCode,
     message: string,
+    // The code list is frozen, so some cases borrow a code whose usual status would mislead.
+    readonly status: number = STATUS[code],
   ) {
     super(message);
     this.name = "ApiException";
@@ -25,7 +27,7 @@ function body(code: ErrorCode, message: string, status: number): Response {
 }
 
 export function errorResponse(e: unknown): Response {
-  if (e instanceof ApiException) return body(e.code, e.message, STATUS[e.code]);
+  if (e instanceof ApiException) return body(e.code, e.message, e.status);
   // RPC errors can carry URLs with keys in them: log the original, never send it.
   console.error(e);
   return body("CHAIN_ERROR", "internal error", 500);
