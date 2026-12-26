@@ -60,6 +60,8 @@ blockchain/          Piyush   Foundry: contracts, tests, deploy scripts
 shared/contracts/    Piyush   ABIs (copied by script), addresses.json, EIP-712 types
 ```
 
+Each folder under `shared/` is its own package with its own `package.json`: `@ethcm/qr`, `@ethcm/api`, `@ethcm/contracts`.
+
 `shared/contracts/addresses.json`: per network: chain id, contract addresses, token address, court id. Keep a replaced address under `previous`. ABIs are copied from `blockchain/out` by a script and never edited by hand.
 
 Feature flags, so a half-working feature can be switched off:
