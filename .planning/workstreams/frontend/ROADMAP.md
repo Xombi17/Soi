@@ -1,0 +1,55 @@
+# Roadmap: frontend (Shreysh)
+
+## Overview
+
+Shreysh's stream. Owns `frontend/, shared/qr/`. Full detail: `docs/SPEC.md` sections 3 and 4.3.
+
+## Phases
+
+- [ ] **Phase 1: App scaffold, route map, `shared/qr` parser with tests (backend needs it in phase 2)** - 14:00-15:00
+- [ ] **Phase 2: All screens on fixtures, including failure states** - 15:00-18:30
+- [ ] **Phase 3: WalletConnect, real pay flow, camera/upload/paste, receipt, test QR generator** - 18:30-22:30
+- [ ] **Phase 4: Booking screens live, dispute status, ruling screen, evidence** - 22:30-03:00
+- [ ] **Phase 5: Mobile polish, empty and error states** - 03:00-05:00
+
+## Phase Details
+
+### Phase 1: App scaffold, route map, `shared/qr` parser with tests (backend needs it in phase 2)
+**Goal**: App scaffold, route map, `shared/qr` parser with tests (backend needs it in phase 2)
+**Depends on**: Nothing
+**Success Criteria** (what must be TRUE):
+  1. parser passes on 5 real Thai QR payloads
+**Window**: 14:00-15:00
+**Plans**: TBD
+
+### Phase 2: All screens on fixtures, including failure states
+**Goal**: All screens on fixtures, including failure states
+**Depends on**: Phase 1
+**Success Criteria** (what must be TRUE):
+  1. click-through demo with no wallet or network
+**Window**: 15:00-18:30
+**Plans**: TBD
+
+### Phase 3: WalletConnect, real pay flow, camera/upload/paste, receipt, test QR generator
+**Goal**: WalletConnect, real pay flow, camera/upload/paste, receipt, test QR generator
+**Depends on**: Phase 2
+**Success Criteria** (what must be TRUE):
+  1. pays the deployed contract on the demo phone
+**Window**: 18:30-22:30
+**Plans**: TBD
+
+### Phase 4: Booking screens live, dispute status, ruling screen, evidence
+**Goal**: Booking screens live, dispute status, ruling screen, evidence
+**Depends on**: Phase 3
+**Success Criteria** (what must be TRUE):
+  1. shows Disputed to Ruled with the split
+**Window**: 22:30-03:00
+**Plans**: TBD
+
+### Phase 5: Mobile polish, empty and error states
+**Goal**: Mobile polish, empty and error states
+**Depends on**: Phase 4
+**Success Criteria** (what must be TRUE):
+  1. no dead buttons
+**Window**: 03:00-05:00
+**Plans**: TBD

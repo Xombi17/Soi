@@ -4,4 +4,4 @@ Foundry project: `PromptPayTreasury` (Optimism mainnet) and `DisputablePromptPay
 
 Not initialised yet. Install libraries with `forge install` (git submodules). After pulling, run `git submodule update --init --recursive`.
 
-After a deploy, copy the ABI and address into `shared/`.
+After a deploy, copy the ABI and address into `shared/contracts/`.

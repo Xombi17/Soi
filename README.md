@@ -2,7 +2,7 @@
 
 A user scans a Thai PromptPay QR code and pays in USDC on Optimism. In the hackathon build, the THB payout to the merchant is **simulated**.
 
-Built for ETHChiangMai 2026. Spec: [.plans/promptpay-payfi-spec.md](.plans/promptpay-payfi-spec.md)
+Built for ETHChiangMai 2026. Spec: [docs/SPEC.md](docs/SPEC.md). Agents and people: start with [AGENTS.md](AGENTS.md)
 
 ## Folders
 
@@ -11,7 +11,7 @@ Built for ETHChiangMai 2026. Spec: [.plans/promptpay-payfi-spec.md](.plans/promp
 | [frontend/](frontend/) | Mobile web app | Vercel |
 | [backend/](backend/) | Quote, settle and order API | Vercel (separate project) |
 | [blockchain/](blockchain/) | Smart contracts, tests, deploy scripts | Optimism, Arbitrum Sepolia |
-| [shared/](shared/) | What the parts agree on: ABIs, API shapes, addresses | (used by the others) |
+| [shared/](shared/) | QR parser, API types, ABIs, addresses | (used by the others) |
 | [agent/](agent/) | Agent demo script for the Kleros track | Runs locally |
 | [docs/](docs/) | Demo script and submission notes | |
 
