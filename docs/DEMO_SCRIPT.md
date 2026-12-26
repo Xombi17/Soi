@@ -33,7 +33,7 @@ Read the live sentence on the page rather than memorising counts — they can ch
 - **We ran both test wallets (payer and seller) in every booking and payment shown.** Kleros and the contracts determined and executed the outcomes; we did not choose the rulings or write the payouts.
 - **Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes in disputes 260, 261 and 262.** The contract maps ruling 0 or 1 to seller-paid, 2 to payer refund, 3 to split.
 - The agent is **“an autonomous agent that follows fixed rules”** — it is **not an AI model**. Its rules live in code.
-- **Simulated:** THB merchant payouts, `DEMO-####` receipts and the traveller check (nobody's identity is verified). tUSD is our own test token: never call it USDT. **Real on testnet:** USDC escrow/refunds, Kleros Court 8 rulings, and the contract executing those rulings.
+- **Simulated:** THB merchant payouts, `DEMO-####` receipts and the traveller check (nobody's identity is verified; only a simulated outcome word is stored). **No real KYC or AML:** no identity, sanctions, PEP, wallet-risk, or transaction-monitoring checks are performed; testnet block-list and limit controls are demo-only (see `docs/AML-DEMO.md`). tUSD is our own test token: never call it USDT. **Real on testnet:** USDC escrow/refunds, Kleros Court 8 rulings, and the contract executing those rulings.
 
 ## Opening (15 seconds)
 

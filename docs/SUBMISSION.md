@@ -34,7 +34,7 @@ This is a hackathon prototype, **not registered or licensed**, and cannot launch
 ### What is real vs simulated
 
 - **Real on testnets:** test USDC custody, transfers and refunds; EIP-712 quote verification; refund timers; Kleros Court 8 disputes, rulings and payouts executed by the contract; the live API running on Optimism Sepolia and Arbitrum Sepolia.
-- **Simulated:** all THB payouts (no merchant or bank is paid); receipts label every slip `SIMULATED: no money was sent` and use `DEMO-####`; the traveller check is acted out (photos stay on the device, nobody's identity is verified). Payments accept **USDC only**. tUSD is our own test token, not USDC or USDT, and cannot be spent in Soi.
+- **Simulated:** all THB payouts (no merchant or bank is paid); receipts label every slip `SIMULATED: no money was sent` and use `DEMO-####`; the traveller check is acted out (photos stay on the device, nobody's identity is verified; only a simulated outcome word is stored). **No real KYC or AML:** no identity, sanctions, PEP, wallet-risk, or transaction-monitoring checks are performed. Payments accept **USDC only**. tUSD is our own test token, not USDC or USDT, and cannot be spent in Soi. Demo controls (testnet block list, caps, audit log) are described in `docs/AML-DEMO.md` and are not compliance features.
 - **No mainnet deployment.** No real money moves.
 
 ### Four real Kleros cases on Court 8 (Arbitrum Sepolia)

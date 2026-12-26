@@ -4,14 +4,15 @@ import { keyFor, subscribeUser } from "./account/session.ts";
 /**
  * A rehearsal of the traveller check that a licensed partner would run. The person's photos and details stay in the
  * page's memory, the result is simulated, and only the outcome word is kept: on this device, and with the account.
+ * This is not real KYC or AML: no identity, sanctions, PEP, or risk screening is performed.
  */
 /** What the demo controls can make happen. */
 export const TRAVELLERS = {
-  approved: "The check passes",
-  nochip: "Passport chip cannot be read",
-  expired: "Permission to stay has ended",
-  mismatch: "Face does not match",
-  pending: "Partner still reviewing",
+  approved: "The check passes (simulated)",
+  nochip: "Passport chip cannot be read (simulated)",
+  expired: "Permission to stay has ended (simulated)",
+  mismatch: "Face does not match (simulated)",
+  pending: "Partner still reviewing (simulated)",
 } as const;
 export type TravellerId = keyof typeof TRAVELLERS;
 export type Outcome = "approved" | "pending" | "expired" | "mismatch";
