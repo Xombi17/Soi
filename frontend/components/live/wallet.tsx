@@ -110,12 +110,12 @@ function BookingBalance() {
   );
 }
 
-function Row({ payment: { orderId, status, satang, usdc: micro } }: { payment: Payment }) {
+function Row({ payment: { orderId, status, satang, usdc: micro, receipt } }: { payment: Payment }) {
   const href = status === "settled" ? `/receipt?order=${orderId}` : status === "refunded" || status === "expired" ? null : `/pay?order=${orderId}`;
   const inside = (
     <>
       <i aria-hidden><Icon name="qr" /></i>
-      <p><b>Demo shop</b><span>{STATUS[status]}</span></p>
+      <p><b>Demo shop</b><span>{STATUS[status]}</span>{receipt && status === "settled" && <span className="mono">{receipt.ref}</span>}</p>
       <p><b>฿{baht(satang)}</b><span>{usdc(micro)} USDC</span></p>
     </>
   );
