@@ -7,19 +7,19 @@ created: 2026-12-26
 
 ## Current Position
 
-**Status:** Phases 3 and 5 plan 01 done on testnet; phase 4 waits for a ruling
-**Current Phase:** 4
+**Status:** Phases 1 to 4 and plan 05-01 done on testnet
+**Current Phase:** 5
 **Last Activity:** 2026-12-26
-**Last Activity Description:** 04-02 task 2 approved and the backend deployed with live booking on Arbitrum Sepolia; dispute 261 filed on court 8 at 17:46
+**Last Activity Description:** dispute 261 ruled 1 and paid out, read back through the deployed API; site deployed from `main` at `90366d7`, on demo data
 
 ## Progress
 
-**Phases Complete:** 3
-**Current Plan:** 04-02, task 4 (the ruling of dispute 261)
+**Phases Complete:** 4
+**Current Plan:** 05-02 (agent script), not started
 
 ## Session Continuity
 
-**Stopped At:** 04-02 task 4, waiting for the ruling of dispute 261. Team view: `.planning/CHECKLIST.md`
+**Stopped At:** phase 4 done. Open: the ruling of dispute 262 (Piyush's), then plan 05-02. Team view: `.planning/CHECKLIST.md`
 **Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
 **Decided 26 Dec, 19:10 (Varad):** the website stays on demo data, no real testnet payments from the app for now. Piyush runs everything on chain: give him the commands, not Varad. First one: `booking-testnet.mjs refund`, a third dispute meant to show a refund (260 ruled 0 and executed; 261 voted 1).
