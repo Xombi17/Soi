@@ -3,9 +3,10 @@
 | Route | Screen | Status | API calls | Wallet calls |
 | --- | --- | --- | --- | --- |
 | `/` | Landing page | built | none | none |
+| `/demo` | Live testnet walkthrough, optional `?order=0x…` | built | Bank health, sample slip verification, order, payout and booking status | No signature |
 | `/wallet` | App home: balance, both ways to pay, activity | built | none | none |
 | `/scan` | Scan a QR: camera, picture or pasted text | built | none | none |
-| `/pay` | Review and pay, with refund when the payout fails | built | `POST /api/quote`, `POST /api/settle`, `GET /api/order/:id` | `payPromptPay` |
+| `/pay` | Review a PromptPay amount, optionally switch to the test shop, pay an eligible order or refund | built | `POST /api/quote/preview`, `POST /api/quote`, `POST /api/settle`, `GET /api/order/:id` | `payPromptPay` |
 | `/receipt` | Simulated receipt | built | `GET /api/order/:id` | none |
 | `/test-qr` | Make a test QR and pick what happens | built | none | none |
 | `/top-up` | Test funds: faucet links when live, a simulated bridge in mock | built | none | none |

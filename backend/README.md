@@ -23,14 +23,18 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | Route | Note |
 | --- | --- |
 | `GET /api/health` | In live mode, 503 unless the RPC is on the chain, the address has code and both keys are the ones the contract names. The log says which failed. |
+| `POST /api/quote/preview` | Send `{qrPayload, thbAmount?}` without a wallet to estimate any valid tag 29 THB transfer. Returns `thbSatang`, `tokenAmount` and included `feeMicro` as decimal strings, plus `rate` and `eligible`. Both USDC fields use micro-units. Eligibility requires an approved recipient and at most 5 USDC. No order or signature is created. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
+| `GET /api/order/:id/payout` | The stored ref and transRefHash plus current rail settings and simulation metadata including `provider`, `mode`, `ref`, `simulated`, `message`. Always `SIMULATED: no money was sent`. |
+| `GET /api/bank/health` | Bank rail health. In sandbox mode it asks the provider for an OAuth token. 503 when it fails or credentials are missing. |
+| `POST /api/bank/slip/verify` | `{transRef, sendingBank, expectedThb?}`. KBank or SCB sandbox slip verification (or the local simulator); checks the amount when `expectedThb` is given. Never moves money. |
 | `POST /api/booking`, `GET /api/booking/:id` | Status is always `none` on mock booking. |
 | `GET /api/booking/:id/terms` | The exact bytes `termsHash` covers. |
 | `POST /api/booking/:id/evidence` | Up to 20 per booking. `GET` on the returned URI serves `{name, description}`: the description is Markdown, the payer's text quoted line by line, then the stored terms. |
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 
-Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
+Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
 
 ## After a lost connection
 
@@ -59,7 +63,7 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | Name | Default | Note |
 | --- | --- | --- |
 | `CHAIN_MODE` | `mock` | `mock` or `live`. Must be set in a Vercel production deployment. |
-| `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. Empty: every quote is NOT_ALLOWED. |
+| `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. An empty list blocks signed quotes and leaves previews available. |
 | `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
 | `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. |
 | `TREASURY_CHAIN_ID` | `10` | Mainnet. `11155420` is Optimism Sepolia. |
@@ -70,8 +74,43 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | empty | Both: state is in Redis. Neither: memory, only when both modes are `mock`. One alone is an error. |
 | `PUBLIC_API_URL` | origin of `req.url` | Base of `termsUri` and `evidenceUri`. `next start` puts `localhost` there, so set this if clients use another address. |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | Origins CORS allows, comma separated, each written as a browser sends it (`https://host`). Anything else fails the build. For the deployed API: `https://ethchiangmai.vercel.app,http://localhost:3000`. Read at build time, so set it where the build runs. |
+| `BANK_MODE` | `simulated` | `simulated` (local, offline) or `sandbox`. Every payout keeps the `DEMO-` ref and moves no money. |
+| `BANK_PROVIDER` | `simulated` | With `BANK_MODE=sandbox`: `simulated`, `kbank` or `scb`. Ignored in simulated mode. |
+| `KBANK_BASE_URL`, `KBANK_CONSUMER_KEY`, `KBANK_CONSUMER_SECRET` | sandbox URL and KBank's published Try API sandbox credentials | KBank OpenAPI sandbox: OAuth2 client credentials and `/v1/verslip/kbank/verify`. |
+| `SCB_BASE_URL`, `SCB_API_KEY`, `SCB_API_SECRET` | sandbox URL, keys empty | SCB OpenAPI sandbox: OAuth2 token and bill payment slip verification. Keys come from your SCB developer app; health is 503 without them. |
 
 `GET /api/health` describes Quick Pay only. `smoke.sh URL` expects both modes on mock.
+
+## Bank sandbox (KBank and SCB)
+
+The payout leg sits behind `BankRail` (`lib/bank`): `simulated` (default, offline), `kbank` and `scb`. The THB payout is still simulated in every mode: the ledger keeps the `DEMO-` reference and the payout endpoint says `SIMULATED: no money was sent`. Merchant transfer needs a bank product we do not have, so the sandbox adapters implement OAuth2, slip verification and the payout interface; only OAuth and slip verification contact the sandbox. Health checks OAuth. A successful sandbox slip is dummy data and cannot prove payment.
+
+- KBank OpenAPI sandbox (`openapi-sandbox.kasikornbank.com`) works out of the box with KBank's published Try API sandbox credentials: `POST /v2/oauth/token` (Basic auth, client credentials) and `POST /v1/verslip/kbank/verify` (returns dummy slip data). The local demo reads the existing public pair from `.planning/workstreams/backend/BANK-SANDBOX-BRIEF.md` on demand. Set both `KBANK_CONSUMER_KEY` and `KBANK_CONSUMER_SECRET` for a standalone backend without the brief. Both providers reject redirects and base URLs outside their documented sandboxes.
+- [SCB OpenAPI sandbox](https://developer.scb/assets/documents/api-reference-index/qr-payments/get-billpayment-transactions.html) (`api-sandbox.partners.scb/partners/sandbox`): `POST /v1/oauth/token` (`applicationKey`/`applicationSecret`) and `GET /v1/payment/billpayment/transactions/{transRef}?sendingBank=`. Needs `SCB_API_KEY` and `SCB_API_SECRET` from your SCB developer app.
+
+Run a server with the KBank sandbox rail and a mock chain:
+
+```bash
+pnpm --filter @ethcm/backend build
+CHAIN_MODE=mock BOOKING_MODE=mock BANK_MODE=sandbox BANK_PROVIDER=kbank \
+  ALLOWED_QR_OR_WALLETS=0066000000000,0x000000000000000000000000000000000000dEaD \
+  pnpm --filter @ethcm/backend start
+```
+
+Then, from the repo root:
+
+```bash
+node backend/scripts/bank-sandbox-demo.mjs                              # live KBank sandbox token + slip verify
+API_URL=http://localhost:3001 node backend/scripts/bank-sandbox-demo.mjs   # also checks our routes
+curl -sS -X POST http://localhost:3001/api/bank/slip/verify -H 'content-type: application/json' \
+  -d '{"transRef":"TESTREF001","sendingBank":"014","expectedThb":"1.00"}'
+```
+
+Send only sandbox references. Use a decimal string for `expectedThb`. Check `amountMatches` separately from `verified`.
+
+The live site exposes `/demo` when both frontend modes are live. The sample slip is independent of the payment. Optional `processingTx` and `settlementTx` links expire with the order after seven days. The payout reference and hash persist.
+
+After a Quick Pay settle, `GET /api/order/:id/payout` shows `provider`/`mode` beside the `DEMO-` ref. Default (`BANK_MODE` unset) is the local simulator, so tests and deploys need no network. `BANK_PROVIDER` is ignored unless `BANK_MODE=sandbox`.
 
 ## Testnet payment
 

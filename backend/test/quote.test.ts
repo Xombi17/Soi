@@ -4,6 +4,7 @@ import { concat, keccak256, recoverTypedDataAddress, stringToBytes, toHex } from
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { POST as postPreview } from "@/app/api/quote/preview/route";
 import { POST } from "@/app/api/quote/route";
 import { createMockChain } from "@/lib/chain/mock";
 import { createQuote, type QuoteDeps, type StoredOrder } from "@/lib/quote";
@@ -188,6 +189,51 @@ describe("createQuote", () => {
       .quote()
       .catch((e: Error) => e);
     expect((error as Error).message).toBe("QUOTE_SIGNER_KEY is not a valid private key");
+  });
+});
+
+describe("POST /api/quote/preview", () => {
+  const post = (qr: string, thbAmount?: string) =>
+    postPreview(new Request("http://test/api/quote/preview", {
+      method: "POST",
+      body: JSON.stringify({ qrPayload: qr, thbAmount }),
+    }), undefined);
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", async () => Response.json({ data: { amount: "33.80" } }));
+    vi.stubEnv("QUOTE_SIGNER_KEY", "invalid");
+  });
+
+  it("prices external recipients without a payer, signature, order or recipient details", async () => {
+    const other = qrPayload({ proxy: "0066811111111" });
+    const res = await post(other, "100");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      thbSatang: "10000",
+      tokenAmount: "2970415",
+      feeMicro: "11835",
+      rate: { thbPerUsdc: "33.80", source: "coinbase", spreadBps: 40 },
+      eligible: false,
+    });
+    await expect(setup().quote({ qrPayload: other })).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+  });
+
+  it("checks the payment cap separately from previewing a preset amount", async () => {
+    expect(await (await post(qrPayload({ amount: "100" }))).json()).toMatchObject({
+      thbSatang: "10000", eligible: true,
+    });
+    expect(await (await post(qrPayload({ amount: "500" }))).json()).toMatchObject({
+      thbSatang: "50000", eligible: false,
+    });
+  });
+
+  it("still checks the CRC and rejects conflicting amounts", async () => {
+    const fixed = qrPayload({ amount: "20" });
+    const damaged = fixed.replace("540220", "540221");
+    for (const res of [await post(damaged), await post(fixed, "21")]) {
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: { code: "BAD_QR" } });
+    }
   });
 });
 

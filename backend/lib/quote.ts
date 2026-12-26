@@ -11,7 +11,7 @@ import { keyAccount } from "@/lib/chain/settings";
 import { ApiException } from "@/lib/errors";
 import { parseDecimal } from "@/lib/money";
 import { parseQr } from "@/lib/qr";
-import { type Rate, usdcForSatang } from "@/lib/rate";
+import { getRate, type Rate, usdcForSatang } from "@/lib/rate";
 import type { Store } from "@/lib/store";
 
 const MAX_TOKEN_AMOUNT = 5_000_000n;
@@ -63,6 +63,20 @@ function amountInSatang(fromQr: bigint | null, typed: string | undefined): bigin
   if (satang === null) throw new ApiException("BAD_QR", "enter an amount: the QR has none");
   if (satang === 0n) throw new ApiException("BAD_QR", "amount must be above zero");
   return satang;
+}
+
+export async function previewQuote({ qrPayload, thbAmount }: Omit<QuoteRequest, "payer">) {
+  const qr = parseQr(qrPayload.trim());
+  const satang = amountInSatang(qr.satang, thbAmount);
+  const rate = await getRate();
+  const tokenAmount = usdcForSatang(satang, rate);
+  return {
+    thbSatang: satang.toString(),
+    tokenAmount: tokenAmount.toString(),
+    feeMicro: (tokenAmount - usdcForSatang(satang, rate, 0)).toString(),
+    rate,
+    eligible: isAllowedProxy(qr.proxyId) && tokenAmount <= MAX_TOKEN_AMOUNT,
+  };
 }
 
 export async function createQuote(

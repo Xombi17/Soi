@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as postEvidence } from "@/app/api/booking/[id]/evidence/route";
 import { POST as postBooking } from "@/app/api/booking/route";
+import { POST as postPreview } from "@/app/api/quote/preview/route";
 import { POST as postQuote } from "@/app/api/quote/route";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { createMemoryStore } from "@/lib/store/memory";
@@ -92,6 +93,7 @@ describe("limited routes", () => {
 
   it.each([
     ["quote", 20, (req: Request) => postQuote(req, undefined)],
+    ["preview", 20, (req: Request) => postPreview(req, undefined)],
     ["booking", 10, (req: Request) => postBooking(req, undefined)],
     ["evidence", 10, (req: Request) => postEvidence(req, context)],
   ])("POST %s answers 429 BUSY after %i requests", async (_, limit, post) => {
