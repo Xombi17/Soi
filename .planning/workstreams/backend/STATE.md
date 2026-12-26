@@ -7,25 +7,25 @@ created: 2026-12-26
 
 ## Current Position
 
-**Status:** Phase 3 in progress
-**Current Phase:** 3
+**Status:** Phases 3 and 5 plan 01 done on testnet; phase 4 waits for a ruling
+**Current Phase:** 4
 **Last Activity:** 2026-12-26
 **Last Activity Description:** 04-02 task 2 approved and the backend deployed with live booking on Arbitrum Sepolia; dispute 261 filed on court 8 at 17:46
 
 ## Progress
 
-**Phases Complete:** 2
-**Current Plan:** 03-03, task 3 (code done; Varad runs the payment)
+**Phases Complete:** 3
+**Current Plan:** 04-02, task 4 (the ruling of dispute 261)
 
 ## Session Continuity
 
-**Stopped At:** 03-03 task 3, waiting for the output of `pay-testnet.mjs`. Team view: `.planning/CHECKLIST.md`
-**Resume File:** `.continue-here.md` next to .planning/workstreams/backend/phases/03-real-optimism-client-settle-sequence-redis-lock-deploy-to-ve/03-03-PLAN.md
+**Stopped At:** 04-02 task 4, waiting for the ruling of dispute 261; and Varad's approval to put Quick Pay on testnet on the deployed API. Team view: `.planning/CHECKLIST.md`
+**Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
 **Next, in order:**
 1. Phase 4: 04-01 and 04-03 are done, merged into `varad` and deployed in mock mode (16:37: remote smoke 19 of 19, CORS for both frontends). 04-02 comes last.
    Pull requests 9 to 12 are merged: `main` has everything on `varad` up to `1ff49ef`, Piyush's work at `8055f7b` included. `forge test` was not run at the merge (no Foundry on this machine). The deployed backend still runs the build from 16:37.
-2. 03-03 task 3: code merged into `varad` (`origin/piyush` at `8055f7b` included). Varad runs the payment, because agents may not use the keys: `backend/README.md`, "Testnet payment". Then record the tx hashes in `03-03-SUMMARY.md`. The operator wallet has 0.003 test ETH.
+2. 03-03 is done: a testnet payment reached `Settled` (`03-03-SUMMARY.md`). Next, with Varad's approval, Quick Pay on testnet on the deployed API: `CHAIN_MODE=live`, `TREASURY_CHAIN_ID=11155420`, `TREASURY_ADDRESS`, `OPTIMISM_RPC_URL`, and Varad types `QUOTE_SIGNER_KEY` and `OPERATOR_KEY` into Vercel. Without `TREASURY_CHAIN_ID` it would be mainnet.
 3. 03-03 task 4, mainnet: out of scope until the demo (Varad, 26 Dec). Ask Varad before reopening it. If Quick Pay goes live before booking, set `BOOKING_MODE=mock`.
 4. 05-01 is done (`05-01-SUMMARY.md`), not deployed. 05-02 comes after 04-02 and has not been through the plan checker.
 5. 04-02 is unblocked on Piyush's side: `ProtectedBooking` is at `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` on Arbitrum Sepolia, deploy block 341183149, ABI in `@ethcm/contracts`, merged into `varad`. Task 1 is done (`04-02-SUMMARY.md`, in progress). Task 2: Varad approved the deploy to the same project and the test spending. Deployed about 17:45: remote smoke 19 checks, 1 failed, the expected one (dispute tx of a booking never offered on chain). Wallets are funded and their keys are in `backend/.env.testnet.local`. Task 3 is done: dispute 261, ids in `04-02-SUMMARY.md`. Next is task 4: the ruling. A hook stops agents from loading the keys file, so Varad runs scripts that need it. File the dispute by 02:00, 04:00 at the latest: court 8 usually rules in 60 to 95 min. Court 34 on Arbitrum One needs about 18 h for the appeal period alone, so not before the deadline.

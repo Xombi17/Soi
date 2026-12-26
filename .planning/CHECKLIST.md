@@ -5,11 +5,11 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 ## Do now
 
 **Varad**
-- [ ] Run the testnet payment: `backend/README.md`, "Testnet payment"
-- [ ] Make two Arbitrum Sepolia wallets: payer with 3 test USDC and 0.005 ETH, seller with a little ETH
+- [x] Run the testnet payment: `backend/README.md`, "Testnet payment"
+- [x] Make two Arbitrum Sepolia wallets: payer with 3 test USDC and 0.005 ETH, seller with a little ETH
 - [x] Get `varad` into `mergedTest`, then `main`: the others need phase 4 and `@ethcm/contracts`
 - [ ] Ask the Kleros sponsor: does a testnet court 8 ruling count, or an open dispute on court 34?
-- [ ] Put the deployed backend on testnet (`CHAIN_MODE=live`, `BOOKING_MODE=mock`) once the payment works
+- [ ] Put Quick Pay on testnet on the deployed backend (booking is live there already)
 - [ ] Agent script on testnet, after booking works
 
 **Piyush**
@@ -17,7 +17,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 - [x] `ProtectedBooking` with tests, on Arbitrum Sepolia, **by midnight** (Piyush's report)
 - [ ] Dispute template with labelled answers and an `/ipfs/` policy
 - [ ] Send the address, deploy block and ABI in `@ethcm/contracts` (on `piyush` and `varad`; still to reach `main`)
-- [ ] Test on the 60 s deploy: refund after the timer works, refund during Processing reverts, refund after the timeout works
+- [x] Test on the 60 s deploy: refund after the timer works, refund during Processing reverts, refund after the timeout works
 - Mainnet: out of scope until the demo
 
 **Shreysh**
@@ -45,10 +45,10 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 ## Acceptance checks (spec section 8)
 | Check | State |
 | --- | --- |
-| Real USDC payment on Optimism reaches `Settled` | Testnet only, by Piyush's own script. Not through our backend or app yet |
-| `markProcessing` and `recordSettlement` hashes recorded | Testnet, in `blockchain/README.md`. Ours: not yet |
-| Refund timing works on the 60 s deploy | Passes in contract tests. Not tried on chain |
-| Settling twice gives one settlement | Passes in tests and on the mock. Not tried on chain |
+| Real USDC payment on Optimism reaches `Settled` | Testnet: done through our backend (`03-03-SUMMARY.md`). Not from the app yet. Mainnet out of scope |
+| `markProcessing` and `recordSettlement` hashes recorded | Testnet: recorded, in `blockchain/README.md` and `03-03-SUMMARY.md` |
+| Refund timing works on the 60 s deploy | Done on testnet by Piyush (`blockchain/README.md`) |
+| Settling twice gives one settlement | Done on testnet: settled twice, one `Settled` event |
 | QR outside the allowlist gets no quote | Done, passes on the deployed API |
 | Every slip shows SIMULATED and `DEMO-` | On the app's demo screens. Check again with real receipts |
 | One booking: offer, accept, dispute, ruling | Testnet: offered, accepted and disputed through our API (dispute 261, court 8). Ruling pending |
