@@ -36,7 +36,7 @@ export default function Landing() {
             </div>
           </WalletHero>
 
-          <section className="band local" data-place="local">
+          <section className="band local" id="features" data-place="local">
             <Reveal><h2>Made for travellers. Spend like a local<Dot /></h2></Reveal>
             <Bits />
           </section>
@@ -47,7 +47,7 @@ export default function Landing() {
 
           <TwoModes />
 
-          <section className="band questions" id="questions" data-place="airport">
+          <section className="band questions" id="faq" data-place="airport">
             <Reveal><h2><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
             <Reveal><Questions /></Reveal>
           </section>

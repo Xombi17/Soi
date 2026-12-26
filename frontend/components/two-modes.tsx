@@ -118,7 +118,7 @@ export function TwoModes() {
   const sampleUsdc = usdc(satangToUsdcMicro(COFFEE_SATANG));
 
   return (
-    <section className="band modes" data-place="bazaar" aria-labelledby="modes-title">
+    <section className="band modes" id="modes" data-place="bazaar" aria-labelledby="modes-title">
       <Reveal className="modes-head">
         <p className="mono modes-kicker">Two ways to pay</p>
         <h2 id="modes-title">One wallet. Two modes<Dot /></h2>

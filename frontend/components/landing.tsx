@@ -3,29 +3,63 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Logo } from "@/components/soi";
 
-const LINKS = [["how", "How it works"], ["quick-pay", "Quick Pay"], ["protected-booking", "Protected Booking"], ["questions", "Questions"]] as const;
+const SECTION_LINKS = [
+  ["features", "Features"],
+  ["how", "How it works"],
+  ["modes", "Two modes"],
+  ["faq", "FAQ"],
+] as const;
 
-/** Stays at the top. The underline follows the section being read; small screens get the same links in a sheet. */
+const APP_LINKS = [
+  ["/wallet", "Wallet"],
+  ["/scan", "Scan to pay"],
+  ["/bookings", "Bookings"],
+  ["/test-qr", "Make a test QR"],
+] as const;
+
+/** Stays at the top. The underline follows the section being read; small screens get the sections and app routes in a sheet. */
 export function SiteBar() {
   const [here, setHere] = useState<string>();
   const menu = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const seen = new IntersectionObserver((es) => {
-      for (const e of es) setHere((h) => (e.isIntersecting ? e.target.id : h === e.target.id ? undefined : h));
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    for (const [id] of LINKS) { const el = document.getElementById(id); if (el) seen.observe(el); }
-    return () => seen.disconnect();
+    const ids = SECTION_LINKS.map(([id]) => id);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const probe = window.innerHeight * 0.35;
+      let active: string | undefined;
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= probe && r.bottom >= probe) { active = id; break; }
+      }
+      setHere(active);
+    };
+    const ask = () => { frame ||= requestAnimationFrame(update); };
+    update();
+    addEventListener("scroll", ask, { passive: true });
+    addEventListener("resize", ask);
+    return () => { removeEventListener("scroll", ask); removeEventListener("resize", ask); cancelAnimationFrame(frame); };
   }, []);
   const close = () => menu.current?.close();
   return (
     <header className="site-bar">
       <a href="#top" aria-label="Soi, back to the top"><Logo /></a>
-      <nav aria-label="Main">{LINKS.map(([id, name]) => <a key={id} href={`#${id}`} aria-current={here === id ? "true" : undefined}>{name}</a>)}</nav>
+      <nav aria-label="Main">
+        {SECTION_LINKS.map(([id, name]) => (
+          <a key={id} href={`#${id}`} aria-current={here === id ? "true" : undefined}>{name}</a>
+        ))}
+        <Link href="/test-qr">Test QR</Link>
+      </nav>
       <Link className="btn ink small" href="/wallet">Open demo <Icon name="out" /></Link>
       <button className="site-menu" aria-haspopup="dialog" aria-label="Menu" onClick={() => menu.current?.showModal()}><i /><i /></button>
       <dialog ref={menu} className="sheet site-sheet" aria-label="Menu" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-        <nav aria-label="Main">{LINKS.map(([id, name]) => <a key={id} href={`#${id}`} onClick={close}>{name}<Icon name="go" /></a>)}</nav>
-        <Link className="btn go" href="/wallet">Open demo <Icon name="out" /></Link>
+        <p className="site-sheet-label mono">On this page</p>
+        <nav aria-label="On this page">{SECTION_LINKS.map(([id, name]) => <a key={id} href={`#${id}`} onClick={close}>{name}<Icon name="go" /></a>)}</nav>
+        <p className="site-sheet-label mono">App routes</p>
+        <nav aria-label="App routes">{APP_LINKS.map(([href, name]) => <Link key={href} href={href} onClick={close}>{name}<Icon name="out" /></Link>)}</nav>
+        <Link className="btn go" href="/wallet" onClick={close}>Open demo <Icon name="out" /></Link>
         <button className="btn line" onClick={close}>Close</button>
       </dialog>
     </header>
