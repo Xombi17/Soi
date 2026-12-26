@@ -16,8 +16,8 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `ProtectedBooking` implemented/tested/deployed (28 tests): agreed getter/event, 3-word `extraData` (kit 1), template registered in constructor, rule never reverts for rulings 0–3 and is idempotent after Ruled.
 - `@ethcm/contracts`: `addresses.json` (with deployBlock/templateId), generated `abi/PromptPayTreasury.json` + `abi/ProtectedBooking.json`, EIP-712 helpers, 12 tests.
 - Mainnet is out of scope for now; not deployed.
-- `extraData` 3-word encoding agreed by all three (Shreysh commit `338fb1f`); shared `docs/SPEC.md` edit pending the user's separate PR go-ahead.
-- PR #13 open for `piyush → mergedTest`.
+- `extraData` 3-word encoding agreed by all three (Shreysh commit `338fb1f`); merged via PR #22 (`docs/SPEC.md` §0 row 7 and §3.2).
+- PR #13 and docs PRs #22/#23 merged; flow GUI and ruling docs are on `piyush`.
 
 ## Deployments
 
@@ -32,7 +32,7 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `ProtectedBooking`: `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` (deployBlock 341183149; deploy tx `0x230596c5...4a5f30`)
 - USDC `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d`; KlerosCore `0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479`; registry `0xe763d31Cb096B4bc7294012B78FC7F148324ebcb`; courtId 8; minJurors 3; templateId 216; extraData = `abi.encode(uint256(8), uint256(3), uint256(1))`.
 - Templates: `script/templates/booking-template.arbitrumSepolia.json` + `booking-mappings.json`; policyURI `/ipfs/QmTaZuQjJT9NZCYsqyRmEwLb1Vt3gme1a6BS4NQLiWXtH2`; answers labelled 1 pay seller, 2 refund payer, 3 split.
-- Smoke booking released (0.1 USDC, tx hashes in README). Court 8 test dispute `260` filed with evidence submitted; awaiting ruling. Varad's backend live booking flow can now use the contract; frontend sends `submitEvidence` as a second tx from payer wallet.
+- Smoke booking released (0.1 USDC). Court 8 dispute `260` ruled `0` at 19:01 +07: seller paid `0.1 USDC` in full, payer 0; booking status 5 (Ruled tx `0x20a8…cf22`, block `341206692`). Dispute `261` still Disputed (checked 19:05 +07). Varad's backend live booking flow can use the contract; frontend sends `submitEvidence` as a second tx from payer wallet.
 - Mainnet is out of scope for now (testnet only).
 
 ## Stack and traps
@@ -45,5 +45,5 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - Flow check GUI: `blockchain/flow-gui/` static blueprint monitor; serve with `python3 -m http.server 4173 --bind 127.0.0.1` and open `/blockchain/flow-gui/`. Read-only RPC, no wallet, no build deps; auto-refresh 10s.
 - Keys only in `blockchain/.env` (gitignored, mode 600); Forge loads it automatically for scripts. Never print or commit it.
 - Team treasury is live; don't change quoteSigner/operator/processingTimeout without telling Varad (current team keys 0x0B0D…79Bf / 0xf949…A670, 600s). Payer wallet 0x86C2…aFe1 is shared with Varad—coordinate before sending.
-- Open docs PRs #22 (SPEC 3.2 + 3-word extraData) and #23 (README contracts section); flow GUI is on the `piyush` branch.
+- Docs PRs #22 (SPEC 3.2 + 3-word extraData) and #23 (README contracts section) merged at 18:58 +07; flow GUI is on the `piyush` branch.
 - Never hand-edit `shared/contracts/abi/*.json`; regenerate with `sync-abi.mjs`.
