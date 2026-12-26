@@ -5,6 +5,8 @@ created: 2026-12-26
 
 # Project State
 
+**Quick Pay cap removal pending:** A read-only Optimism Sepolia simulation at 5.000001 USDC returned `over cap` from the deployed treasury. After Piyush provides a replacement testnet deployment, update the API, checkout and testnet runner together. Verify a payment above 5 USDC through settlement and preserve access to old orders before switching production.
+
 ## Current Position
 
 **Status:** All five phases done on testnet; phase 5 verified (`05-UAT.md`, 6 of 6)

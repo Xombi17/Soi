@@ -55,6 +55,7 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Quick Pay cap removal requested.** Piyush: update the Quick Pay portion of spec 3.2 with team agreement, remove the fixed cap from PromptPayTreasury, then test and deploy a replacement on Optimism Sepolia. Share its address and deployment block for the API and frontend cutover. Preserve access to existing orders on the old contract. The request applies to Quick Pay. Keep ProtectedBooking's separate limit.
 - **Last updated:** 26 Dec, 22:16
 - **Unsigned preview** Scan a supported PromptPay QR and enter an amount for the rate, fee and total. Use test shop switches to the approved demo recipient with the same amount and checks eligibility again. Test USDC goes to the treasury, never to the original recipient. Above 5 USDC, choose a smaller amount.
 - **PromptPay review** Scanning a valid static phone QR allows manual entry. Live review now shows masked details with an explicit reveal button. A non-team QR returned NOT_ALLOWED from the deployed quote API. Browser testing used locally decoded pixels because Obscura returned a zero-size bitmap. Confirm native photo upload and camera scanning on a phone.
