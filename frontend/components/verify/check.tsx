@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calm } from "@/components/motion";
 import { Bar, Dot, Icon, Note, Rows, Screen, Track, type Step } from "@/components/soi";
-import { nextAfter, outcomeFor, saveOutcome, TRAVELLERS, useOutcome, type Entrance, type Outcome, type TravellerId } from "@/lib/verify";
+import { nextAfter, outcomeFor, saveOutcome, stayEnded, TRAVELLERS, useOutcome, type Entrance, type Outcome, type TravellerId } from "@/lib/verify";
 import { Frame, Pick, Results } from "./photo";
 import { inspect, passes, useObjectUrls, type Picked } from "./pictures";
 import { Face, SelfieControls, useSelfie, type Shot } from "./selfie";
@@ -19,22 +19,31 @@ const ONWARD: Record<Entrance, string> = { "/wallet": "Open your wallet", "/scan
 const LINE: Record<Outcome, [number, string]> = { approved: [5, ""], pending: [4, "Still reviewing"], expired: [2, "Permission to stay has ended"], mismatch: [0, "Face does not match"] };
 type Page = "passport" | "stay";
 const EMPTY = { name: "", nation: "", job: JOBS[0], use: USES[0] };
+// en-CA writes a date as YYYY-MM-DD, in the person's own time zone.
+const today = () => new Date().toLocaleDateString("en-CA");
 
 export function Check() {
   const next = nextAfter(useSearchParams().get("next"));
   const router = useRouter();
   // Until a check is stored the app sends people back here, so the way out is the website.
-  const first = useOutcome() === null;
+  const stored = useOutcome();
+  const first = stored === null;
   const [step, setStep] = useState(START);
   const [choice, setChoice] = useState<TravellerId>("approved");
   // Everything about the person lives in these, in memory, until the result.
   const [pages, setPages] = useState<Partial<Record<Page, Picked>>>({});
   const [shot, setShot] = useState<Shot>();
   const [until, setUntil] = useState("");
+  const [late, setLate] = useState(false);
   const [about, setAbout] = useState(EMPTY);
   const [result, setResult] = useState<{ outcome: Outcome; firstName: string }>({ outcome: "approved", firstName: "" });
   const [busy, setBusy] = useState(false);
   const [at, setAt] = useState(0);
+  // Set by anything the person does here, so that a stored outcome arriving late from the account cannot move them.
+  const [fresh, setFresh] = useState(false);
+  // Someone who comes back is shown how their check ended.
+  const back = step === START && !fresh && stored ? stored : null;
+  const view = back ? RESULT : step;
   const urls = useObjectUrls();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   // Bumped whenever the step changes, so that a picture still being opened is thrown away.
@@ -45,13 +54,13 @@ export function Check() {
   const stop = () => { visit.current++; timers.current.forEach(clearTimeout); timers.current = []; };
   useEffect(() => stop, []);
   const after = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)); };
-  const go = (to: number) => { stop(); setBusy(false); moved.current = true; setStep(to); };
+  const go = (to: number) => { stop(); setBusy(false); setLate(false); setFresh(true); moved.current = true; setStep(to); };
   // Before paint, so that the arrivals are measured from the top of the new step.
   useLayoutEffect(() => {
     if (!moved.current) return;
     scrollTo({ top: 0, behavior: "instant" });
     title.current?.focus({ preventScroll: true });
-  }, [step]);
+  }, [view]);
 
   const wipe = () => { urls.wipe(); setPages({}); setShot(undefined); setUntil(""); setAbout(EMPTY); };
 
@@ -66,7 +75,7 @@ export function Check() {
     setPages((p) => ({ ...p, [page]: picked }));
     if (calm()) setBusy(false); else after(1300, () => setBusy(false));
   };
-  const clearPage = (page: Page) => { urls.drop(pages[page]?.url); setPages((p) => ({ ...p, [page]: undefined })); };
+  const clearPage = (page: Page) => { setLate(false); urls.drop(pages[page]?.url); setPages((p) => ({ ...p, [page]: undefined })); };
 
   const retake = () => { urls.drop(shot?.url); setShot(undefined); };
   const camera = useSelfie(shot, (blob, from) => { urls.drop(shot?.url); setShot({ url: urls.make(blob), from }); });
@@ -86,8 +95,7 @@ export function Check() {
     go(RESULT);
   };
   const send = () => {
-    // en-CA writes a date as YYYY-MM-DD, in the person's own time zone.
-    const outcome = outcomeFor(choice, until, new Date().toLocaleDateString("en-CA"));
+    const outcome = outcomeFor(choice, until, today());
     if (calm()) return finish(outcome);
     go(CHECKING);
     setAt(0);
@@ -98,10 +106,11 @@ export function Check() {
   // The camera hook belongs to this component, so leaving the step has to switch it off by hand.
   const leave = (to: number) => { camera.setState("idle"); go(to); };
   const restart = () => { wipe(); go(START); };
-  const skip = () => { wipe(); saveOutcome("approved"); router.push(next); };
+  // Skipping from the start page stores a result, which must not show on the way out.
+  const skip = () => { if (view === START) setFresh(true); wipe(); saveOutcome("approved"); router.push(next); };
 
-  const { outcome } = result;
-  const heading = step !== RESULT ? TITLES[step]
+  const { outcome, firstName } = back ? { outcome: back, firstName: "" } : result;
+  const heading = view !== RESULT ? TITLES[view]
     : { approved: "Check done", pending: "Your check is still open", expired: "Your permission to stay has ended", mismatch: "The face did not match" }[outcome];
   const h1 = <h1 ref={title} tabIndex={-1}>{heading}<Dot /></h1>;
   const demo = (
@@ -116,10 +125,10 @@ export function Check() {
       <button type="button" onClick={skip}>Skip the check</button>
     </details>
   );
-  const simulated = <p className="vf-quiet">Simulated check. Nobody has verified your identity.</p>;
+  const simulated = <p className="vf-quiet">{outcome === "approved" ? "Demo check complete. " : ""}This is a simulation, so no real ID was verified.</p>;
 
   let lead, body;
-  if (step === START) {
+  if (view === START) {
     lead = <>{h1}<p className="vf-why">Before a traveller can pay shops in Thailand, a licensed partner has to check who they are. You do this once.</p></>;
     body = <>
       <Rows rows={[["file", "Passport", ""], ["calendar", "Proof of your stay in Thailand", ""], ["picture", "A selfie", ""]]} />
@@ -128,7 +137,7 @@ export function Check() {
       <div className="vf-act"><button type="button" className="btn go wide" onClick={() => go(PASSPORT)}>Start <Icon name="go" /></button></div>
       {demo}
     </>;
-  } else if (step === PASSPORT || step === STAY) {
+  } else if (view === PASSPORT || view === STAY) {
     const page: Page = step === PASSPORT ? "passport" : "stay";
     const picked = pages[page];
     const shown = !busy && picked;
@@ -139,8 +148,9 @@ export function Check() {
       {!picked && !busy && <p className="vf-quiet">{page === "passport" ? "The page with your photo, flat and in good light." : "Your entry stamp or visa page."}</p>}
       {shown && <Results picked={picked} />}
       {good && page === "stay" && (
-        <form id="vf-stay" onSubmit={(e) => { e.preventDefault(); go(SELFIE); }}>
-          <label className="field"><span>You may stay until</span><input type="date" required value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+        <form id="vf-stay" className="vf-form" onSubmit={(e) => { e.preventDefault(); if (stayEnded(until, today())) setLate(true); else go(SELFIE); }}>
+          <label className="field"><span>You may stay until</span><input type="date" required aria-invalid={late || undefined} value={until} onChange={(e) => { setLate(false); setUntil(e.target.value); }} /></label>
+          {late && <div role="alert"><Note icon="alert" loud>That date has already passed. Check the year, for example 2027.</Note></div>}
         </form>
       )}
       {!picked && !busy ? (
@@ -157,10 +167,10 @@ export function Check() {
           <button type="button" className="btn line wide" onClick={() => clearPage(page)}>Use another photo</button>
         </> : <div className="vf-act"><button type="button" className="btn go wide" onClick={() => clearPage(page)}>Use another photo</button></div>}
     </>;
-  } else if (step === SELFIE) {
+  } else if (view === SELFIE) {
     lead = <>{h1}<Face camera={camera} /></>;
     body = <SelfieControls camera={camera} onFile={chooseSelfie} onRetake={retake} onNext={() => leave(ABOUT)} />;
-  } else if (step === ABOUT) {
+  } else if (view === ABOUT) {
     lead = <>{h1}<p className="vf-why">Kept in this page only, and wiped when you finish.</p></>;
     body = <>
       <form id="vf-about" className="vf-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -171,8 +181,8 @@ export function Check() {
       </form>
       <div className="vf-act"><button className="btn go wide" form="vf-about">Send for checking <Icon name="go" /></button></div>
     </>;
-  } else if (step === CHECKING) {
-    const made = outcomeFor(choice, until, new Date().toLocaleDateString("en-CA"));
+  } else if (view === CHECKING) {
+    const made = outcomeFor(choice, until, today());
     const [n, why] = LINE[made];
     lead = <>{h1}<p className="vf-why">Nothing is sent anywhere. These steps are acted out.</p></>;
     body = <Track steps={CHECKS.map((name, i): Step => {
@@ -189,7 +199,7 @@ export function Check() {
       {outcome === "approved" && (
         <div className="ticket vf-ticket">
           <p className="mono">Traveller</p>
-          <p className="ticket-word">{result.firstName}</p>
+          {firstName && <p className="ticket-word">{firstName}</p>}
           <p className="vf-checked">CHECKED</p>
         </div>
       )}
@@ -198,6 +208,7 @@ export function Check() {
       {choice === "nochip" && <Note>The chip was not read, so a person would compare a second document. Simulated.</Note>}
       {simulated}
       <div className="vf-act"><Link className="btn go wide" href={next}>{ONWARD[next]} <Icon name="go" /></Link></div>
+      <button type="button" className="btn line wide" onClick={restart}>Do the check again</button>
     </> : <>
       <p className="vf-why">{{
         pending: "A partner would look again and tell you the answer. Until then, baht cannot be paid out.",
@@ -215,9 +226,9 @@ export function Check() {
     </>;
   }
 
-  const inSteps = step >= PASSPORT && step <= ABOUT;
+  const inSteps = view >= PASSPORT && view <= ABOUT;
   return (
-    <Screen className={`split verify vf-${step}`}>
+    <Screen className={`split verify vf-${view}`}>
       <Bar title="Traveller check" back={inSteps ? undefined : first ? "/" : "/wallet"} here="wallet" demo />
       <main>
         {inSteps && (
@@ -226,8 +237,8 @@ export function Check() {
             <p><span className="sr">Step {step} of 4</span>{[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= step || undefined} aria-hidden />)}</p>
           </div>
         )}
-        <section key={`lead-${step}`} className="split-lead">{lead}</section>
-        <section key={`body-${step}`} className="split-body">{body}</section>
+        <section key={`lead-${view}`} className="split-lead">{lead}</section>
+        <section key={`body-${view}`} className="split-body">{body}</section>
       </main>
     </Screen>
   );
