@@ -10,7 +10,7 @@ created: 2026-12-26
 **Status:** Phase 3 in progress
 **Current Phase:** 3
 **Last Activity:** 2026-12-26
-**Last Activity Description:** 04-01 and 04-03 built, reviewed and deployed in mock mode; frontend deployed
+**Last Activity Description:** 05-01 built and reviewed, not deployed; Piyush deployed ProtectedBooking on Arbitrum Sepolia
 
 ## Progress
 
@@ -27,8 +27,8 @@ created: 2026-12-26
    Pull requests 9 to 12 are merged: `main` has everything on `varad` up to `1ff49ef`, Piyush's work at `8055f7b` included. `forge test` was not run at the merge (no Foundry on this machine). The deployed backend still runs the build from 16:37.
 2. 03-03 task 3: code merged into `varad` (`origin/piyush` at `8055f7b` included). Varad runs the payment, because agents may not use the keys: `backend/README.md`, "Testnet payment". Then record the tx hashes in `03-03-SUMMARY.md`. The operator wallet has 0.003 test ETH.
 3. 03-03 task 4, mainnet: ask Varad first. If Quick Pay goes live before booking, set `BOOKING_MODE=mock`.
-4. 05-01 can be built any time: `/gsd-execute-phase 5 --wave 1 --ws backend`. 05-02 comes after 04-02. Neither plan has been through the plan checker.
-5. 04-02 when `ProtectedBooking` is on Arbitrum Sepolia. File the dispute by 02:00, 04:00 at the latest: court 8 usually rules in 60 to 95 min. Court 34 on Arbitrum One needs about 18 h for the appeal period alone, so not before the deadline.
+4. 05-01 is done (`05-01-SUMMARY.md`), not deployed. 05-02 comes after 04-02 and has not been through the plan checker.
+5. 04-02 is unblocked on Piyush's side: `ProtectedBooking` is at `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` on Arbitrum Sepolia, deploy block 341183149, ABI in `@ethcm/contracts` on `origin/piyush` (`9b05a4c`), not merged here yet. Task 1 (ABI, 3-word `extraData`) needs that merge only. Task 2 needs Varad: approval and two funded wallets. File the dispute by 02:00, 04:00 at the latest: court 8 usually rules in 60 to 95 min. Court 34 on Arbitrum One needs about 18 h for the appeal period alone, so not before the deadline.
 
 **Deploying the frontend:** Vercel project `ethchiangmai`, root directory `frontend`, https://ethchiangmai.vercel.app, GitHub not connected. Same steps as the backend, with that project name.
 

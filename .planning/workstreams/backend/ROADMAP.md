@@ -51,5 +51,5 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Depends on**: Phase 4
 **Success Criteria** (what must be TRUE):
   1. restart mid-`Processing` gives no double payout; agent files a testnet dispute
-**Window**: 03:00-05:00 (05-01 can start now)
-**Plans**: 2 (05-01 needs nothing from others; 05-02 after 04-02)
+**Window**: 03:00-05:00
+**Plans**: 2 (05-01 done; 05-02 after 04-02)

@@ -13,10 +13,10 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 - [ ] Agent script on testnet, after booking works
 
 **Piyush**
-- [ ] Say yes or no to the `bookings` getter and `BookingStatusChanged` (Shreysh has agreed)
-- [ ] `ProtectedBooking` with tests, on Arbitrum Sepolia, **by midnight**
+- [x] Say yes or no to the `bookings` getter and `BookingStatusChanged` (Shreysh has agreed)
+- [x] `ProtectedBooking` with tests, on Arbitrum Sepolia, **by midnight** (Piyush's report)
 - [ ] Dispute template with labelled answers and an `/ipfs/` policy
-- [ ] Send the address, deploy block and ABI in `@ethcm/contracts`
+- [ ] Send the address, deploy block and ABI in `@ethcm/contracts` (on `piyush` at `9b05a4c`; still to merge)
 - [ ] Test on the 60 s deploy: refund after the timer works, refund during Processing reverts, refund after the timeout works
 - [ ] Mainnet only after the testnet payment, and only if the team says yes
 
@@ -51,6 +51,6 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 | Settling twice gives one settlement | Passes in tests and on the mock. Not tried on chain |
 | QR outside the allowlist gets no quote | Done, passes on the deployed API |
 | Every slip shows SIMULATED and `DEMO-` | On the app's demo screens. Check again with real receipts |
-| One booking: offer, accept, dispute, ruling | Not started on chain: needs `ProtectedBooking` |
+| One booking: offer, accept, dispute, ruling | No dispute yet. Piyush's smoke booking was offered, accepted and released on testnet |
 | README states what is simulated, legal position, WORPT comparison | Only the simulated payout is stated |
 | Recorded backup of both flows | Not started |
