@@ -17,7 +17,8 @@ test("public screens never ask for a login", () => {
 test("signed out goes to the login, keeping only an entrance to return to", () => {
   assert.deepEqual(gate(visit({ path: "/scan", user: null })), { to: "/login?next=/scan" });
   assert.deepEqual(gate(visit({ path: "/pay", user: null })), { to: "/login?next=/wallet" });
-  for (const path of ["/activity", "/move", "/bridge"]) assert.deepEqual(gate(visit({ path, user: null })), { to: "/login?next=/wallet" });
+  for (const path of ["/activity", "/move"]) assert.deepEqual(gate(visit({ path, user: null })), { to: "/login?next=/wallet" });
+  assert.deepEqual(gate(visit({ path: "/bridge", user: null })), { to: "/login?next=/bridge" });
   assert.deepEqual(gate(visit({ path: "/verify", next: "/bookings", user: null })), { to: "/login?next=/bookings" });
   assert.deepEqual(gate(visit({ path: "/verify", next: "https://evil.test", user: null })), { to: "/login?next=/wallet" });
 });
@@ -25,6 +26,8 @@ test("signed out goes to the login, keeping only an entrance to return to", () =
 test("then the email, then the traveller check", () => {
   assert.deepEqual(gate(visit({ user: { ...user, verified: false } })), { to: "/check-email?next=/wallet" });
   assert.deepEqual(gate(visit({ outcome: null })), { to: "/verify?next=/wallet" });
+  assert.deepEqual(gate(visit({ path: "/bridge", outcome: null })), { to: "/verify?next=/bridge" });
+  assert.equal(gate(visit({ path: "/bridge", outcome: "approved" })), "open");
   assert.equal(gate(visit({ outcome: null, synced: false })), "wait");
   assert.equal(gate(visit({ path: "/verify", outcome: null })), "open");
   assert.equal(gate(visit({ user: undefined })), "wait");

@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 import { convertBridge, createBridgePayoutDeps } from "@/lib/bridge-payout";
+import { requireApprovedCustomer } from "@/lib/compliance";
 import { ApiException } from "@/lib/errors";
 import { bytes32, readJson, route } from "@/lib/http";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ const Body = z.object({ txHash: bytes32 });
 export const POST = route(async (req) => {
   const store = getStore();
   await rateLimit(store, req, "bridge");
+  const account = await requireApprovedCustomer(req);
+  if (account) await rateLimitAccount(store, account.uid, "bridge");
   const { txHash } = await readJson(req, Body, "NOT_ALLOWED");
 
   let deps;

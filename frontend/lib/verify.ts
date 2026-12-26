@@ -48,7 +48,7 @@ export const VERIFY_HREF = "/verify";
  * Where the app is entered. A first visit to one of these is sent to the check, and only they can be returned to.
  * Payments, receipts and booking links are left out: they must always be reachable.
  */
-export const ENTRANCES = ["/wallet", "/scan", "/test-qr", "/top-up", "/bookings"] as const;
+export const ENTRANCES = ["/wallet", "/scan", "/test-qr", "/top-up", "/bookings", "/bridge"] as const;
 export type Entrance = (typeof ENTRANCES)[number];
 export const isEntrance = (path: string | null): path is Entrance => (ENTRANCES as readonly (string | null)[]).includes(path);
 export const nextAfter = (next: string | null): Entrance => (isEntrance(next) ? next : "/wallet");

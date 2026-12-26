@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { requireAccount, requireApp } from "@/lib/auth";
 import { apiBase, createBooking } from "@/lib/booking";
+import { requireApprovedCustomer } from "@/lib/compliance";
 import { address, decimalString, readJson, route, UNSAFE_TEXT } from "@/lib/http";
 import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
 import { getBookingStore, getStore } from "@/lib/store";
@@ -26,8 +26,7 @@ const Body = z.object({
 
 export const POST = route(async (req) => {
   await rateLimit(getStore(), req, "booking");
-  await requireApp(req);
-  const account = await requireAccount(req);
+  const account = await requireApprovedCustomer(req);
   if (account) await rateLimitAccount(getStore(), account.uid, "booking");
   const input = await readJson(req, Body, "NOT_ALLOWED");
   const deps = { store: getBookingStore(), now: unixNow };

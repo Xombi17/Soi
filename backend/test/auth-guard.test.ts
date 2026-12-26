@@ -13,6 +13,7 @@ import { POST as postQuote } from "@/app/api/quote/route";
 import { POST as postSettle } from "@/app/api/settle/route";
 import { requireAccount } from "@/lib/auth";
 import { LIMITS } from "@/lib/rate-limit";
+import { getAccountStore } from "@/lib/store";
 
 import { createSigner, PROJECT } from "./id-token";
 
@@ -47,6 +48,10 @@ beforeEach(async () => {
   vi.stubEnv("ALLOWED_QR_OR_WALLETS", `0066000000000,${SELLER}`);
   verified = await signer.sign();
   unverified = await signer.sign({ sub: "uid-new", email_verified: false });
+  // The value routes now require the demo traveller check as well as a verified email.
+  const accounts = getAccountStore();
+  await accounts.set("check:uid-ana", { outcome: "approved", checkedAt: 1 });
+  await accounts.set("check:uid-bob", { outcome: "approved", checkedAt: 1 });
 });
 
 afterEach(() => {
@@ -136,6 +141,12 @@ describe.each(guarded)("$name", ({ call, open, limit }) => {
     const next = await signer.sign({ sub: "uid-bob" });
     expect((await call(bearer(next))).status).toBe(open);
     expect((await call({ "x-agent-key": AGENT_KEY })).status).toBe(open);
+  });
+
+  it("refuses a verified account without the demo traveller check", async () => {
+    vi.stubEnv("AUTH_REQUIRED", "on");
+    const noCheck = await signer.sign({ sub: "uid-no-check" });
+    expect(await answer(await call(bearer(noCheck)))).toEqual({ status: 403, code: "NOT_ALLOWED" });
   });
 
   it("limits the address before it looks at the login", async () => {
