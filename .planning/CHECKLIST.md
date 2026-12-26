@@ -8,7 +8,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 - [x] Run the testnet payment: `backend/README.md`, "Testnet payment"
 - [x] Make two Arbitrum Sepolia wallets: payer with 3 test USDC and 0.005 ETH, seller with a little ETH
 - [x] Get `varad` into `mergedTest`, then `main`: the others need phase 4 and `@ethcm/contracts`
-- [ ] Ask the Kleros sponsor: does a testnet court 8 ruling count, or an open dispute on court 34?
+- [x] Kleros track rules: read from the official brief, see "Judging" below
 - [x] Put Quick Pay on testnet on the deployed backend (booking is live there already)
 - [ ] Agent script on testnet, after booking works
 
@@ -54,3 +54,15 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 | One booking: offer, accept, dispute, ruling | Testnet: done through our API (dispute 261, court 8, ruling 1, seller paid). A refund case, 262, is pending |
 | README states what is simulated, legal position, WORPT comparison | Only the simulated payout is stated |
 | Recorded backup of both flows | Not started |
+
+## Judging
+Read 26 Dec from https://chiangmai.devfolio.co/prizes (track details are in the page data) and the opening slides.
+
+**Kleros: Build the AI Economy**, stacks on any main track. Prizes 1500, 900 and 600 USD.
+- Theme: AI agents that hire, pay and trade with each other, with Kleros settling disputes.
+- Only condition: Kleros does a real job, for example a ruling decides who gets paid. The brief requires neither mainnet nor a particular AI model, and says nothing on whether testnet is enough.
+- Scored 25% each: use of Kleros (the ruling really changes what happens), creativity, usefulness, working demo (runs end to end).
+
+**PayFi & RWA**: problem and real-world value 30%, implementation and usability 30%, innovation 20%, sustainability 15%, presentation 5%. Ties go to the first two.
+
+**Eligibility first:** no fake features, data or results. Say what existed before and what was built this weekend.
