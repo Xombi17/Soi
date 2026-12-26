@@ -28,7 +28,7 @@ const STEPS: { title: string; text: string; screen: ReactNode }[] = [
       : <><h3>Top up<Dot /></h3><p className="how-field how-amount"><span>Add, in USD</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>USDC on Base</b></p><div className="how-route"><span>Base</span><i><span className="how-travel" style={at_(0.8)}><TokenCoin id="USDC" /></span></i><span>Optimism</span></div><div className="how-up" style={at_(1.7)}><Note icon="network">You get about <b>8.00 USDC on Optimism</b>, plus the ETH.</Note></div><span className="btn ink">Add 10.00 USD</span></>,
   },
   {
-    title: "Scan or book", text: "Point your camera at the shop's QR, or upload a picture of it. You can also book a class, a tour or a scooter." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC, and real Kleros jurors on a test network decide." : LIVE ? " Booking is still a demo on made-up money." : ""),
+    title: "Scan or book", text: "Point your camera at the shop's QR, or upload a picture of it. You can also book a class, a tour or a scooter." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC, and a Kleros court on a test network decides." : LIVE ? " Booking is still a demo on made-up money." : ""),
     screen: <><h3>Scan a PromptPay QR</h3><div className="how-finder"><Icon name="qr" /><i className="finder-corners how-corners" /><span className="how-sweep" /><b className="how-ticket">฿60.00</b></div></>,
   },
   {

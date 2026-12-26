@@ -84,7 +84,7 @@ const Jurors = () => (
   <>
     <path d="M50 4v24M30 10h40" fill="none" />
     <path d="M22 22a8 8 0 0016 0zM62 22a8 8 0 0016 0z" fill="var(--persimmon)" />
-    {[18, 50, 82].map((x) => (
+    {[50].map((x) => (
       <g key={x}>
         <path d={`M${x - 14} 74v-12a14 14 0 0128 0v12z`} fill="var(--cobalt)" />
         <circle cx={x} cy="41" r="10" fill="var(--sand)" />

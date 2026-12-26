@@ -30,7 +30,7 @@ export function viewMoves(step: Step): ViewMove[] {
     const a = spotOf(from, step.id), b = spotOf(to, step.id);
     return { coin, label, from: a, to: b, legs: WALKS[`${a}>${b}`] ?? [], simulated, stops };
   });
-  // The jurors' answer comes back before any money moves. It is drawn like the complaint, so its arrow stays filled.
+  // The court's answer comes back before any money moves. It is drawn like the complaint, so its arrow stays filled.
   if (step.id !== "ruled") return moves;
   return [{ coin: "eth" as const, label: "Decided", from: "jurors" as const, to: "safe" as const, legs: WALKS["jurors>safe"]! }, ...moves];
 }
@@ -55,7 +55,7 @@ export function stepAt(story: Story, spot: Spot) {
 const NEXT: Record<Step["id"], string> = {
   quote: "price", paid: "money locked", processing: "shop payout", settled: "Soi is paid", refunded: "money back",
   offered: "money locked", accepted: "host says yes", released: "host is paid", disputed: "a problem",
-  voting: "jurors vote", appeal: "appeal", ruled: "the decision",
+  voting: "court vote", appeal: "appeal", ruled: "the decision",
 };
 export const nextWords = (id: Step["id"]) => `Next: ${NEXT[id]}`;
 

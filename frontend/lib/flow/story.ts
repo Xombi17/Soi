@@ -107,23 +107,23 @@ const releasedStep = (amount: bigint, say: string, by: string): Step => ({
 
 const disputedStep = (amount: bigint): Step => ({
   id: "disputed", title: "Complaint", held: amount,
-  say: "The traveller reports a problem and pays a fee to ask independent jurors.",
+  say: "The traveller reports a problem and pays a fee to ask a Kleros court to decide.",
   moves: [move("eth", "traveller", "jurors", "Court fee"), move("note", "traveller", "jurors", "Complaint")],
   marks: { traveller: "active", contract: "locked", seller: "idle", jurors: "active" },
   call: contract("dispute", "Traveller's wallet"),
 });
 
 const votingStep = (amount: bigint): Step => ({
-  id: "voting", title: "Jury vote", held: amount,
-  say: "Three jurors who do not know either side read the evidence and vote.",
+  id: "voting", title: "Court vote", held: amount,
+  say: "A Kleros court reads the evidence and votes.",
   moves: [],
   marks: { traveller: "idle", contract: "locked", seller: "idle", jurors: "active" },
-  call: { via: "court", name: "Kleros jurors vote", by: "Kleros court" },
+  call: { via: "court", name: "Kleros court votes", by: "Kleros court" },
 });
 
 const appealStep = (amount: bigint): Step => ({
   id: "appeal", title: "Appeal", held: amount,
-  say: "The jurors voted. The result can still be appealed, so no money moves yet.",
+  say: "The court voted. The result can still be appealed, so no money moves yet.",
   moves: [],
   marks: { traveller: "idle", contract: "locked", seller: "idle", jurors: "active" },
   call: { via: "court", name: "Appeal period", by: "Kleros court" },
@@ -138,10 +138,10 @@ function ruledStep(amount: bigint, ruling: number): Step {
     ...(payer > 0n ? [move("usdc", "contract", "traveller", usdcText(payer))] : []),
   ];
   const say =
-    ruling === 2 ? `The jurors side with the traveller: the contract gives ${usdcText(payer)} back.`
-    : ruling === 3 ? `The jurors split it: ${usdcText(seller)} to the host, ${usdcText(payer)} to the traveller.`
-    : ruling === 1 ? `The jurors side with the host: the contract pays the host ${usdcText(seller)}.`
-    : `The jurors give no decision, so the contract pays the host ${usdcText(seller)}.`;
+    ruling === 2 ? `The court sides with the traveller: the contract gives ${usdcText(payer)} back.`
+    : ruling === 3 ? `The court splits it: ${usdcText(seller)} to the host, ${usdcText(payer)} to the traveller.`
+    : ruling === 1 ? `The court sides with the host: the contract pays the host ${usdcText(seller)}.`
+    : `The court gives no decision, so the contract pays the host ${usdcText(seller)}.`;
   return {
     id: "ruled", title: "Decision", held: 0n, say, moves,
     stamp: ruling === 2 ? "Money back" : ruling === 3 ? "Split" : "Host paid",

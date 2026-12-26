@@ -10,7 +10,7 @@ const load = () => import("gsap").then((m) => m.gsap);
 
 const NAMES: Record<FlowId, Partial<Record<Spot, [number | undefined, string]>>> = {
   pay: { traveller: [undefined, "Traveller"], price: [1, "Price"], safe: [2, "Money locked"], payout: [3, "Shop payout"], seller: [undefined, "Shop"] },
-  book: { traveller: [undefined, "Traveller"], price: [1, "Booking"], safe: [2, "Money locked"], seller: [undefined, "Host"], jurors: [undefined, "Jurors"] },
+  book: { traveller: [undefined, "Traveller"], price: [1, "Booking"], safe: [2, "Money locked"], seller: [undefined, "Host"], jurors: [undefined, "Court"] },
 };
 
 /** The one short line under each name. */
@@ -20,7 +20,7 @@ function words(spot: Spot, story: Story | undefined, flow: FlowId, phone: boolea
   if (spot === "safe") return [money];
   if (spot === "payout") return phone ? ["Sends baht to the shop"] : ["Sends baht", "to the shop"];
   if (spot === "seller") return [flow === "pay" ? "Gets normal baht" : "Gets paid after"];
-  if (spot === "jurors") return phone ? ["Three independent", "people"] : ["Three independent people"];
+  if (spot === "jurors") return ["Kleros court"];
   if (flow === "book") return ["Asks for", real ? "a booking" : "a scooter"];
   return story?.satang !== undefined ? [`${bahtText(story.satang)} =`, usdcText(story.usdc)] : ["Baht price", "in USDC"];
 }

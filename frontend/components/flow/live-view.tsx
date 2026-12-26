@@ -20,7 +20,7 @@ const CHAINS: Record<FlowId, string> = { pay: "Optimism Sepolia", book: "Arbitru
 
 const ENDS: Record<Step["id"], string> = {
   quote: "priced", paid: "paid", processing: "paying out", settled: "settled", refunded: "refunded", offered: "offered",
-  accepted: "accepted", released: "host paid", disputed: "disputed", voting: "with jurors", appeal: "in appeal", ruled: "decided",
+  accepted: "accepted", released: "host paid", disputed: "disputed", voting: "with the court", appeal: "in appeal", ruled: "decided",
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

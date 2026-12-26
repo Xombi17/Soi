@@ -44,7 +44,7 @@ export default function DemoDispute() {
       <main>
         <section className="split-lead">
           <h1>Report a problem<Dot /></h1>
-          <p className="bk-lead-line">If the booking was not delivered as described, independent jurors can decide who gets the money.</p>
+          <p className="bk-lead-line">If the booking was not delivered as described, a Kleros court can decide who gets the money.</p>
           <div className="bk-card"><Icon name={item.icon} /><p><b>{item.name}</b><span>{when(b.serviceTime)}</span></p></div>
         </section>
         <section className="split-body">

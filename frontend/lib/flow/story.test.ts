@@ -99,7 +99,7 @@ test("real bookings", () => {
     assert.deepEqual([story.steps.at(-1)!.stamp, story.steps.at(-1)!.moves.length, story.open], [stamp, moves, false]);
     balances(story);
   }
-  assert.match(booking([s(1, 1), s(2, 2), s(4, 3), s(5, 4)]).steps.at(-1)!.say, /give no decision/);
+  assert.match(booking([s(1, 1), s(2, 2), s(4, 3), s(5, 4)]).steps.at(-1)!.say, /gives no decision/);
 
   const disputed = [s(1, 1), s(2, 2), s(4, 3)];
   const court = (period: number) => ({ period, ruled: false, ruling: 1, tied: false });

@@ -53,7 +53,7 @@ function wide(flow: FlowId, h: number): Chart {
       ask: { points: [[166, y], [235, y]], label: { at: [191, y - 18], lines: ["USDC"] } },
       lock: { points: [[390, y], [450, y]], label: { at: [420, y - 18], lines: ["USDC"] } },
       pay: { points: [[840, y], [1074, y]], label: { at: [1003, y - 18], lines: ["Host is paid"] } },
-      problem: { points: [[700, held], [700, low]], label: { at: [630, held + 46], lines: ["Problem?", "Jurors decide"], anchor: "end" } },
+      problem: { points: [[700, held], [700, low]], label: { at: [630, held + 46], lines: ["Problem?", "Court decides"], anchor: "end" } },
       answer: { points: [[800, low], [800, held]], label: { at: [868, held + 56], lines: ["Their answer"], anchor: "start" } },
       back: { points: [[475, held], [475, lane], [96, lane], [96, y + 138]], label: { at: [286, lane - 14], lines: ["Money back"] } },
     },
@@ -89,7 +89,7 @@ function tall(flow: FlowId): Chart {
     arrows: {
       ...top,
       pay: { points: down(84, 592, 730), label: { at: [106, 630], lines: ["Host is", "paid"], anchor: "start" } },
-      problem: { points: down(228, 592, 730), label: { at: [206, 684], lines: ["Problem?", "Jurors decide"], anchor: "end" } },
+      problem: { points: down(228, 592, 730), label: { at: [206, 684], lines: ["Problem?", "Court decides"], anchor: "end" } },
       answer: { points: down(280, 730, 592) },
     },
   };
