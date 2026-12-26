@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { baht, MAX_SATANG, parseBaht, satangToUsdcMicro, usdc } from "./money.ts";
-import { crc16, parseQr, testPayload } from "./qr.ts";
+import { crc16, demoPayload, parseQr, testPayload } from "./qr.ts";
 
 test("money converts without floating point", () => {
   assert.equal(parseBaht("150"), 15000n);
@@ -32,4 +32,11 @@ test("only tag 29 in baht with a valid CRC counts as PromptPay", () => {
   assert.equal(parseQr(make("29", "840")).kind, "unsupported");
   assert.equal(parseQr(make("29", "764").slice(0, -1) + "Z").kind, "unsupported");
   assert.equal(parseQr("https://example.com").kind, "unsupported");
+});
+
+test("the demo QR is the team's, with tag 54 when there is an amount", () => {
+  assert.equal(demoPayload(null), "00020101021129370016A000000677010111011300660000000005802TH530376463048956");
+  assert.ok(demoPayload(2005n).includes("540520.05"));
+  assert.deepEqual(parseQr(demoPayload(2005n)), { kind: "promptpay", satang: 2005n });
+  assert.deepEqual(parseQr(demoPayload(null)), { kind: "promptpay", satang: null });
 });
