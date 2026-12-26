@@ -65,12 +65,13 @@ export default function DemoScan() {
     <Screen ground="ink" className="scan">
       <Bar title="Scan PromptPay" back="/wallet" here="scan" />
       <main>
-        <h1>Scan a PromptPay QR to&nbsp;pay in Thailand</h1>
+        <h1 className="sr">Scan a PromptPay QR to pay in Thailand</h1>
         <div className="finder" data-live={live || undefined} data-hit={hit || undefined}>
           {live && <Scanner onRead={use} onProblem={(p) => { setProblem(p); setLive(false); }} />}
           <i className="finder-corners" aria-hidden />
           <div role="alert">{problem && <Stopped title={PROBLEMS[problem][0]} action={<button className="btn ink" onClick={() => { setProblem(null); setLive(true); }}>Try the camera again</button>}>{PROBLEMS[problem][1]}</Stopped>}</div>
         </div>
+        <p className="scan-hint" data-off={!live || undefined}>Point at a PromptPay QR</p>
         <nav className="scan-ways" aria-label="Other ways to pay">
           <button disabled={busy} aria-busy={busy} onClick={() => file.current?.click()}><i aria-hidden>{busy ? <span className="spin" /> : <Icon name="picture" />}</i>Upload picture</button>
           <Link href="/test-qr"><i aria-hidden><Icon name="qr" /></i>Make test QR</Link>

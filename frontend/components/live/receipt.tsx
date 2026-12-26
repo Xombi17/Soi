@@ -5,7 +5,8 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePublicClient } from "wagmi";
 import type { Hex, OrderResponse, Receipt } from "@ethcm/api";
-import { Bar, Icon, Logo, Note, Screen, Stopped } from "@/components/soi";
+import { Details } from "@/components/pay-ui";
+import { Bar, Icon, Logo, Screen, Stopped } from "@/components/soi";
 import { ApiFailure, readOrder, request } from "@/lib/live/api";
 import { BOOKING } from "@/lib/flags";
 import { CHAIN_ID, txUrl } from "@/lib/live/chain";
@@ -111,17 +112,18 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
         <p className="stamp"><b>SIMULATED:</b> no money was sent</p>
         <dl className="slip-rows">
           <div><dt>To</dt><dd>Demo shop{payment?.maskedId && ` ${payment.maskedId}`}</dd></div>
-          {payer && <div><dt>From</dt><dd>{shortAddress(payer)}</dd></div>}
-          <div><dt>Network</dt><dd>Optimism Sepolia</dd></div>
-          <div><dt>Settlement</dt><dd>Confirmed on testnet</dd></div>
-          <div><dt>Simulated payout</dt><dd role="status">{payout.isFetching ? "Checking…" : payout.isError ? "Record unavailable" : matches ? "Reference and hash match" : "Record needs verification"}</dd></div>
-          <div><dt>In USDC</dt><dd>{receipt.usdc}</dd></div>
-          <div><dt>Market rate</dt><dd>1 USDC = {showRate(receipt.rate)} THB</dd></div>
-          <div><dt>Our fee</dt><dd>0.4%, in the price</dd></div>
-          <div><dt>Paid at</dt><dd>{paidAt && time ? <time dateTime={paidAt.toISOString()}>{time} ICT</time> : paymentBlock.isFetching ? "Reading block…" : "See payment transaction"}</dd></div>
+          <div><dt>Paid with</dt><dd>{receipt.usdc} test USDC</dd></div>
+          <div><dt>Time</dt><dd>{paidAt && time ? <time dateTime={paidAt.toISOString()}>{time} ICT</time> : paymentBlock.isFetching ? "Reading block…" : "See payment transaction"}</dd></div>
         </dl>
-        <section aria-labelledby="payment-details" style={{ paddingTop: "1rem" }}>
-          <h2 id="payment-details">Transaction details</h2>
+        <Details>
+          <dl className="slip-rows">
+            {payer && <div><dt>From</dt><dd>{shortAddress(payer)}</dd></div>}
+            <div><dt>Network</dt><dd>Optimism Sepolia</dd></div>
+            <div><dt>Settlement</dt><dd>Confirmed on testnet</dd></div>
+            <div><dt>Simulated payout</dt><dd role="status">{payout.isFetching ? "Checking…" : payout.isError ? "Record unavailable" : matches ? "Reference and hash match" : "Record needs verification"}</dd></div>
+            <div><dt>Market rate</dt><dd>1 USDC = {showRate(receipt.rate)} THB</dd></div>
+            <div><dt>Our fee</dt><dd>0.4%, in the price</dd></div>
+          </dl>
           <ReferenceDetails rows={[
             ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
             ["Order ID", id],
@@ -130,11 +132,11 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
             ["Processing transaction ID", processing, processing && txUrl(processing)],
             ["Settlement transaction ID", settlement, settlement && txUrl(settlement)],
           ]} />
-        </section>
-        <Note icon="alert">Demo receipt for testnet USDC and a simulated THB payout.</Note>
+          <p>Test USDC moved on a test network. The shop was not paid.</p>
+        </Details>
+        <p className="slip-warn">Never show this as proof of payment.</p>
       </article>
       {!payout.isFetching && !matches && <button type="button" className="btn line wide" onClick={() => payout.refetch()}>Retry payout lookup</button>}
-      <p style={{ textAlign: "center" }}>Test USDC moved on a test network. The shop was not paid.</p>
       {BOOKING === "live" && <Link className="btn paper wide" href={`/demo?order=${id}#bank-sandbox`}>Verify a sample sandbox slip</Link>}
       {toWallet}
     </Frame>
