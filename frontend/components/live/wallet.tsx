@@ -48,7 +48,7 @@ export function LiveWallet() {
                 </>
               )}
               <div className="balance">
-                <p><b>{held === undefined ? "…" : format(held, "USDC")} USDC</b><span>{eth === undefined ? "…" : format(eth, "ETH")} ETH for fees</span><span>Test money on Optimism Sepolia, with no value.</span></p>
+                <p><b>{held === undefined ? "…" : format(held, "USDC")} USDC</b><span>{eth === undefined ? "…" : format(eth, "ETH")} ETH for fees. Test money on Optimism Sepolia, with no value.</span></p>
               </div>
               {failed && <><Note icon="alert">Could not read your balances.</Note><button className="btn line small" onClick={() => void refresh()}>Check again</button></>}
               <p className="mono" title={address}>{shortAddress(address)}</p>
@@ -58,7 +58,7 @@ export function LiveWallet() {
               </div>
             </>
           )}
-          <Link className="btn paper wide" href="/top-up">Get test funds <Icon name="plus" /></Link>
+          <Link className="btn line wide" href="/top-up">Get test funds <Icon name="plus" /></Link>
           <nav className="tiles" aria-label="Pay or book">
             <Link href="/scan"><Icon name="scan" />Scan QR</Link>
             <Link href="/bookings" data-warm><Icon name="calendar" />Protected Booking</Link>

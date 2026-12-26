@@ -177,7 +177,7 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
   let problem: Problem | undefined;
   if (satang === null) problem = undefined;
   else if (!wallet.ready) waiting = "Checking your wallet";
-  else if (!address) problem = { title: "Connect your wallet", body: "Nothing was sent.", action: <ConnectButton className="btn ink" /> };
+  else if (!address) problem = { title: "Connect your wallet", body: "Then you see the price. Nothing is sent yet.", action: <ConnectButton className="btn ink" /> };
   else if (!rightChain) problem = { title: "Wrong network", body: "This payment uses Optimism Sepolia, a test network. Nothing was sent.", action: <button className="btn ink" onClick={async () => { setFailure(undefined); if (!(await wallet.switchChain())) setFailure("The network did not change. Switch to Optimism Sepolia in your wallet."); }}>Switch network</button> };
   else if (!current) waiting = "Getting the price";
   else if (current.error) problem = priceError(current.error);
@@ -196,7 +196,7 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
 
   return (
     <Screen className="split pay">
-      <Bar title="Review payment" back="/scan" here="scan" />
+      <Bar title="Review" back="/scan" here="scan" />
       <main>
         <section className="split-lead">
           <div className="shop"><i aria-hidden><Icon name="cup" /></i><p><b>Demo shop</b><span>{quote?.maskedId ?? shop}</span></p></div>
@@ -231,8 +231,7 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
               </div>
               {!problem && (
                 <>
-                  <Note loud>The shop will not be paid.</Note>
-                  <Note>This sends test USDC on Optimism Sepolia, a test network. It has no value.</Note>
+                  <Note loud><b>The shop will not be paid.</b> This sends test USDC, which has no value.</Note>
                   {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
                     : busy === "allow" || (!busy && needsAllowance) ? <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => allow(quote)}>{busy ? <>Allowing USDC <span className="spin" aria-hidden /></> : <>Allow {usdc(allowanceFor(quote.tokenAmount))} USDC <Icon name="go" /></>}</button>
                     : <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => pay(quote)}>{busy ? <>{asked ? "Confirm in your wallet" : "Checking the payment"} <span className="spin" aria-hidden /></> : <>Pay {usdc(quote.tokenAmount)} USDC <Icon name="go" /></>}</button>}

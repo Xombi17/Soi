@@ -62,7 +62,7 @@ export default function LiveScan() {
 
   return (
     <Screen ground="ink" className="scan">
-      <Bar title="Scan PromptPay" back="/wallet" here="scan" />
+      <Bar title="Scan" back="/wallet" here="scan" />
       <main>
         <h1>Scan a PromptPay QR to&nbsp;pay in Thailand</h1>
         <div className="finder" data-live={live || undefined} data-hit={hit || undefined}>

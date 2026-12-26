@@ -9,7 +9,7 @@ import { Review } from "./review";
 import { Tracking } from "./tracking";
 
 const never = () => () => {};
-const Blank = () => <Screen><Bar title="Review payment" back="/scan" here="scan" /></Screen>;
+const Blank = () => <Screen><Bar title="Review" back="/scan" here="scan" /></Screen>;
 
 export default function LivePay() {
   // Everything here depends on what the phone has stored.
