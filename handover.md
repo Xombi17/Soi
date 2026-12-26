@@ -56,6 +56,7 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Receipt layout** The main receipt shows the testnet payment amount, parties, fee and time. Transaction details contains the IDs and payout check. Keep the THB simulation disclosure. New payments keep only the masked original PromptPay target on the scanning device. The QR and wallet providers do not verify account names in this flow.
 - **Phase 6 is live since 26 Dec, about 23:45 (PRs #66, #67, `defc1a9`), with the bridge and the seller agent switched off.** Varad approved the `frontend/` edits.
   - Move USDC between Optimism Sepolia and Arbitrum Sepolia through Circle, hidden unless `NEXT_PUBLIC_BRIDGE=on`. Do not call it working until one real transfer has arrived. Spec row 9 ("Bridge removed") then needs an update everyone agrees to.
   - A seller agent, `POST /api/booking/:id/seller`: checks a booking by fixed rules and accepts it. Off without `SELLER_AGENT_KEY`. Not yet run on the real chain.

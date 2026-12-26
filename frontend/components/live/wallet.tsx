@@ -19,7 +19,7 @@ const STATUS: Record<PaymentStatus, string> = {
   quoted: "Not confirmed yet",
   paid: "Paid, payout not started",
   processing: "Payout in progress",
-  settled: "Settled, payout simulated",
+  settled: "Test payment confirmed",
   refunded: "Refunded to your wallet",
   expired: "Price ran out",
 };
@@ -50,7 +50,7 @@ export function LiveWallet() {
         <section className="home-lead"><h1>Your wallet<Dot /></h1><Art src={art} first sizes="(min-width: 56rem) min(46vw, 36rem), min(90vw, 27rem)" /></section>
         <section className="home-body">
           <Unfinished />
-          {QUICK && BOOKED && <Link className="btn ink wide" href="/demo">Explore the live demo <Icon name="go" /></Link>}
+          {QUICK && BOOKED && <Link className="btn ink wide" href="/demo">Explore payment activity <Icon name="go" /></Link>}
           {!ready ? <p role="status">Checking your wallet…</p> : !address ? (
             <div className="balance"><p><b>Not connected</b><span>Your money stays in your own wallet.</span></p><ConnectButton className="btn ink small">Connect</ConnectButton></div>
           ) : (
@@ -110,12 +110,12 @@ function BookingBalance() {
   );
 }
 
-function Row({ payment: { orderId, status, satang, usdc: micro, receipt } }: { payment: Payment }) {
+function Row({ payment: { orderId, status, satang, usdc: micro } }: { payment: Payment }) {
   const href = status === "settled" ? `/receipt?order=${orderId}` : status === "refunded" || status === "expired" ? null : `/pay?order=${orderId}`;
   const inside = (
     <>
       <i aria-hidden><Icon name="qr" /></i>
-      <p><b>Demo shop</b><span>{STATUS[status]}</span>{receipt && status === "settled" && <span className="mono">{receipt.ref}</span>}</p>
+      <p><b>Quick Pay</b><span>{STATUS[status]}</span></p>
       <p><b>฿{baht(satang)}</b><span>{usdc(micro)} USDC</span></p>
     </>
   );
