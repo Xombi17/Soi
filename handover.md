@@ -31,8 +31,8 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
-- **Last updated:** 26 Dec, 17:30
-- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in. Plans 04-01 and 04-03, deployed in mock mode: live booking client with its own `BOOKING_MODE` switch, links that outlive a contract redeploy, evidence that includes the terms, a dispute tx only for the stored terms, and CORS for a list of origins. Plan 05-01, not deployed yet: in live mode `/api/health` answers 503 when the operator or quote signer key is not the contract's, and a server restarted in mid-Processing finishes the order with one payout. Plan 04-02 task 1, not deployed yet: our booking client is held to the deployed `ProtectedBooking` ABI, `extraData` is 3 words, and your smoke booking reads `released` with its three tx hashes. 557 backend tests pass. No booking or dispute has been sent through our API yet. Types are in `@ethcm/api`.
+- **Last updated:** 26 Dec, 17:50
+- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in. Plans 04-01 and 04-03, deployed in mock mode: live booking client with its own `BOOKING_MODE` switch, links that outlive a contract redeploy, evidence that includes the terms, a dispute tx only for the stored terms, and CORS for a list of origins. Plan 05-01: in live mode `/api/health` answers 503 when the operator or quote signer key is not the contract's, and a server restarted in mid-Processing finishes the order with one payout. Plan 04-02 task 1: our booking client is held to the deployed `ProtectedBooking` ABI, `extraData` is 3 words, and your smoke booking reads `released` with its three tx hashes. 557 backend tests pass. The deployed API now has booking live on Arbitrum Sepolia; Quick Pay there is still on mock. No booking or dispute has been sent through it on chain yet. Types are in `@ethcm/api`.
 - **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. The frontend is deployed at https://ethchiangmai.vercel.app from `main` at `8f6fce7`, on demo data, with `NEXT_PUBLIC_API_URL` set but not read by any code yet. The deployed API accepts browser calls from both `https://ethchiangmai.vercel.app` and `http://localhost:3000`.
 - **Next steps:** Varad runs the testnet payment (`backend/README.md`, "Testnet payment"). Then the testnet booking (plan 04-02) on Piyush's `ProtectedBooking`, then mainnet.
 - **Blockers / notes:**
@@ -63,7 +63,7 @@ Edit only your own section, to avoid merge conflicts.
     - Poll the booking status about every 15 s.
     - `disputeId` and `ruling` can be 0, and both are valid: go by `status`, and test for `undefined`, not for truth. A refund by ruling reads `ruled` with ruling 2; `refunded` only follows `cancel`.
     - Give `serviceTime` enough lead: the seller must accept before it.
-    - Booking links made on the deployed mock before 16:37 answer 404.
+    - Booking on the deployed API is live on Arbitrum Sepolia since about 17:45: `offer` and `accept` need real testnet transactions, and earlier booking links answer 404. Only allowlisted sellers work: `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795` is the test seller. To use another, ask Varad.
     - The dispute route answers `NOT_ALLOWED` when the offer did not carry our `termsHash`.
     - The evidence `description` now holds the payer's claim and the terms, in Markdown.
   - **Piyush:** your `dispute()` need not submit evidence, our side does.
