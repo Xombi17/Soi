@@ -25,7 +25,9 @@ import type { ExpectedPayment } from "@/lib/chain/types";
 import { createQuote } from "@/lib/quote";
 import { settleOrder } from "@/lib/settle";
 import { createMemoryStore } from "@/lib/store/memory";
+import { createRedisClient, createRedisStore } from "@/lib/store/redis";
 
+import { type Command, createFakeUpstash } from "./fake-upstash";
 import { DEMO_PROXY, qrPayload } from "./qr-payload";
 
 const TREASURY = getAddress(`0x${"7a".repeat(20)}`);
@@ -216,6 +218,7 @@ function fakeRpc() {
     state,
     order,
     pay,
+    request,
     transport: custom({ request }),
   };
 }
@@ -258,6 +261,7 @@ afterEach(() => {
   delete (globalThis as { ethcmLiveChain?: unknown }).ethcmLiveChain;
   vi.useRealTimers();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 const NOT_FOUND = { code: "TX_NOT_FOUND" };
@@ -567,5 +571,129 @@ describe("settleOrder on the live client", () => {
     t.clock.t += 3_600;
     t.state.failing.add("*");
     await expect(t.settle()).rejects.toMatchObject(CHAIN_ERROR);
+  });
+});
+
+describe("a server replaced in mid-Processing", () => {
+  const never = () => new Promise<never>(() => {});
+
+  type DiesAfter = {
+    /** The tx that is mined, with the reply to sending it never arriving. */
+    sending?: string;
+    /** The Redis command that runs, with its reply never arriving. */
+    storing?: (command: Command) => boolean;
+  };
+
+  /** One chain and one Redis, which outlive the servers that use them. */
+  function world() {
+    vi.stubEnv("ALLOWED_QR_OR_WALLETS", DEMO_PROXY);
+    const rpc = fakeRpc();
+    const clock = { t: 1_800_000_000 };
+    const now = () => clock.t;
+    const upstash = createFakeUpstash(now);
+    const hosts = new Map<string, typeof fetch>();
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+      hosts.get(new URL(url).host)!(url, init),
+    );
+
+    /** New clients, as a new process builds them. Once dead, nothing it sends gets through. */
+    function server(name: string, diesAfter: DiesAfter = {}) {
+      const process = { dead: false };
+      const die = () => {
+        process.dead = true;
+        return never();
+      };
+
+      const transport = custom({
+        async request(args: { method: string; params?: unknown[] }) {
+          if (process.dead) return never();
+          const result = await rpc.request(args);
+          const sent = args.method === "eth_sendRawTransaction" && rpc.state.sent.at(-1)!.name;
+          return sent && sent === diesAfter.sending ? die() : result;
+        },
+      });
+      hosts.set(`${name}.invalid`, async (url, init) => {
+        if (process.dead) return never();
+        const from = upstash.commands.length;
+        const reply = await upstash.fetch(url, init);
+        const { storing } = diesAfter;
+        return storing && upstash.commands.slice(from).some(storing) ? die() : reply;
+      });
+
+      const chain = {
+        ...createLiveChain({ transport }),
+        booking: createMockChain().booking,
+      };
+      const redis = createRedisClient(`https://${name}.invalid`, "token");
+      const store = createRedisStore(redis, `live:10:${TREASURY.toLowerCase()}:`);
+      return { process, deps: { chain, store, now } };
+    }
+
+    return { ...rpc, clock, server };
+  }
+
+  const isPayoutWrite = ([name, key]: Command) =>
+    name === "set" && String(key).includes(":payout:0x");
+
+  it.each<[string, DiesAfter, string | undefined]>([
+    ["markProcessing is mined", { sending: "markProcessing" }, undefined],
+    ["the payout record is stored", { storing: isPayoutWrite }, "DEMO-0001"],
+  ])("finishes the order when the first one stops after %s", async (_, diesAfter, refAtStop) => {
+    const t = world();
+    const first = t.server("first", diesAfter);
+    const { quote } = await createQuote(
+      {
+        ...first.deps,
+        rate: async () => ({ thbPerUsdc: "33.80", source: "coinbase", spreadBps: 40 }),
+      },
+      { qrPayload: qrPayload(), thbAmount: "100", payer: PAYER },
+    );
+    const { orderId } = quote;
+    t.pay({
+      orderId,
+      payer: quote.payer,
+      qrCommitment: quote.qrCommitment,
+      thbSatang: BigInt(quote.thbSatang),
+      tokenAmount: BigInt(quote.tokenAmount),
+    });
+    const request = { orderId, txHash: PAY_TX };
+
+    let returned = false;
+    settleOrder(first.deps, request).finally(() => {
+      returned = true;
+    });
+    for (let i = 0; !first.process.dead && i < 2_000; i++) {
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(first.process.dead).toBe(true);
+    expect(t.order(orderId).status).toBe(PROCESSING);
+
+    const second = t.server("second");
+    const { store } = second.deps;
+    const payout = () => store.get<{ ref: string }>(`payout:${orderId}`);
+    const lock = () => store.get<string>(`order:${orderId}:settle`);
+    const settle = () => drive(settleOrder(second.deps, request));
+    const held = await lock();
+    expect(held).toEqual(expect.any(String));
+    expect((await payout())?.ref).toBe(refAtStop);
+
+    // The dead server's lock is good for 150 s.
+    t.clock.t += 149;
+    expect(await settle()).toEqual({ status: "processing" });
+    expect(await lock()).toBe(held);
+    expect(t.state.sent).toHaveLength(1);
+
+    t.clock.t += 1;
+    const res = await settle();
+
+    expect(res).toMatchObject({ status: "settled", receipt: { ref: "DEMO-0001" } });
+    expect(await payout()).toMatchObject({ ref: "DEMO-0001" });
+    expect(await store.get("payout:seq")).toBe(1);
+    expect(await settle()).toEqual(res);
+
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(returned).toBe(false);
+    expect(t.state.sent.map((tx) => tx.name)).toEqual(["markProcessing", "recordSettlement"]);
+    expect(t.state.sent[1]!.args).toEqual([orderId, res.receipt!.transRefHash]);
   });
 });

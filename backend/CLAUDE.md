@@ -48,7 +48,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 
 ## Traps
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change. https://sepolia.optimism.io refuses `eth_getLogs` over more than 10,000 blocks.
-- Live health checks the RPC chain and that the address has code, not the operator's role or gas, nor Redis. The log says why it failed.
+- Live health checks the RPC chain, the code at the address and that both keys are the contract's, not the operator's gas nor Redis. The log says why it failed.
 - No real payment has gone through this server yet. Live booking has only met a fake RPC: `booking-abi.ts` holds a proposed getter and event until `@ethcm/contracts` has the ProtectedBooking ABI.
 - Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it.
 - With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.

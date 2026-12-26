@@ -22,7 +22,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 
 | Route | Note |
 | --- | --- |
-| `GET /api/health` | |
+| `GET /api/health` | In live mode, 503 unless the RPC is on the chain, the address has code and both keys are the ones the contract names. The log says which failed. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
 | `POST /api/booking`, `GET /api/booking/:id` | Status is always `none` on mock booking. |
@@ -31,6 +31,16 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 
 Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
+
+## After a lost connection
+
+Call `POST /api/settle` again with the same `orderId` and `txHash`, at any time: the server resumes from the on-chain status and pays out once. It keeps an order for 7 days from the quote.
+
+- `settled` (with the receipt) and `refunded` are final.
+- `paid` or `processing` can mean that another request, or a server that stopped half way, holds the order's lock. The lock ends within 150 s: call again.
+- On `CHAIN_ERROR` or `TX_NOT_FOUND`, call again after a few seconds. `QUOTE_EXPIRED` means no payment is on the contract.
+
+`GET /api/order/:id` only reads. An order moves on only through settle.
 
 ## Demo QR and seller
 
