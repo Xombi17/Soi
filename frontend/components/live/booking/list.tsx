@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import scooter from "@/art/scooter.webp";
-import { Art, Bar, Dot, Icon, Note, Screen } from "@/components/soi";
+import { Art, Bar, Dot, Icon, Note, Screen, Tabs } from "@/components/soi";
 import { ITEMS, type ItemId } from "@/lib/bookings";
 import type { StoredBooking } from "@/lib/live/booking/store";
 import { useBooking } from "@/lib/live/booking/use-booking";
@@ -43,6 +43,7 @@ export default function Bookings() {
           </>}
         </section>
       </main>
+      <Tabs here="bookings" />
     </Screen>
   );
 }
