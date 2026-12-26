@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Receipt, SettleResponse } from "@ethcm/api";
 import { ApiFailure } from "./api.ts";
-import { refundState, settleUntilDone, type SettleOptions } from "./settle.ts";
+import { refundState, settleUntilDone, slowAt, type SettleOptions } from "./settle.ts";
 
 const hash = `0x${"1".repeat(64)}` as const;
 const receipt: Receipt = { ref: "DEMO-0001", thb: "20.00", usdc: "0.592739", rate: "33.87", txHash: hash, transRefHash: hash };
@@ -80,4 +80,12 @@ test("the payer's refund follows spec 3.1", () => {
   assert.deepEqual(refundState(processing, 800_000, 600n), { kind: "wait", at: 801_000 });
   assert.deepEqual(refundState(processing, 801_000, 600n), { kind: "ready" });
   for (const status of [0, 3, 4]) assert.deepEqual(refundState({ ...order, status }, 1e12, 600n), { kind: "never" });
+});
+
+test("settling is slow 75 seconds after the payment was mined", () => {
+  assert.equal(slowAt(500_000), 575_000);
+  // After a reload the block is older than the sighting.
+  assert.equal(slowAt(500_000, 400_000), 475_000);
+  // A device clock behind the chain must not push it further out.
+  assert.equal(slowAt(500_000, 900_000), 575_000);
 });

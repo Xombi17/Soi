@@ -57,8 +57,6 @@
 .bk-bar i:last-child { background: var(--cobalt); transform-origin: right; }
 @keyframes bk-grow { from { transform: scaleX(0); } }
 
-.bk-missing { align-items: flex-start; gap: var(--s3); padding-top: var(--s5); }
-
 @media (min-width: 56rem) {
   .bk-head .art { width: 12rem; }
 }
