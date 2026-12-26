@@ -28,5 +28,5 @@ The design is the Soi Studio kit. Colours, type and spacing are in `styles/token
 - The violet and orange shape appears on the landing page only.
 - One large amount sits at the top of each payment screen.
 - Figtree for text, JetBrains Mono for references, Anuphan for Thai and the baht sign.
-- There are no entrance animations yet. They come later.
+- Motion is in `styles/motion.css` and `components/motion.tsx`. Pages slide the way you are going, and the landing wallet opens as you scroll. With reduced motion on, the wallet is shown already open and nothing slides.
 - The app name is `APP_NAME` in `lib/config.ts`. The name also appears on the wallet picture and in `Logo`.

@@ -10,7 +10,7 @@ created: 2026-12-26
 **Status:** Phase 2 complete, ready to plan phase 3
 **Current Phase:** 3
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Rebuilt every screen on the Soi Studio design and added the booking screens on demo data
+**Last Activity Description:** Added motion across the site and app, a longer landing page, and simulated payment with other tokens
 
 ## Progress
 
