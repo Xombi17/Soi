@@ -7,7 +7,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 **Varad**
 - [ ] Run the testnet payment: `backend/README.md`, "Testnet payment"
 - [ ] Make two Arbitrum Sepolia wallets: payer with 3 test USDC and 0.005 ETH, seller with a little ETH
-- [ ] Get `varad` into `mergedTest`, then `main`: the others need phase 4 and `@ethcm/contracts`
+- [x] Get `varad` into `mergedTest`, then `main`: the others need phase 4 and `@ethcm/contracts`
 - [ ] Ask the Kleros sponsor: does a testnet court 8 ruling count, or an open dispute on court 34?
 - [ ] Put the deployed backend on testnet (`CHAIN_MODE=live`, `BOOKING_MODE=mock`) once the payment works
 - [ ] Agent script on testnet, after booking works
