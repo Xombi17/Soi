@@ -10,6 +10,7 @@ From the repo root:
 - If the pnpm launcher fails on Windows: `pnpm_config_manage_package_manager_versions=false npx -y pnpm@12.8.1 --filter frontend dev`.
 
 ## Decisions
+- With both modes live, the landing demo opens `/demo`. It reads the API without wallet signatures. The KBank sample is unrelated to the simulated shop payout. Receipt links pass `?order=`. Dispute 262 links straight to the contract ruling because this API has no stored terms for it.
 - Screens come in two versions, chosen at build time by `NEXT_PUBLIC_QUICKPAY` and `NEXT_PUBLIC_BOOKING`: `mock` (default, in-memory demo data), `live` (needs `NEXT_PUBLIC_API_URL`), `off`. A route's `page.tsx` picks `demo.tsx` beside it or a screen in `components/live/`. Compare `process.env.NEXT_PUBLIC_…` there directly and import dynamically, or wallet code lands in the demo build.
 - Quick Pay live is on Optimism Sepolia; booking live is on Arbitrum Sepolia (`lib/live/booking/`, `components/live/booking/`). `/wallet` and `/top-up` are live when either is. `useWallet("booking")` reads the booking chain.
 - `/bookings/0x…` is one address for payer and seller. Chain state is the truth for status and money. The test seller, the only one the API accepts, is `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`.

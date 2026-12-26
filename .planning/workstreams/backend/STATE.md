@@ -10,7 +10,7 @@ created: 2026-12-26
 **Status:** All five phases done on testnet; phase 5 verified (`05-UAT.md`, 6 of 6)
 **Current Phase:** 5
 **Last Activity:** 2026-12-26
-**Last Activity Description:** dispute 261 ruled 1 and paid out, read back through the deployed API; site deployed from `main` at `90366d7`, on demo data; optional bank sandbox integrated locally on `varad`. Typecheck and build passed, 613 tests and 23 smoke checks passed. KBank OAuth and TESTREF001 verified live directly and through the backend (1.00 THB). SCB needs app credentials and a sandbox slip for authenticated verification. See backend/README.md. Default offline, payouts always simulated. No deployment.
+**Last Activity Description:** Varad authorized the live frontend and backend rollout. The /demo page checks the KBank sandbox separately from simulated payouts and links to testnet payment and booking examples. Local checks passed including the live sample slip button, 613 backend tests, 23 smoke checks and 14 frontend test files.
 
 ## Progress
 
@@ -19,10 +19,10 @@ created: 2026-12-26
 
 ## Session Continuity
 
-**Stopped At:** nothing left to build. Open: the ruling and payout of dispute 265. The KBank/SCB sandbox work was dropped twice (Varad, 26 Dec, 21:04): do not add it again. Team view: `.planning/CHECKLIST.md`
+**Stopped At:** Testnet demo release. Verify /demo after promotion. Dispute 265 was pending at last read. SCB app keys unavailable.
 **Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
-**Decided 26 Dec, 19:10 (Varad):** the website stays on demo data, no real testnet payments from the app for now. Piyush runs everything on chain: give him the commands, not Varad. First one: `booking-testnet.mjs refund`, a third dispute meant to show a refund (260 ruled 0 and executed; 261 voted 1).
+**Release settings:** Both frontend modes live on Sepolia with NEXT_PUBLIC_API_URL=https://ethchiangmai-api.vercel.app. BANK_MODE=sandbox and BANK_PROVIDER=kbank. Use sensitive Vercel variables for the Try API pair. Testnet only. The operator must sign new transactions in their wallet.
 
 **Next, in order:**
 1. Phase 4: 04-01 and 04-03 are done, merged into `varad` and deployed in mock mode (16:37: remote smoke 19 of 19, CORS for both frontends). 04-02 comes last.
