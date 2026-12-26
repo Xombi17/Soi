@@ -13,10 +13,12 @@
 | 6 | Low | API answers lack `nosniff` and a locked-down CSP | all | Fix |
 | 7 | Low | `AUTH_REQUIRED` missing in production means "off", silently | `lib/env.ts` | After launch: refuse to run without it, as `CHAIN_MODE` does |
 | 8 | Low | A logout or a disabled account is noticed only when its token ends, within an hour | `lib/auth` | Accepted for now |
-| 9 | Medium | `main` deploys to production, yet needs no review and may not need green checks | GitHub settings | Varad decides |
+| 9 | Medium | `main` deploys to production, yet needs no review and no green checks | GitHub settings | Varad decides |
 | 10 | Medium | Package alerts, all in the frontend's wallet packages: `ws`, `zod` 3, `es-toolkit`, `decode-uri-component`. None is in the backend | `frontend` | Shreysh, after MetaMask is in |
 | 11 | Medium | pnpm 12.8.1 has a critical alert (a malicious package can write outside the store); fixed in 12.10.0 | root `package.json` | Varad decides: shared file |
 | 12 | Low | The site has no CSP, and now holds login tokens | `frontend/next.config.ts` | Shreysh |
+
+Findings 1 to 6 are fixed by 08-01 (27 Dec). App Check is built but off: it needs a reCAPTCHA key, `APP_CHECK=on`, `FIREBASE_PROJECT_NUMBER=75691158689` and `FIREBASE_APP_IDS`, and the website has to send the header first.
 
 ## Checked and fine
 - Tokens: RS256 only, issuer, audience, expiry, key id; forged, unsigned and altered ones refused, also with the real Firebase project.
