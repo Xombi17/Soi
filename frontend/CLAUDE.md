@@ -37,6 +37,7 @@ From the repo root:
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
 
 ## Addresses and URLs
+- https://ethchiangmai.vercel.app/demo runs both modes live on testnets. The example order expires after seven days. Refresh exampleOrder and exampleTx in lib/live/demo.ts together.
 - Contract and USDC addresses come from `@ethcm/contracts/addresses.json`. Never type them.
 - API: https://ethchiangmai-api.vercel.app, real testnet. It accepts browser calls only from `http://localhost:3000` and https://ethchiangmai.vercel.app, so run live mode on port 3000.
 

@@ -46,7 +46,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Contract addresses are fake (`0x11..11`, `0x22..22`), chain ids 10 and 42161. Over HTTP a mock booking always reads `none`: users send offer and accept from their wallets.
 
 ## Addresses and URLs
-- Treasury on Optimism Sepolia (11155420): `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`, USDC `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`, refundDelay 60 s, processingTimeout 600 s. No mainnet deploy. ProtectedBooking on Arbitrum Sepolia (421614): `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`, `BOOKING_FROM_BLOCK` 341183149, court 8. Local: http://localhost:3001. Deployed: https://ethchiangmai-api.vercel.app, Quick Pay live on Optimism Sepolia, booking live on Arbitrum Sepolia (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
+- Treasury on Optimism Sepolia (11155420): `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`, USDC `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`, refundDelay 60 s, processingTimeout 600 s. No mainnet deploy. ProtectedBooking on Arbitrum Sepolia (421614): `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`, `BOOKING_FROM_BLOCK` 341183149, court 8. Local: http://localhost:3001. Deployed: https://ethchiangmai-api.vercel.app, KBank sandbox slip checks and simulated THB payouts, Quick Pay live on Optimism Sepolia, booking live on Arbitrum Sepolia (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
 
 ## Traps
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change. https://sepolia.optimism.io refuses `eth_getLogs` over more than 10,000 blocks.
