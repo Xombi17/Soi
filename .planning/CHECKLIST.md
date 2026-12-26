@@ -30,7 +30,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 ## Decide together
 1. Pay with any token is only simulated, but the landing page says it is swapped. Suggested: USDC only, or label it "simulated".
 2. Top Up is not in the spec. Suggested: hide it.
-3. Decided by Varad, 26 Dec: testnet only for now. Mainnet is out of scope until the demo.
+3. Decided by Varad, 26 Dec: testnet only for now. Mainnet is out of scope until the demo. At 19:10: the website stays on demo data for now, with no real testnet payments from the app, and Piyush alone runs everything on chain (he has the wallets and test ETH).
 4. Who writes the README, records the backup video and submits. Nobody has these yet.
 
 ## Deadlines

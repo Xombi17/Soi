@@ -1,0 +1,216 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Hex } from "@ethcm/api";
+import type { PublicClient } from "viem";
+import { usePublicClient, useWriteContract } from "wagmi";
+import hourglass from "@/art/hourglass.webp";
+import { Art, Bar, Dot, Icon, Screen, Stopped, Track, type Step } from "@/components/soi";
+import { TREASURY_ABI } from "@/lib/live/abi";
+import { CHAIN_ID, findPayment, TREASURY_ADDRESS, txUrl } from "@/lib/live/chain";
+import { confirmPayment } from "@/lib/live/confirm";
+import { isRejected } from "@/lib/live/errors";
+import { getPayment, isFinished, updatePayment, type Payment } from "@/lib/live/payments";
+import { CHAIN_STATUS, refundState, settleUntilDone, toChainOrder, type ChainOrder } from "@/lib/live/settle";
+import { usePayments } from "@/lib/live/use-payments";
+import { clock, useNow } from "@/lib/live/use-now";
+import { baht, usdc } from "@/lib/money";
+import { ConnectButton, shortAddress, useWallet } from "./connect";
+
+const RECEIPT_WAIT_MS = 30_000;
+const POLL_MS = 5_000;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+type Stage = "confirming" | "settling" | "stuck";
+
+const readOrderOnChain = async (client: Pick<PublicClient, "readContract">, orderId: Hex) =>
+  toChainOrder(await client.readContract({ address: TREASURY_ADDRESS, abi: TREASURY_ABI, functionName: "orders", args: [orderId] }));
+
+export function Tracking({ id, retry }: { id: Hex; retry?: () => void }) {
+  const payment = usePayments().find((p) => p.orderId === id);
+  const client = usePublicClient({ chainId: CHAIN_ID });
+  const [stage, setStage] = useState<Stage>("confirming");
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    const start = getPayment(id);
+    if (!client || !start || isFinished(start)) return;
+    const abort = new AbortController();
+    const { signal } = abort;
+    setStage("confirming");
+    (async () => {
+      let replaced: "cancelled" | "replaced" | "repriced" | undefined;
+      const confirmed = await confirmPayment({
+        signal, sleep, now: Date.now,
+        payment: () => getPayment(id),
+        receipt: async (hash) => {
+          replaced = undefined;
+          const r = await client.waitForTransactionReceipt({ hash, timeout: RECEIPT_WAIT_MS, onReplaced: (x) => { replaced = x.reason; } });
+          return { status: r.status, hash: r.transactionHash, replaced };
+        },
+        chainStatus: async () => (await readOrderOnChain(client, id)).status,
+        find: () => findPayment(client as unknown as PublicClient, id),
+        onHash: (txHash) => { updatePayment(id, { txHash }); },
+      });
+      if (signal.aborted) return;
+      if (confirmed.kind === "nothing") updatePayment(id, { status: "expired" });
+      if (confirmed.kind === "refunded") updatePayment(id, { status: "refunded" });
+      if (confirmed.kind !== "mined") return;
+      setStage("settling");
+      const outcome = await settleUntilDone({
+        orderId: id, txHash: confirmed.hash, signal,
+        onStatus: (status) => { if (status === "paid" || status === "processing") updatePayment(id, { status }); },
+      });
+      if (signal.aborted) return;
+      if (outcome.status === "settled") updatePayment(id, { status: "settled", receipt: outcome.receipt });
+      else if (outcome.status === "refunded") updatePayment(id, { status: "refunded" });
+      // `expired` is the server's word; the contract may still hold the money, so it is not stored.
+      else setStage("stuck");
+    })();
+    return () => abort.abort();
+  }, [id, client, round]);
+
+  if (!payment) return (
+    <Screen>
+      <Bar title="Quick Pay" back="/wallet" here="scan" />
+      <main style={{ paddingTop: "var(--s4)" }}>
+        <Stopped title="No payment to show" action={<Link className="btn ink" href="/scan">Scan a QR</Link>}>This payment is not saved on this device.</Stopped>
+      </main>
+    </Screen>
+  );
+  return <Progress payment={payment} stage={stage} retry={retry} tryAgain={() => { setStage("confirming"); setRound((n) => n + 1); }} />;
+}
+
+function Progress({ payment, stage, retry, tryAgain }: { payment: Payment; stage: Stage; retry?: () => void; tryAgain: () => void }) {
+  const { status, receipt, txHash, orderId } = payment;
+  const done = status === "settled" && !!receipt;
+  const stuck = stage === "stuck" && !isFinished(payment);
+  const price = `${usdc(payment.usdc)} USDC`;
+
+  // How many of the three steps are finished.
+  const at = done ? 3 : stage !== "confirming" || status !== "quoted" ? 2 : txHash ? 1 : 0;
+  const mark = (i: number): Step["state"] => (at > i ? "done" : stuck && at === i ? "stopped" : at === i ? "now" : "next");
+
+  let title: string;
+  let body: ReactNode;
+  if (done) {
+    title = "Demo complete";
+    body = <><p>The shop payout was simulated. No money reached a shop.</p><Link className="btn paper wide" href={`/receipt?order=${orderId}`}>See demo receipt <Icon name="go" /></Link></>;
+  } else if (status === "refunded") {
+    title = "Refunded";
+    body = <><p>{price} is back in your wallet. The shop was never paid.</p><Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Back to wallet</Link></>;
+  } else if (status === "expired") {
+    title = "Not paid";
+    body = <><p>{txHash ? "The payment was rejected on the network, so no USDC moved." : "Nothing was taken from your wallet."}</p>{retry ? <button className="btn paper wide" onClick={retry}>Get a new price</button> : <Link className="btn paper wide" href="/scan">Scan again</Link>}</>;
+  } else if (stuck) {
+    title = "Still waiting";
+    body = <Stuck payment={payment} tryAgain={tryAgain} />;
+  } else if (at === 0) {
+    title = "Check your wallet";
+    body = <><p>If the payment is waiting in your wallet, approve it there. We are also looking for it on the network.</p><p>If you did not approve it, nothing is taken. We can say so about a minute after the price runs out.</p></>;
+  } else {
+    title = "Processing";
+    body = <p>This can take a minute. You can leave this page and come back.</p>;
+  }
+
+  return (
+    <Screen ground="blue" className="split progress">
+      <Bar title="Quick Pay" back="/wallet" here="scan" />
+      <main>
+        <section className="split-lead"><h1>{title}<Dot /></h1><Art src={hourglass} sizes="(min-width: 56rem) 19rem, min(54vw, 15rem)" className={!stuck && !isFinished(payment) ? "turning" : undefined} /></section>
+        <section className="split-body">
+          {status !== "refunded" && status !== "expired" && <Track steps={[
+            { title: "Approved in your wallet", note: price, state: mark(0) },
+            { title: "USDC received", note: "Held by the contract", state: mark(1) },
+            { title: stuck ? "Shop payout not finished" : "Simulating baht payout", note: `฿${baht(payment.satang)}`, state: mark(2) },
+          ]} />}
+          <div key={title} className="after">
+            {body}
+            {txHash && <a className="btn line wide" href={txUrl(txHash)} target="_blank" rel="noreferrer">View the transaction <Icon name="out" /></a>}
+          </div>
+        </section>
+        <p className="sr" role="status">{title}</p>
+      </main>
+    </Screen>
+  );
+}
+
+function Stuck({ payment, tryAgain }: { payment: Payment; tryAgain: () => void }) {
+  const { orderId, payer, expiry } = payment;
+  const wallet = useWallet();
+  const client = usePublicClient({ chainId: CHAIN_ID });
+  const { mutateAsync: write } = useWriteContract();
+  const [chain, setChain] = useState<{ order: ChainOrder; timeout: bigint }>();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const now = useNow(true);
+
+  useEffect(() => {
+    if (!client) return;
+    let on = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const look = async () => {
+      try {
+        const [order, timeout] = await Promise.all([
+          readOrderOnChain(client, orderId),
+          client.readContract({ address: TREASURY_ADDRESS, abi: TREASURY_ABI, functionName: "processingTimeout" }),
+        ]);
+        if (!on) return;
+        setChain({ order, timeout });
+        if (order.status === CHAIN_STATUS.Refunded) updatePayment(orderId, { status: "refunded" });
+        else if (order.status === CHAIN_STATUS.None && Date.now() > Number(expiry) * 1000 + 60_000) updatePayment(orderId, { status: "expired" });
+      } catch {
+        // Try again below.
+      }
+      if (on) timer = setTimeout(look, POLL_MS);
+    };
+    look();
+    return () => { on = false; clearTimeout(timer); };
+  }, [client, orderId, expiry]);
+
+  const refund = chain ? refundState(chain.order, now, chain.timeout) : undefined;
+  const mine = wallet.address?.toLowerCase() === payer.toLowerCase();
+
+  const working = useRef(false);
+  const take = async () => {
+    if (!client || !wallet.address || working.current) return;
+    working.current = true;
+    setBusy(true);
+    setProblem(undefined);
+    let sent = false;
+    try {
+      const call = { address: TREASURY_ADDRESS, abi: TREASURY_ABI, functionName: "refund", args: [orderId] } as const;
+      await client.simulateContract({ ...call, account: wallet.address });
+      const hash = await write({ ...call, chainId: CHAIN_ID, account: wallet.address });
+      sent = true;
+      const receipt = await client.waitForTransactionReceipt({ hash });
+      if (receipt.status === "success") updatePayment(orderId, { status: "refunded" });
+      else setProblem("The refund did not go through. Try again.");
+    } catch (error) {
+      setProblem(isRejected(error) ? "You declined in your wallet. Nothing was sent."
+        : sent ? "The refund was sent. We are still checking it."
+        : "The refund did not go through. Try again in a moment.");
+    } finally {
+      working.current = false;
+      setBusy(false);
+    }
+  };
+
+  const label = `Refund ${usdc(payment.usdc)} USDC`;
+  return (
+    <>
+      <p>{chain?.order.status === CHAIN_STATUS.Settled ? "The payment is settled. Try again to get your receipt."
+        : refund && refund.kind !== "never" ? "The shop payout has not finished. The contract is holding your USDC."
+        : "We could not finish checking this payment."}</p>
+      <button className="btn paper wide" disabled={busy} onClick={tryAgain}>Try again</button>
+      {refund?.kind === "wait" && <button className="btn paper wide" disabled>Refund in <b className="tick">{clock((refund.at - now) / 1000)}</b></button>}
+      {refund?.kind === "ready" && (
+        !wallet.address ? <ConnectButton className="btn paper wide">Connect wallet to refund</ConnectButton>
+        : !mine ? <p>To refund, switch your wallet to {shortAddress(payer)}.</p>
+        : !wallet.rightChain ? <button className="btn paper wide" onClick={() => wallet.switchChain()}>Switch network to refund</button>
+        : <button className="btn paper wide" disabled={busy} aria-busy={busy} onClick={take}>{busy && <span className="spin" aria-hidden />}{label}</button>
+      )}
+      <p role="alert">{problem}</p>
+    </>
+  );
+}
