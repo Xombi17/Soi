@@ -57,14 +57,14 @@ export function SiteBar() {
         ))}
         <Link href="/test-qr">Test QR</Link>
       </nav>
-      <Link className="btn ink small" href={LIVE && BOOKED ? "/demo" : "/wallet"}>Open demo <Icon name="out" /></Link>
+      <Link className="btn ink small" href={LIVE && BOOKED ? "/demo" : "/wallet"}>{LIVE && BOOKED ? "View transactions" : "Open wallet"} <Icon name="out" /></Link>
       <button className="site-menu" aria-haspopup="dialog" aria-label="Menu" onClick={() => menu.current?.showModal()}><i /><i /></button>
       <dialog ref={menu} className="sheet site-sheet" aria-label="Menu" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
         <p className="site-sheet-label mono">On this page</p>
         <nav aria-label="On this page">{SECTION_LINKS.map(([id, name]) => <a key={id} href={`#${id}`} onClick={close}>{name}<Icon name="go" /></a>)}</nav>
         <p className="site-sheet-label mono">App routes</p>
         <nav aria-label="App routes">{APP_LINKS.map(([href, name]) => <Link key={href} href={href} onClick={close}>{name}<Icon name="out" /></Link>)}</nav>
-        <Link className="btn go" href={LIVE && BOOKED ? "/demo" : "/wallet"} onClick={close}>Open demo <Icon name="out" /></Link>
+        <Link className="btn go" href={LIVE && BOOKED ? "/demo" : "/wallet"} onClick={close}>{LIVE && BOOKED ? "View transactions" : "Open wallet"} <Icon name="out" /></Link>
         <button className="btn line" onClick={close}>Close</button>
       </dialog>
     </header>
