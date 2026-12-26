@@ -6,7 +6,8 @@
   "description": "ETHCHiangMAi shared contracts: ABIs, addresses and EIP-712 typed-data helpers",
   "exports": {
     ".": "./src/index.ts",
-    "./addresses.json": "./addresses.json"
+    "./addresses.json": "./addresses.json",
+    "./abi/*": "./abi/*"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
