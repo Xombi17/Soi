@@ -186,7 +186,7 @@ function createGuard(chain, contract, expected, ownSeller) {
 }
 
 async function runAgent(
-  { apiUrl, contract, chain, ownSeller, fetch, clock, readReport, signMessage, log },
+  { apiUrl, agentKey, contract, chain, ownSeller, fetch, clock, readReport, signMessage, log },
   state,
 ) {
   const sent = [];
@@ -200,6 +200,8 @@ async function runAgent(
         headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify(body),
       }),
+      // fetch would carry x-agent-key along a redirect to another host.
+      ...(headers?.["x-agent-key"] && { redirect: "error" }),
       signal: AbortSignal.timeout(REQUEST_MS),
     });
     if (!res.ok) {
@@ -209,8 +211,11 @@ async function runAgent(
     }
     return res;
   }
-  const api = async (path, body, headers) =>
-    (await get(`${apiUrl}/api/booking${path}`, body, headers)).json();
+  // Our API only: the evidence link is read through `get`, without the key.
+  const api = async (path, body, headers) => {
+    const sent = agentKey ? { ...headers, "x-agent-key": agentKey } : headers;
+    return (await get(`${apiUrl}/api/booking${path}`, body, sent)).json();
+  };
 
   async function mined(label, role, tx) {
     state.step = label;
@@ -538,7 +543,18 @@ export async function main({
     });
     const readReport = () => readFile(reportFile);
     await runAgent(
-      { apiUrl, contract, chain, ownSeller, fetch, clock, readReport, signMessage: agent.signMessage, log },
+      {
+        apiUrl,
+        agentKey: env.AGENT_API_KEY,
+        contract,
+        chain,
+        ownSeller,
+        fetch,
+        clock,
+        readReport,
+        signMessage: agent.signMessage,
+        log,
+      },
       state,
     );
     return 0;

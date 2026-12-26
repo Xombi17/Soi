@@ -125,6 +125,8 @@ async function get(url, body, headers) {
       headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify(body),
     }),
+    // fetch would carry x-agent-key along a redirect to another host.
+    ...(headers?.["x-agent-key"] && { redirect: "error" }),
     signal: AbortSignal.timeout(REQUEST_MS),
   });
   if (!res.ok) {
@@ -134,7 +136,11 @@ async function get(url, body, headers) {
   return res;
 }
 
-const api = ({ apiUrl }, path, body, headers) => get(`${apiUrl}/api/booking${path}`, body, headers);
+// Our API only: links read through `get` never carry the key.
+const api = ({ apiUrl }, path, body, headers) => {
+  const key = process.env.AGENT_API_KEY;
+  return get(`${apiUrl}/api/booking${path}`, body, key ? { ...headers, "x-agent-key": key } : headers);
+};
 
 async function mined({ reader }, label, hash) {
   console.log(`${label}: ${hash}`);

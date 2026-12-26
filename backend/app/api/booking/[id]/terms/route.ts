@@ -1,10 +1,12 @@
 import { bookingTerms } from "@/lib/booking";
 import { route } from "@/lib/http";
-import { getBookingStore } from "@/lib/store";
+import { rateLimit } from "@/lib/rate-limit";
+import { getBookingStore, getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export const GET = route(async (_req, { params }: { params: Promise<{ id: string }> }) => {
+export const GET = route(async (req, { params }: { params: Promise<{ id: string }> }) => {
+  await rateLimit(getStore(), req, "read");
   const { id } = await params;
   return new Response(await bookingTerms(getBookingStore(), id), {
     headers: {

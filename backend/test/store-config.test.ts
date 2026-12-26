@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keccak256, stringToBytes } from "viem";
 
 import { bookingTerms, createBooking, readEvidence } from "@/lib/booking";
-import { getBookingStore, getStore } from "@/lib/store";
+import { getAccountStore, getBookingStore, getStore } from "@/lib/store";
 
 import { createFakeUpstash } from "./fake-upstash";
 
@@ -14,11 +14,16 @@ vi.mock("@/lib/chain", () => ({ getChain: () => chain }));
 const DEPLOYED = `0x${"AbCd".repeat(10)}`;
 const CONTRACT = `0x${"abcd".repeat(10)}`;
 const SELLER = "0x000000000000000000000000000000000000dEaD";
-const globals = globalThis as { ethcmStore?: unknown; ethcmBookingStore?: unknown };
+const globals = globalThis as {
+  ethcmStore?: unknown;
+  ethcmBookingStore?: unknown;
+  ethcmAccountStore?: unknown;
+};
 
 function clearStores() {
   delete globals.ethcmStore;
   delete globals.ethcmBookingStore;
+  delete globals.ethcmAccountStore;
 }
 
 function env(mode: string, url: string, token: string, booking = "") {
@@ -175,4 +180,30 @@ describe("getBookingStore", () => {
       expect(() => getBookingStore()).toThrow("CHAIN_MODE must be set in production");
     },
   );
+});
+
+describe("getAccountStore", () => {
+  it.each(["mock", "live"])("puts keys under the Firebase project in %s mode", async (mode) => {
+    env(mode, "https://fake.invalid", "token");
+    vi.stubEnv("FIREBASE_PROJECT_ID", "soi-test");
+    const store = getAccountStore();
+
+    await store.set("k", "v", { nx: true });
+    await store.get("k");
+    await store.del("k");
+
+    const key = "accounts:soi-test:k";
+    expect(keysSent()).toEqual([key, key, key]);
+  });
+
+  it("refuses to run live without Redis", () => {
+    env("live", "", "");
+    expect(() => getAccountStore()).toThrow(/live mode needs UPSTASH_/);
+  });
+
+  it("needs the project id before it writes to Redis", () => {
+    env("mock", "https://fake.invalid", "token");
+    vi.stubEnv("FIREBASE_PROJECT_ID", "");
+    expect(() => getAccountStore()).toThrow("FIREBASE_PROJECT_ID must be set");
+  });
 });

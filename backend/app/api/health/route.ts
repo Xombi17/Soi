@@ -3,6 +3,7 @@ import type { ChainMode, HealthResponse } from "@ethcm/api";
 import { configuredChain, configuredTreasury, getChain, getLiveChain } from "@/lib/chain";
 import { chainMode } from "@/lib/env";
 import { describeError, errorResponse } from "@/lib/errors";
+import { sharedHealth } from "@/lib/health";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,11 @@ async function checkStore(): Promise<void> {
   }
 }
 
-export async function GET(): Promise<Response> {
+export function GET(): Promise<Response> {
+  return sharedHealth("api", check);
+}
+
+async function check(): Promise<Response> {
   let mode: ChainMode;
   try {
     mode = chainMode();
