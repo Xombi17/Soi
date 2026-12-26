@@ -12,7 +12,7 @@ import { USDC_ABI } from "@/lib/live/abi";
 import type { Outcome } from "@/lib/live/booking/action";
 import { useAction, type Busy } from "@/lib/live/booking/use-action";
 import { reasonWords } from "@/lib/live/booking/words";
-import { amountProblem, feeFor, MAX_AMOUNT, MIN_AMOUNT, parseUsdc, type AmountProblem } from "@/lib/live/bridge/amounts";
+import { amountProblem, feeFor, MAX_AMOUNT, MIN_AMOUNT, parseUsdc, stillCovers, type AmountProblem } from "@/lib/live/bridge/amounts";
 import { approveCall, receiveCall, sendCall } from "@/lib/live/bridge/calls";
 import { fetchFee } from "@/lib/live/bridge/circle";
 import { otherSide, SIDES, TOKEN_MESSENGER, type Side } from "@/lib/live/bridge/routes";
@@ -191,8 +191,10 @@ function Form({ to, onTo, wallet, text, onText, send, said, onAsked }: {
     let startBlock: bigint;
     try {
       const latest = await fetchFee(from);
-      queries.setQueryData(feeKey, latest);
-      if (feeFor(amount, latest) > maxFee) return setNotice("The fee went up. Check the new numbers, then tap again. Nothing was sent.");
+      if (!stillCovers(maxFee, amount, latest)) {
+        queries.setQueryData(feeKey, latest);
+        return setNotice("The fee went up. Check the new numbers, then tap again. Nothing was sent.");
+      }
       startBlock = await client.getBlockNumber({ cacheTime: 0 });
     } catch {
       return setNotice("Could not check the fee or the network. Nothing was sent. Try again.");
@@ -251,7 +253,7 @@ function Form({ to, onTo, wallet, text, onText, send, said, onAsked }: {
       <p><b>{NETWORKS[side].name}</b><span>{NETWORKS[side].use}</span></p>
     </div>
   );
-  const receive = quote ? formatUnits(quote.receive, 6) : "0";
+  const receive = quote ? format(quote.receive, "USDC") : "0";
 
   return (
     <div className="move-card">
@@ -279,7 +281,7 @@ function Form({ to, onTo, wallet, text, onText, send, said, onAsked }: {
       <div className="move-panel">
         <div className="move-top"><span>You receive</span></div>
         <div className="move-row">
-          <div className="move-number"><output aria-live="polite" data-empty={!quote || undefined} style={fit(receive)}>{receive}</output></div>
+          <div className="move-number"><output aria-live="polite" title={quote && exact(quote.receive)} data-empty={!quote || undefined} style={fit(receive)}>{receive}</output></div>
           {network(to)}
         </div>
       </div>
@@ -305,7 +307,7 @@ function Tracker({ transfer: t, wallet, sending, onArrived, onMore }: {
   const [giving, setGiving] = useState(false);
   const [stayed, setStayed] = useState(false);
   const owner = wallet.address?.toLowerCase() === t.owner.toLowerCase();
-  const receive = formatUnits(t.amount - t.maxFee, 6);
+  const receive = format(t.amount - t.maxFee, "USDC");
   const from = NETWORKS[t.from].name;
   const onto = NETWORKS[to].name;
   const { step } = view;
@@ -317,7 +319,7 @@ function Tracker({ transfer: t, wallet, sending, onArrived, onMore }: {
   const over = arrived || step === "failed";
   const unsent = step === "looking";
   const mayGiveUp = !over && owner && !sending && (step === "looking" || step === "sent") && now - t.createdAt >= GIVE_UP_MS[step];
-  const status = unsent ? `Leaving ${from}` : step === "moving" ? `Arriving on ${onto}` : "Circle is confirming";
+  const status = unsent ? (sending ? "Confirm in your wallet" : `Looking for it on ${from}`) : step === "moving" ? `Arriving on ${onto}` : "Circle is confirming";
 
   return (
     <div className="move-card move-journey">
@@ -342,7 +344,7 @@ function Tracker({ transfer: t, wallet, sending, onArrived, onMore }: {
       </div>
       {arrived && <p className="move-quiet">Test USDC, with no value.</p>}
       {step === "failed" && <p className="move-quiet">The network refused it. Your test USDC is still on {source.name}.</p>}
-      {!over && <p className="move-quiet">You sent {exact(t.amount)}.{unsent && ` ${sending ? "Confirm in your wallet" : "Looking for it on the network"}.`}</p>}
+      {!over && <p className="move-quiet">{unsent ? `Moving ${exact(t.amount)} from ${from}.` : `You sent ${exact(t.amount)}.`}</p>}
       {!owner && <Note icon="wallet">Sent by {shortAddress(t.owner)}. Connect that wallet to do more than watch.</Note>}
       {!over && view.slow && <Note icon="clock">Slower than usual. It can take about 20 minutes. Your test USDC is safe.</Note>}
       {!over && view.offline && <Note icon="alert">Could not check just now. Trying again.</Note>}
