@@ -3,7 +3,7 @@ import { z } from "zod";
 import { addEvidence, apiBase, readEvidence } from "@/lib/booking";
 import { readJson, route } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
-import { getStore } from "@/lib/store";
+import { getBookingStore, getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,14 +15,14 @@ export const POST = route(async (req, { params }: Context) => {
   await rateLimit(getStore(), req, "evidence");
   const { id } = await params;
   const { text } = await readJson(req, Body, "NOT_ALLOWED");
-  return Response.json(await addEvidence(getStore(), id, text, apiBase(req)));
+  return Response.json(await addEvidence(getBookingStore(), id, text, apiBase(req)));
 });
 
 // Not in spec 3.3: the URI is opaque to clients, and jurors have to be able to open it.
 export const GET = route(async (req, { params }: Context) => {
   const { id } = await params;
   const hash = new URL(req.url).searchParams.get("e");
-  return Response.json(await readEvidence(getStore(), id, hash), {
+  return Response.json(await readEvidence(getBookingStore(), id, hash), {
     headers: { "X-Content-Type-Options": "nosniff" },
   });
 });

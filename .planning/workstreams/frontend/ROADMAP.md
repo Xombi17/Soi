@@ -35,8 +35,12 @@ Shreysh's stream. Owns `frontend/, shared/qr/`. Full detail: `docs/SPEC.md` sect
 **Depends on**: Phase 2
 **Success Criteria** (what must be TRUE):
   1. pays the deployed contract on the demo phone
-**Window**: 18:30-22:30
-**Plans**: TBD
+**Window**: start now, done by 22:30 (was 18:30-22:30)
+**Plans**:
+  1. Read `NEXT_PUBLIC_QUICKPAY` and `NEXT_PUBLIC_API_URL`. Connect quote, settle and order to the mock API at https://ethchiangmai-api.vercel.app: it accepts calls from the live site and `localhost:3000`.
+  2. WalletConnect on Optimism Sepolia: approve, then `payPromptPay`, with address and ABI from `@ethcm/contracts`.
+  3. Switch to the testnet backend when Varad says it is on. Pay from a phone.
+  4. Change the copy that says nothing leaves the wallet, and settle the token picker and Top Up questions in `.planning/CHECKLIST.md`.
 
 ### Phase 4: Booking screens live, dispute status, ruling screen, evidence
 **Goal**: Booking screens live, dispute status, ruling screen, evidence
@@ -44,7 +48,9 @@ Shreysh's stream. Owns `frontend/, shared/qr/`. Full detail: `docs/SPEC.md` sect
 **Success Criteria** (what must be TRUE):
   1. shows Disputed to Ruled with the split
 **Window**: 22:30-03:00
-**Plans**: TBD
+**Plans**:
+  1. Needs `ProtectedBooking` on Arbitrum Sepolia. Offer, accept, dispute from the wallet, then the evidence transaction: steps in `backend/README.md`, "Live booking".
+  2. Poll the status every 15 s and show the ruling and split.
 
 ### Phase 5: Mobile polish, empty and error states
 **Goal**: Mobile polish, empty and error states

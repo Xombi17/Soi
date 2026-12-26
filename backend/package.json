@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ethcm/api": "workspace:*",
+    "@ethcm/contracts": "workspace:*",
     "@ethcm/qr": "workspace:*",
     "@upstash/redis": "1.41.1",
     "next": "16.5.3",
