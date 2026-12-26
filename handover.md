@@ -68,6 +68,9 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Shreysh, Piyush: website policy fix in `frontend/lib/security.ts`, made at Varad's request (27 Dec, 05:50).** The policy from PR #93 blocked `https://apis.google.com`, so Google login failed, and `wss://mm-sdk-relay.api.cx.metamask.io`, so MetaMask on a phone could not connect. Both are allowed now, with a test. Checked in Chrome on a local live build: the Google window opens and the relay connects. A finished login and a real phone are not checked. A new outside service in the website must be added to that file.
+- **Piyush: PR #93 also needs `DATA_ENCRYPTION_KEY` on the `ethchiangmai-api` Vercel project.** It was missing at 05:45, so `PUT /api/me/traveller-check`, account names, new bookings and evidence answered 500. Payments do not use it. Once set, it must not change: what it encrypted could not be read again.
+
 - **Piyush: I corrected `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md` and the root `README.md` (27 Dec, 03:40):** the site is live on testnets, not in demo mode, and the wallet needs an account; test counts, dispute 265's ruling and tUSD are up to date. The video link is still missing. Every branch is merged into `main` as of 03:35.
 
 - **Shreysh, phone changes in `frontend/`, made at Varad's request (27 Dec), from `claude/trusting-galileo-n51wlf`, in the 04:00 release:** the wallet page is now scan first, with address, faucet links and Log out under "Wallet and account"; phones have a tab bar (`Tabs`); `/activity` lists payments and bookings with search, filters and spending; `app/manifest.ts` makes the app installable, with no service worker. **Piyush:** `/bridge` was wider than a phone screen; fixed in `bridge.css`, and its header title is now "Bridge". Not tested on a real phone.

@@ -57,3 +57,17 @@ test("CSP locks down non-script sources and allowlists expected services", () =>
   assert.match(contentSecurityPolicy({ NODE_ENV: "development" }), /script-src[^;]*'unsafe-eval'/);
   assert.equal(contentSecurityPolicy({ NEXT_PUBLIC_API_URL: "http://evil.example" }).includes("evil.example"), false);
 });
+
+test("CSP allows the Google login script and the MetaMask relay", () => {
+  const directives = new Map(
+    contentSecurityPolicy({ NODE_ENV: "production" })
+      .split("; ")
+      .map((directive) => {
+        const [name, ...sources] = directive.split(" ");
+        return [name, sources] as const;
+      }),
+  );
+  assert.deepEqual(directives.get("script-src"), ["'self'", "'unsafe-inline'", "https://apis.google.com"]);
+  assert.ok(directives.get("connect-src")?.includes("wss://mm-sdk-relay.api.cx.metamask.io"));
+  assert.ok(directives.get("frame-src")?.includes("https://*.firebaseapp.com"));
+});
