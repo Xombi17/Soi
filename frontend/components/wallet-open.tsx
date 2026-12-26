@@ -26,7 +26,11 @@ export function WalletHero({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || calm()) return;
+    if (!el) return;
+    // The front may arrive last, and the cards must not be seen without it.
+    const layers = [...el.querySelectorAll<HTMLImageElement>(".open-wallet img")];
+    Promise.allSettled(layers.map((img) => img.decode())).then(() => { el.dataset.ready = ""; });
+    if (calm()) return;
     let frame = 0;
     const draw = () => {
       frame = 0;
@@ -46,7 +50,7 @@ export function WalletHero({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <section className="open" ref={ref}>
+    <section className="open" data-place="hero" ref={ref}>
       <noscript><style>{".open{--strap:1!important;--lift:1!important;--a:1!important;--b:1!important;height:auto!important}"}</style></noscript>
       <div className="open-pin">
         <div className="hero">

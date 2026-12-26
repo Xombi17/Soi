@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import classArt from "@/art/class.webp";
 import cup from "@/art/cup.webp";
 import lock from "@/art/lock-cut.webp";
 import passes from "@/art/passes.webp";
+import street from "@/art/street.webp";
 import { Bits } from "@/components/bits";
 import { HowTabs } from "@/components/how";
 import { Facts, PriceTry, Questions, SiteBar } from "@/components/landing";
+import { MapCrop } from "@/components/map-art";
 import { Drift, Reveal, SmoothScroll } from "@/components/motion";
 import { Art, Dot, Icon, Logo, PageMotion, Track } from "@/components/soi";
 import { WalletHero } from "@/components/wallet-open";
@@ -35,16 +38,16 @@ export default function Landing() {
             </div>
           </WalletHero>
 
-          <section className="band local">
+          <section className="band local" data-place="local">
             <Reveal><h2>Made for travellers. Spend like a local<Dot /></h2></Reveal>
             <Bits />
           </section>
 
-          <section className="band how" id="how">
+          <section className="band how" id="how" data-place="nimman suandok">
             <HowTabs />
           </section>
 
-          <section className="band any">
+          <section className="band any" data-place="thaphae">
             <Reveal>
               <h2>Any token in. Baht on the bill<Dot /></h2>
               <p>You should not have to hold the right coin to buy a coffee. Try it with what is in your wallet.</p>
@@ -52,7 +55,7 @@ export default function Landing() {
             <Reveal><PriceTry /></Reveal>
           </section>
 
-          <section className="way" id="quick-pay">
+          <section className="way" id="quick-pay" data-place="bazaar">
             <Drift className="way-art" by={90}><Art src={cup} /></Drift>
             <Reveal>
               <h2>Pay like a local<Dot /></h2>
@@ -63,6 +66,7 @@ export default function Landing() {
           </section>
 
           <section className="booking" id="protected-booking">
+            <Drift className="booking-map" by={120}><MapCrop /></Drift>
             <div className="booking-in">
               <Reveal>
                 <h2>Book without the worry<Dot /></h2>
@@ -80,7 +84,7 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="band hosts">
+          <section className="band hosts" data-place="river">
             <Reveal><h2>Good for the other side, too<Dot /></h2></Reveal>
             <div className="hosts-two">
               <Reveal>
@@ -96,7 +100,7 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="band honest">
+          <section className="band honest" data-place="southcity">
             <Reveal><h2>What works today<Dot /></h2><p>This was built for ETHChiangMai 2026. We would rather show you the edges than hide them.</p></Reveal>
             <Reveal className="honest-two">
               <Facts title="Working in the demo" icon="check" items={["Reading Thai QR codes from a camera or a picture", "Prices in baht and four tokens", "Every way a payment can stop, and how to get out of it", "Bookings, reports and all three rulings"]} />
@@ -104,13 +108,14 @@ export default function Landing() {
             </Reveal>
           </section>
 
-          <section className="band questions" id="questions">
+          <section className="band questions" id="questions" data-place="airport">
             <Reveal><h2><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
             <Reveal><Questions /></Reveal>
           </section>
 
           <section className="last">
-            <Reveal><h2>Your first coffee is on the demo<Dot /></h2><Link className="btn paper" href="/wallet">Open your wallet <Icon name="out" /></Link></Reveal>
+            <Reveal className="last-words"><h2>Your first coffee is on the demo<Dot /></h2><Link className="btn go" href="/wallet">Open your wallet <Icon name="out" /></Link></Reveal>
+            <Drift className="last-art" by={28}><Reveal><Image src={street} alt="" quality={90} sizes="(min-width: 56rem) min(60vw, 1100px), 100vw" /></Reveal></Drift>
           </section>
         </main>
         <footer className="site-foot">
