@@ -10,7 +10,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 - [x] Get `varad` into `mergedTest`, then `main`: the others need phase 4 and `@ethcm/contracts`
 - [x] Kleros track rules: read from the official brief, see "Judging" below
 - [x] Put Quick Pay on testnet on the deployed backend (booking is live there already)
-- [ ] Agent script on testnet, after booking works
+- [x] Agent script on testnet, after booking works (dispute 265, ruling open)
 
 **Piyush**
 - [x] Say yes or no to the `bookings` getter and `BookingStatusChanged` (Shreysh has agreed)
