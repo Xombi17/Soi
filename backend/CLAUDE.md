@@ -3,7 +3,6 @@
 Next.js API-only app. Spec 3.3 and 4.2. All routes of 3.3 work on the mock chain: health, quote, settle, order, booking (status, terms, evidence, dispute). Bank rail adds `/api/bank/health`, `/api/bank/slip/verify` and `/api/order/:id/payout`; the seller agent adds `POST`/`GET /api/booking/:id/seller`.
 
 Current facts only. Replace stale lines. Under 60 lines.
-
 ## Run and test
 From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - `dev`, `start`: port 3001. `build` before `start`.
