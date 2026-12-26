@@ -27,6 +27,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `GET /api/health` | In live mode, 503 unless the RPC is on the chain, the address has code and both keys are the ones the contract names. The log says which failed. |
 | `POST /api/quote/preview` | Send `{qrPayload, thbAmount?}` without a wallet to estimate any valid tag 29 THB transfer. Returns `thbSatang`, `tokenAmount` and included `feeMicro` as decimal strings, plus `rate` and `eligible`. Both USDC fields use micro-units. Eligibility requires an approved recipient and at most 5 USDC. No order or signature is created. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
+| `GET /api/bridge/quote?ethWei=<wei>` | Bridge-page quote: reads `tusdPerEth()` from `EthToTusdSwap` on OP Sepolia and returns `chainId`, `ethWei`, `tusdOut`, `tusdPerEth`, `tusdDecimals: 6`, `swap`, `tusd` and `portalUrl`. `ethWei` is a positive decimal string up to 1,000 ETH. Rate cached 30 s; failures return `CHAIN_ERROR`. Limit 30/min. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
 | `GET /api/order/:id/payout` | The stored ref and transRefHash plus current rail settings and simulation metadata including `provider`, `mode`, `ref`, `simulated`, `message`. Always `SIMULATED: no money was sent`. |
 | `GET /api/bank/health` | Bank rail health. In sandbox mode it asks the provider for an OAuth token. 503 when it fails or credentials are missing. |
@@ -37,7 +38,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 | `POST /api/booking/:id/seller`, `GET` | Asks the [seller agent](#seller-agent) to answer a booking; `GET` returns its last answer. |
 
-Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20, `/api/me` 60, settle 30, dispute 10. The reads of an order, payout, booking, terms, evidence and seller answer share one limit of 240. Guarded routes also count per account. Over that: `BUSY` with HTTP 429. The health routes have no limit: one result is shared for 10 s by every caller of a process, failures included. Every `/api` answer carries `nosniff`, `Referrer-Policy: no-referrer` and a CSP that loads and frames nothing.
+Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20, `/api/me` 60, settle 30, bridge 30, dispute 10. The reads of an order, payout, booking, terms, evidence and seller answer share one limit of 240. Guarded routes also count per account. Over that: `BUSY` with HTTP 429. The health routes have no limit: one result is shared for 10 s by every caller of a process, failures included. Every `/api` answer carries `nosniff`, `Referrer-Policy: no-referrer` and a CSP that loads and frames nothing.
 
 ## Accounts
 
@@ -84,6 +85,7 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
 | `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. |
 | `TREASURY_CHAIN_ID` | `10` | Mainnet. `11155420` is Optimism Sepolia. |
+| `BRIDGE_RPC_URL` | `https://sepolia.optimism.io` | Optional OP Sepolia RPC used only by `GET /api/bridge/quote` to read the tUSD swap rate. |
 | `BOOKING_MODE` | `CHAIN_MODE` | `mock` or `live`, for booking alone. If Quick Pay goes live first, set `mock`, or the booking routes answer `CHAIN_ERROR`. |
 | `BOOKING_CHAIN_ID` | `42161` | Live booking. `421614` is Arbitrum Sepolia. |
 | `BOOKING_ADDRESS`, `ARBITRUM_RPC_URL` | empty | Required for live booking. |

@@ -9,7 +9,7 @@ import { Copy } from "@/components/live/copy";
 import { Unfinished } from "@/components/live/unfinished";
 import { Art, Bar, Dot, Icon, Note, Screen } from "@/components/soi";
 import { CheckEntry } from "@/components/verify/entry";
-import { BOOKING, BRIDGE, QUICKPAY } from "@/lib/flags";
+import { BOOKING, BRIDGE, QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
 import { BOOKING_CHAIN_ID } from "@/lib/live/booking/chain";
 import { CHAIN_ID } from "@/lib/live/chain";
 import type { Payment, PaymentStatus } from "@/lib/live/payments";
@@ -73,6 +73,7 @@ export function LiveWallet() {
               )}
               {BOOKED && <BookingBalance />}
               {BRIDGE && <Link className="btn line wide" href="/move">Move USDC <Icon name="go" /></Link>}
+              {TUSD_BRIDGE && <Link className="btn line wide" href="/bridge">Bridge from Sepolia <Icon name="go" /></Link>}
               <p className="mono" title={address}>{shortAddress(address)}</p>
               <div className="pair">
                 <Copy text={address} label="Copy address" />

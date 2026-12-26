@@ -17,6 +17,7 @@ test("public screens never ask for a login", () => {
 test("signed out goes to the login, keeping only an entrance to return to", () => {
   assert.deepEqual(gate(visit({ path: "/scan", user: null })), { to: "/login?next=/scan" });
   assert.deepEqual(gate(visit({ path: "/pay", user: null })), { to: "/login?next=/wallet" });
+  for (const path of ["/move", "/bridge"]) assert.deepEqual(gate(visit({ path, user: null })), { to: "/login?next=/wallet" });
   assert.deepEqual(gate(visit({ path: "/verify", next: "/bookings", user: null })), { to: "/login?next=/bookings" });
   assert.deepEqual(gate(visit({ path: "/verify", next: "https://evil.test", user: null })), { to: "/login?next=/wallet" });
 });
