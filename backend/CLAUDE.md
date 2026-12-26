@@ -1,6 +1,6 @@
 # backend (Varad)
 
-Next.js API-only app. Spec 3.3 and 4.2. All routes of 3.3 work on the mock chain: health, quote, settle, order, booking (status, terms, evidence, dispute). Bank rail adds `/api/bank/health`, `/api/bank/slip/verify` and `/api/order/:id/payout`; the seller agent adds `POST`/`GET /api/booking/:id/seller`.
+Next.js API-only app. Spec 3.3 and 4.2. All routes of 3.3 work on the mock chain: health, quote, settle, order, booking (status, terms, evidence, dispute). Bank rail adds `/api/bank/health`, `/api/bank/slip/verify` and `/api/order/:id/payout`; the seller agent adds `POST`/`GET /api/booking/:id/seller`; accounts add `/api/me` and `PUT /api/me/traveller-check`.
 
 Current facts only. Replace stale lines. Under 60 lines.
 ## Run and test
@@ -24,7 +24,8 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - State goes through `getStore()`, terms and evidence through `getBookingStore()` (`lib/store`): Upstash Redis when both `UPSTASH_REDIS_REST_*` are set, else memory (both modes `mock` only). Upstash database `ethchiangmai`, ap-southeast-1, eviction off.
 - Redis keys start `<mode>:<chainId>:<treasury contract>:`, terms and evidence `<booking mode>:shared:`, so links outlive a contract redeploy. Values are JSON; the client has `automaticDeserialization: false`, keep it so.
 - The Redis client retries, so a SET NX can succeed and still answer false: read back where that matters (settle lock, mock transitions).
-- Rate limit (`lib/rate-limit.ts`), per address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20, then BUSY 429. Address is the first `x-forwarded-for`, hashed; none means one shared bucket. It is trusted: Vercel sets it, another host would not.
+- Accounts: Firebase project `soi-chiangmai` holds passwords; `lib/auth` checks ID tokens with `jose` (no service account key). Profiles and traveller checks are in `getAccountStore()` (`accounts:<project>:`), email not stored. `/api/me` always needs a token. `AUTH_REQUIRED=on` (default off; needs all three to agree) guards quote, booking and seller POSTs: verified email or `x-agent-key` = `AGENT_API_KEY`. Spec 3.3's `ERROR_CODES` are unchanged; account codes are `ACCOUNT_ERROR_CODES`.
+- Rate limit (`lib/rate-limit.ts`), per address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20, me 60 (guarded routes also per account), then BUSY 429. Address is the first `x-forwarded-for`, hashed; none means one shared bucket. It is trusted: Vercel sets it, another host would not.
 - `VERCEL_ENV=production` with `CHAIN_MODE` unset throws.
 - `ALLOWED_QR_OR_WALLETS`: comma-separated PromptPay proxy ids (as in tag 29) and 0x sellers. Empty disables signing. `POST /api/quote/preview` accepts any supported PromptPay QR for estimates only. It creates no order or signature.
 - `thbPerUsdc` is the mid-market rate; the 40 bps spread is applied to `tokenAmount`, not to the rate.
@@ -44,7 +45,6 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Order status is which keys exist (order record, `:processing`, `:settled`), each SET NX once. Do not add a stored status field: a lost second write would strand the order.
 - Async `setBooking(id, booking)` exists on the mock type only, not on `ChainClient`; `getChain()` returns `ChainClient`.
 - Contract addresses are fake (`0x11..11`, `0x22..22`), chain ids 10 and 42161. Over HTTP a mock booking always reads `none`: users send offer and accept from their wallets.
-
 ## Addresses and URLs
 - Treasury on Optimism Sepolia (11155420): `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`, USDC `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`, refundDelay 60 s, processingTimeout 600 s. No mainnet deploy. ProtectedBooking on Arbitrum Sepolia (421614): `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`, `BOOKING_FROM_BLOCK` 341183149, court 8. Local: http://localhost:3001. Deployed: https://ethchiangmai-api.vercel.app, KBank sandbox slip checks and simulated THB payouts, Quick Pay live on Optimism Sepolia, booking live on Arbitrum Sepolia (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
 

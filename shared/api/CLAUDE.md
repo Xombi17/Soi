@@ -9,6 +9,8 @@ Current facts only. Replace stale lines. Under 60 lines.
 - A Next.js app that imports it must list it in `transpilePackages`.
 
 ## Decisions
+`account.ts` (profiles, `ACCOUNT_ERROR_CODES`) is outside spec 3.3 and leaves its `ERROR_CODES` alone; the frontend was given these shapes (backend phase `07-FRONTEND.md`).
+
 Field names are the spec's. Where the spec gives no type:
 - Quote `thbSatang`, `tokenAmount`, `expiry`: decimal strings.
 - Request `thbAmount`, `amountUsdc`: decimal strings in whole units, e.g. "120.50". Floats never carry money.

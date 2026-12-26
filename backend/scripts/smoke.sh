@@ -2,7 +2,8 @@
 # Phase 2 "done means" check (spec 4.2): every route of the API on the mock chain.
 #
 #   smoke.sh            starts the built server, checks it, stops it
-#   smoke.sh BASE_URL   only sends requests; the target must allow DEMO_PROXY and DEMO_SELLER
+#   smoke.sh BASE_URL   only sends requests; the target must allow DEMO_PROXY and DEMO_SELLER and
+#                       leave AUTH_REQUIRED off
 set -euo pipefail
 
 # Fake on purpose. The frontend uses the same ones: see backend/README.md.
@@ -51,6 +52,7 @@ if [[ -z $BASE ]]; then
     # Set but empty, so Next does not fill them from .env.local and write to the real database.
     BANK_MODE=simulated CHAIN_MODE=mock BOOKING_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
       UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= SELLER_AGENT_KEY= \
+      AUTH_REQUIRED= FIREBASE_PROJECT_ID= AGENT_API_KEY= \
       exec node "$next_bin" start -H 127.0.0.1 -p "$port"
   ) >"$TMP/server.log" 2>&1 &
   SERVER_PID=$!
@@ -144,6 +146,10 @@ if grep -q '^HTTP/[0-9.]* 20[04]' <<<"$headers" &&
 else
   fail "CORS preflight" "$headers"
 fi
+
+# Accounts
+request GET "$BASE/api/me"
+expect "profile without a token is 401" 401 '.error.code == "UNAUTHENTICATED"'
 
 # Quick Pay
 request POST "$BASE/api/quote" "$(quote_body "$DEMO_QR" 100)"
