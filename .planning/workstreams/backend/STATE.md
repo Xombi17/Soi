@@ -10,14 +10,14 @@ created: 2026-12-26
 **Status:** Phase 3 in progress
 **Current Phase:** 3
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Phase 2 done and checked: smoke.sh passes on mock, 19 of 19
+**Last Activity Description:** 03-01 (Redis) and 03-02 (live Optimism client) done and merged; 391 tests pass
 
 ## Progress
 
 **Phases Complete:** 2
-**Current Plan:** 03-01 and 03-02 in parallel, then 03-03
+**Current Plan:** 03-03 (blocked: pull requests 6 and 7, Piyush's contract)
 
 ## Session Continuity
 
-**Stopped At:** Phase 2 merged into varad; pull request 6 to mergedTest covers phases 1 and 2
+**Stopped At:** Before 03-03. Nothing has run against a deployed contract
 **Resume File:** .planning/workstreams/backend/phases/ (03-01, 03-02, 03-03)
