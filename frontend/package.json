@@ -10,6 +10,7 @@
     "test": "node --test lib/*.test.ts"
   },
   "dependencies": {
+    "@ethcm/qr": "workspace:*",
     "jsqr": "^1.4.0",
     "next": "^16.5.3",
     "qrcode-generator": "^2.0.4",

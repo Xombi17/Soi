@@ -168,6 +168,9 @@ importers:
 
   frontend:
     dependencies:
+      '@ethcm/qr':
+        specifier: workspace:*
+        version: link:../shared/qr
       jsqr:
         specifier: ^1.4.0
         version: 1.4.0

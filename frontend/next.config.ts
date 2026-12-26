@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
 // Our agent rules live in the repo root and in frontend/CLAUDE.md.
-const config: NextConfig = { agentRules: false, experimental: { agentUpgrade: false } };
+// @ethcm/qr ships TypeScript source, so Next has to compile it.
+const config: NextConfig = { agentRules: false, experimental: { agentUpgrade: false }, transpilePackages: ["@ethcm/qr"] };
 export default config;
