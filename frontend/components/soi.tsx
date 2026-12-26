@@ -45,10 +45,10 @@ export const Art = ({ className, ...rest }: { src: StaticImageData; sizes: strin
   <Picture {...rest} className={className ? `art ${className}` : "art"} />
 );
 
-const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["bookings", "/bookings", "Bookings"]] as const;
+const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["bookings", "/bookings", "Bookings"], ["activity", "/activity", "Activity"]] as const;
 
-/** App header. On wide screens it also carries the app's three places. `demo` is for screens that are acted out in every build. */
-export function Bar({ title, back, here, demo }: { title?: string; back?: string; here?: "wallet" | "scan" | "bookings"; demo?: boolean }) {
+/** App header. On wide screens it also carries the app's places. `demo` is for screens that are acted out in every build. */
+export function Bar({ title, back, here, demo }: { title?: string; back?: string; here?: (typeof PLACES)[number][0]; demo?: boolean }) {
   return (
     <ViewTransition name="bar" share="bar" default="none">
       <header className="bar">
@@ -62,11 +62,24 @@ export function Bar({ title, back, here, demo }: { title?: string; back?: string
             </Link>
           ))}
         </nav>
-        <span className="bar-demo">{!demo && (here === "bookings" ? BOOKING : QUICKPAY) === "live" ? "Testnet" : "Practice"}</span>
+        <span className="bar-demo">{!demo && (here === "bookings" || (here === "activity" && QUICKPAY !== "live") ? BOOKING : QUICKPAY) === "live" ? "Testnet" : "Practice"}</span>
       </header>
     </ViewTransition>
   );
 }
+
+const TABS = [["wallet", "/wallet", "Home", "wallet"], ["scan", "/scan", "Scan", "scan"], ["bookings", "/bookings", "Bookings", "calendar"], ["activity", "/activity", "Activity", "clock"]] as const;
+
+/** The app's places on a phone. Wide screens carry them in the header. */
+export const Tabs = ({ here }: { here: (typeof TABS)[number][0] }) => (
+  <ViewTransition name="tabs" share="tabs" default="none">
+    <nav className="tabs" aria-label="Main">
+      {TABS.map(([id, href, name, icon]) => (
+        <Link key={id} href={href} transitionTypes={["tab"]} data-scan-tab={id === "scan" || undefined} aria-current={here === id ? "page" : undefined}><Icon name={icon} />{name}</Link>
+      ))}
+    </nav>
+  </ViewTransition>
+);
 
 /** How a whole page comes and goes. The header above it stays put. */
 export const PageMotion = ({ children }: { children: ReactNode }) => {

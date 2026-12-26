@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://ethchiangmai.vercel.app"),
   openGraph: { type: "website", siteName: APP_NAME, description: "Scan a Thai QR or protect a booking with test USDC. No money is sent to shops." },
   twitter: { card: "summary_large_image" },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f8f5eb" };
 
