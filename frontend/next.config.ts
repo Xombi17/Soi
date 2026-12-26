@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
 
-if (process.env.NEXT_PUBLIC_QUICKPAY === "live" && !process.env.NEXT_PUBLIC_API_URL?.trim())
-  throw new Error("NEXT_PUBLIC_QUICKPAY=live needs NEXT_PUBLIC_API_URL, the address of the Quick Pay API.");
+for (const flag of ["NEXT_PUBLIC_QUICKPAY", "NEXT_PUBLIC_BOOKING"])
+  if (process.env[flag] === "live" && !process.env.NEXT_PUBLIC_API_URL?.trim())
+    throw new Error(`${flag}=live needs NEXT_PUBLIC_API_URL, the address of the API.`);
 
 // Our agent rules live in the repo root and in frontend/CLAUDE.md.
 // The @ethcm packages ship TypeScript source, so Next has to compile them.
 const config: NextConfig = {
   // Written into the build even when unset, so a demo build drops the wallet code.
-  env: { NEXT_PUBLIC_QUICKPAY: process.env.NEXT_PUBLIC_QUICKPAY || "mock" },
+  env: { NEXT_PUBLIC_QUICKPAY: process.env.NEXT_PUBLIC_QUICKPAY || "mock", NEXT_PUBLIC_BOOKING: process.env.NEXT_PUBLIC_BOOKING || "mock" },
   agentRules: false, experimental: { agentUpgrade: false }, transpilePackages: ["@ethcm/api", "@ethcm/contracts", "@ethcm/qr"], images: {
   // WebP only: Next encodes AVIF at 5/8 of the quality asked, which is visibly softer on these pictures.
   formats: ["image/webp"],

@@ -5,6 +5,7 @@ import type { Hex } from "@ethcm/api";
 import { useBalance, useConnect, useConnection, useConnectors, useDisconnect, useReadContract, useSwitchChain, type Connector } from "wagmi";
 import { toast } from "@/components/toast";
 import { USDC_ABI } from "@/lib/live/abi";
+import { BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS } from "@/lib/live/booking/chain";
 import { CHAIN_ID, USDC_ADDRESS } from "@/lib/live/chain";
 import { isRejected } from "@/lib/live/errors";
 
@@ -26,14 +27,20 @@ function useBooted(busy: boolean) {
   return done;
 }
 
-export function useWallet() {
+const CHAINS = {
+  quickpay: { chainId: CHAIN_ID, usdc: USDC_ADDRESS },
+  booking: { chainId: BOOKING_CHAIN_ID, usdc: BOOKING_USDC_ADDRESS },
+} as const;
+
+export function useWallet(chain: keyof typeof CHAINS = "quickpay") {
+  const { chainId, usdc } = CHAINS[chain];
   const connection = useConnection();
   const { status } = connection;
   const ready = useBooted(status === "connecting" || status === "reconnecting");
   const address: Hex | undefined = ready && status === "connected" ? connection.address : undefined;
-  const rightChain = !!address && connection.chainId === CHAIN_ID;
-  const tokens = useReadContract({ address: USDC_ADDRESS, abi: USDC_ABI, functionName: "balanceOf", args: address && [address], chainId: CHAIN_ID, query: { enabled: !!address } });
-  const gas = useBalance({ address, chainId: CHAIN_ID, query: { enabled: !!address } });
+  const rightChain = !!address && connection.chainId === chainId;
+  const tokens = useReadContract({ address: usdc, abi: USDC_ABI, functionName: "balanceOf", args: address && [address], chainId, query: { enabled: !!address } });
+  const gas = useBalance({ address, chainId, query: { enabled: !!address } });
   const { mutateAsync: change } = useSwitchChain();
   const { mutate: leave } = useDisconnect();
   const { refetch: readTokens } = tokens;
@@ -44,12 +51,12 @@ export function useWallet() {
   }, [address, readTokens, readGas]);
   const switchChain = useCallback(async () => {
     try {
-      await change({ chainId: CHAIN_ID });
+      await change({ chainId });
       return true;
     } catch {
       return false;
     }
-  }, [change]);
+  }, [change, chainId]);
   const disconnect = useCallback(() => leave(), [leave]);
 
   return {

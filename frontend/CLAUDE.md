@@ -10,8 +10,10 @@ From the repo root:
 - If the pnpm launcher fails on Windows: `pnpm_config_manage_package_manager_versions=false npx -y pnpm@12.8.1 --filter frontend dev`.
 
 ## Decisions
-- Two versions of the Quick Pay screens, chosen at build time by `NEXT_PUBLIC_QUICKPAY`: `mock` (default, in-memory demo data in `lib/store.tsx`), `live` (Optimism Sepolia, needs `NEXT_PUBLIC_API_URL`), `off`. A route's `page.tsx` picks `demo.tsx` beside it or a screen in `components/live/`. Compare `process.env.NEXT_PUBLIC_QUICKPAY` there directly and import dynamically, or wallet code lands in the demo build.
-- Booking screens are demo data in every mode (phase 4). `NEXT_PUBLIC_BOOKING` is not read.
+- Screens come in two versions, chosen at build time by `NEXT_PUBLIC_QUICKPAY` and `NEXT_PUBLIC_BOOKING`: `mock` (default, in-memory demo data), `live` (needs `NEXT_PUBLIC_API_URL`), `off`. A route's `page.tsx` picks `demo.tsx` beside it or a screen in `components/live/`. Compare `process.env.NEXT_PUBLIC_…` there directly and import dynamically, or wallet code lands in the demo build.
+- Quick Pay live is on Optimism Sepolia; booking live is on Arbitrum Sepolia (`lib/live/booking/`, `components/live/booking/`). `/wallet` and `/top-up` are live when either is. `useWallet("booking")` reads the booking chain.
+- `/bookings/0x…` is one address for payer and seller. Chain state is the truth for status and money. The test seller, the only one the API accepts, is `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`.
+- Filing a dispute and sending the evidence are two transactions; the second must follow within 15 minutes.
 - Demo failure states are chosen on `/test-qr` ("What should happen"). In live mode that page makes PromptPay codes for the made-up shop on the server's allowlist (`demoPayload`).
 - Look: Soi Studio design. Tokens in `styles/tokens.css`, shared pieces in `components/soi.tsx`, pictures in `art/`. A screen picks its ground with `<Screen ground="paper|blue|ink">`.
 - Pictures go only through `components/picture.tsx` (`Picture`, or `Art`), with a true `sizes`. With `proxy.ts` this deters copying; it cannot prevent it.
@@ -21,7 +23,7 @@ From the repo root:
 - Short confirmations use `toast()` from `components/toast.tsx`. Errors stay on the page.
 - `/` is the landing page: `components/landing.tsx`, `components/wallet-open.tsx` (the wallet that opens on scroll, layered from `art/wallet/`) and `app/landing.css`. Lenis smooths the mouse wheel there only. The app starts at `/wallet`.
 - Landing sections with their own files: "How it works" (`components/how.tsx`, `app/how.css`; the whole section is pinned for four screens of scroll, and the distance scrolled picks the step) and the five boxes (`components/bits*.tsx`, `app/bits.css`). Each box plays once when seen, through `useScene`, and again on tap.
-- Protected Booking rules and demo data are in `lib/bookings.ts`, with tests. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
+- Demo booking rules and data are in `lib/bookings.ts`, with tests; live rules are in `lib/live/booking/view.ts`. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
 - Live payments: `lib/live/` holds the logic, with tests (`settle.ts` retries, `confirm.ts` finds a payment after a reload, `payments.ts` stores them on the device). A payment is saved before the wallet is asked, because a phone may drop the tab. Never say "nothing was sent" once the wallet was asked, unless the wallet declined or the chain says so.
 - WalletConnect shows only when `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set. Without it, only wallets in the browser (or the wallet app's own browser) are offered.
 - `@walletconnect/ethereum-provider` is pinned to 2.21.8: from 2.21.9 on it pulls a `@reown/appkit` with an install script, and then `pnpm install` fails for the whole repo.

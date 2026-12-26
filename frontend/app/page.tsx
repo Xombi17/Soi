@@ -10,13 +10,16 @@ import { Dot, Icon, Logo, PageMotion } from "@/components/soi";
 import { StreetRoute } from "@/components/street-route";
 import { TwoModes } from "@/components/two-modes";
 import { WalletHero } from "@/components/wallet-open";
-import { QUICKPAY } from "@/lib/flags";
+import { BOOKING, QUICKPAY } from "@/lib/flags";
 import "./landing.css";
 import "./bits.css";
 import "./how.css";
 import "./two-modes.css";
 
 const LIVE = QUICKPAY === "live";
+const LAST = BOOKING === "live"
+  ? LIVE ? "Pay for coffee or book a cooking class with test USDC." : "Pay for coffee with demo funds, or book a cooking class with test USDC."
+  : LIVE ? "Pay for coffee with test USDC, or try booking a cooking class on made-up money." : "Pay for coffee or book a cooking class with demo funds.";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -58,7 +61,7 @@ export default function Landing() {
           <section className="last">
             <div className="last-words">
               <h2><span>Next stop</span> Chiang Mai</h2>
-              <p>{LIVE ? "Pay for coffee with test USDC, or try booking a cooking class on made-up money." : "Pay for coffee or book a cooking class with demo funds."}</p>
+              <p>{LAST}</p>
               <Link className="btn" href="/wallet">Open demo wallet <Icon name="out" /></Link>
             </div>
             <div className="last-art">
