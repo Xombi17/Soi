@@ -23,7 +23,7 @@ import {
 } from "@/lib/booking";
 import type { ChainClient } from "@/lib/chain";
 import { createMockChain } from "@/lib/chain/mock";
-import { getStore } from "@/lib/store";
+import { getBookingStore } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
 
 const SELLER = "0x000000000000000000000000000000000000dEaD";
@@ -450,7 +450,7 @@ describe("booking routes", () => {
       expect(res.status).toBe(404);
       expect(await res.json()).toMatchObject({ error: { code: "TX_NOT_FOUND" } });
     }
-    expect(await getStore().get(`booking:${id}:slot:1`)).toBeNull();
+    expect(await getBookingStore().get(`booking:${id}:slot:1`)).toBeNull();
   });
 
   it.each([["no hash", ""], ["a bad hash", "?e=1"], ["an unknown hash", `?e=${UNKNOWN}`]])(
