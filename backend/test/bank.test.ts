@@ -184,12 +184,19 @@ describe("bank rail settings", () => {
     expect(rail.mode).toBe("sandbox");
   });
 
-  it("uses KBank's published sandbox credentials when none are set", () => {
+  it("needs KBank env credentials when sandbox is selected (no built-in fallback)", async () => {
     vi.stubEnv("BANK_MODE", "sandbox");
     vi.stubEnv("BANK_PROVIDER", "kbank");
-    vi.stubEnv("KBANK_CONSUMER_KEY", undefined);
-    vi.stubEnv("KBANK_CONSUMER_SECRET", undefined);
-    expect(createBankRail()).toMatchObject({ provider: "kbank", mode: "sandbox" });
+    vi.stubEnv("KBANK_CONSUMER_KEY", "");
+    vi.stubEnv("KBANK_CONSUMER_SECRET", "");
+    const rail = createBankRail();
+    expect(rail).toMatchObject({ provider: "kbank", mode: "sandbox" });
+    await expect(rail.health()).resolves.toEqual({
+      provider: "kbank",
+      mode: "sandbox",
+      ok: false,
+      detail: "sandbox authorization failed",
+    });
   });
 
   it.each([
@@ -257,6 +264,17 @@ describe("KBank sandbox rail", () => {
       sandbox: true,
       message: "SIMULATED: no money was sent",
     });
+  });
+
+  it("refuses a KBank call when consumer credentials are missing", async () => {
+    const { fetch, calls } = kbanksFetch();
+    const rail = createKBankRail({ baseUrl: config.baseUrl, fetch });
+    await expect(rail.verifySlip({ transRef: "TESTREF001", sendingBank: "014" })).rejects.toMatchObject({
+      code: "CHAIN_ERROR",
+      status: 502,
+      message: "KBank sandbox credentials are not configured: set KBANK_CONSUMER_KEY and KBANK_CONSUMER_SECRET",
+    });
+    expect(calls).toHaveLength(0);
   });
 
   it("reuses a cached token across calls", async () => {
@@ -446,6 +464,8 @@ describe("bank routes", () => {
     vi.stubEnv("BANK_MODE", "sandbox");
     vi.stubEnv("BANK_PROVIDER", "kbank");
     vi.stubEnv("KBANK_BASE_URL", "https://openapi-sandbox.kasikornbank.com");
+    vi.stubEnv("KBANK_CONSUMER_KEY", "test-consumer-key");
+    vi.stubEnv("KBANK_CONSUMER_SECRET", "test-consumer-secret");
     const { fetch } = kbanksFetch();
     vi.stubGlobal("fetch", fetch);
     const res = await getBankHealth();
@@ -463,6 +483,8 @@ describe("bank routes", () => {
     vi.stubEnv("BANK_MODE", "sandbox");
     vi.stubEnv("BANK_PROVIDER", "kbank");
     vi.stubEnv("KBANK_BASE_URL", "https://openapi-sandbox.kasikornbank.com");
+    vi.stubEnv("KBANK_CONSUMER_KEY", "test-consumer-key");
+    vi.stubEnv("KBANK_CONSUMER_SECRET", "test-consumer-secret");
     // A failed token is not cached by the rail, so each check is one request.
     const fetch = vi.fn(async () => new Response("no", { status: 500 }));
     vi.stubGlobal("fetch", fetch);
@@ -526,6 +548,8 @@ describe("bank routes", () => {
     vi.stubEnv("BANK_MODE", "sandbox");
     vi.stubEnv("BANK_PROVIDER", "kbank");
     vi.stubEnv("KBANK_BASE_URL", "https://openapi-sandbox.kasikornbank.com");
+    vi.stubEnv("KBANK_CONSUMER_KEY", "test-consumer-key");
+    vi.stubEnv("KBANK_CONSUMER_SECRET", "test-consumer-secret");
     const { fetch, calls } = kbanksFetch();
     vi.stubGlobal("fetch", fetch);
     const res = await verify({ transRef: "TESTREF001", sendingBank: "014", expectedThb: "1.00" });

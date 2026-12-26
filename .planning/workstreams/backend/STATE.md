@@ -56,7 +56,7 @@ created: 2026-12-26
 **Stopped At:** Verified /demo on production including live slip verification, DEMO-0003 payout match and receipt, both Kleros rulings and QR payment review up to wallet connection. No new chain writes. Physical camera and wallet signing remain untested. Dispute 265 is final: ruling 2. SCB app keys unavailable.
 **Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
-**Release settings:** Both frontend modes live on Sepolia with NEXT_PUBLIC_API_URL=https://ethchiangmai-api.vercel.app. BANK_MODE=sandbox and BANK_PROVIDER=kbank. Use sensitive Vercel variables for the Try API pair. Testnet only. The operator must sign new transactions in their wallet.
+**Release settings:** Both frontend modes live on Sepolia with NEXT_PUBLIC_API_URL=https://ethchiangmai-api.vercel.app. BANK_MODE=sandbox and BANK_PROVIDER=kbank. `KBANK_CONSUMER_KEY` and `KBANK_CONSUMER_SECRET` must be set as sensitive Vercel variables; no credentials live in the repo. Testnet only. The operator must sign new transactions in their wallet.
 
 **Next, in order:**
 1. Phase 4: 04-01 and 04-03 are done, merged into `varad` and deployed in mock mode (16:37: remote smoke 19 of 19, CORS for both frontends). 04-02 comes last.

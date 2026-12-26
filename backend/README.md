@@ -108,7 +108,7 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `FIREBASE_PROJECT_NUMBER`, `FIREBASE_APP_IDS` | empty | Needed with `APP_CHECK=on`: the project's number and the comma separated ids of the apps allowed to call. |
 | `BANK_MODE` | `simulated` | `simulated` (local, offline) or `sandbox`. Every payout keeps the `DEMO-` ref and moves no money. |
 | `BANK_PROVIDER` | `simulated` | With `BANK_MODE=sandbox`: `simulated`, `kbank` or `scb`. Ignored in simulated mode. |
-| `KBANK_BASE_URL`, `KBANK_CONSUMER_KEY`, `KBANK_CONSUMER_SECRET` | sandbox URL and KBank's published Try API sandbox credentials | KBank OpenAPI sandbox: OAuth2 client credentials and `/v1/verslip/kbank/verify`. |
+| `KBANK_BASE_URL`, `KBANK_CONSUMER_KEY`, `KBANK_CONSUMER_SECRET` | sandbox URL, credentials empty | KBank OpenAPI sandbox: OAuth2 client credentials and `/v1/verslip/kbank/verify`. Both consumer values are required for KBank sandbox mode; there is no built-in fallback. |
 | `SCB_BASE_URL`, `SCB_API_KEY`, `SCB_API_SECRET` | sandbox URL, keys empty | SCB OpenAPI sandbox: OAuth2 token and bill payment slip verification. Keys come from your SCB developer app; health is 503 without them. |
 
 `GET /api/health` describes Quick Pay only. `smoke.sh URL` expects both modes on mock.
@@ -137,7 +137,7 @@ To switch it on, set `SELLER_AGENT_KEY` to the seller's testnet key, with live b
 
 The payout leg sits behind `BankRail` (`lib/bank`): `simulated` (default, offline), `kbank` and `scb`. The THB payout is still simulated in every mode: the ledger keeps the `DEMO-` reference and the payout endpoint says `SIMULATED: no money was sent`. Merchant transfer needs a bank product we do not have, so the sandbox adapters implement OAuth2, slip verification and the payout interface; only OAuth and slip verification contact the sandbox. Health checks OAuth. A successful sandbox slip is dummy data and cannot prove payment.
 
-- KBank OpenAPI sandbox (`openapi-sandbox.kasikornbank.com`) works out of the box with KBank's published Try API sandbox credentials: `POST /v2/oauth/token` (Basic auth, client credentials) and `POST /v1/verslip/kbank/verify` (returns dummy slip data). The local demo reads the existing public pair from `.planning/workstreams/backend/BANK-SANDBOX-BRIEF.md` on demand. Set both `KBANK_CONSUMER_KEY` and `KBANK_CONSUMER_SECRET` for a standalone backend without the brief. Both providers reject redirects and base URLs outside their documented sandboxes.
+- KBank OpenAPI sandbox (`openapi-sandbox.kasikornbank.com`): `POST /v2/oauth/token` (Basic auth, client credentials) and `POST /v1/verslip/kbank/verify` (returns dummy slip data). Set both `KBANK_CONSUMER_KEY` and `KBANK_CONSUMER_SECRET` in env; no credentials live in the repo and there is no built-in fallback. Missing values make health report `ok: false` and slip verification fail cleanly with a fixed message. Both providers reject redirects and base URLs outside their documented sandboxes.
 - [SCB OpenAPI sandbox](https://developer.scb/assets/documents/api-reference-index/qr-payments/get-billpayment-transactions.html) (`api-sandbox.partners.scb/partners/sandbox`): `POST /v1/oauth/token` (`applicationKey`/`applicationSecret`) and `GET /v1/payment/billpayment/transactions/{transRef}?sendingBank=`. Needs `SCB_API_KEY` and `SCB_API_SECRET` from your SCB developer app.
 
 Run a server with the KBank sandbox rail and a mock chain:
