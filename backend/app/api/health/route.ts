@@ -1,12 +1,20 @@
 import type { ChainMode, HealthResponse } from "@ethcm/api";
 
-import { getChain } from "@/lib/chain";
+import { configuredChain, configuredTreasury, getChain, getLiveChain } from "@/lib/chain";
 import { chainMode } from "@/lib/env";
 import { errorResponse } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
-export function GET(): Response {
+function orNull<T>(read: () => T): T | null {
+  try {
+    return read();
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(): Promise<Response> {
   let mode: ChainMode;
   try {
     mode = chainMode();
@@ -15,6 +23,7 @@ export function GET(): Response {
   }
 
   try {
+    if (mode === "live") await getLiveChain().check();
     const { treasury } = getChain();
     return Response.json({
       ok: true,
@@ -24,8 +33,14 @@ export function GET(): Response {
     } satisfies HealthResponse);
   } catch (e) {
     if (mode !== "live") return errorResponse(e);
-    return Response.json({ ok: false, chain: 10, contract: null, mode } satisfies HealthResponse, {
-      status: 503,
-    });
+    return Response.json(
+      {
+        ok: false,
+        chain: orNull(configuredChain)?.id ?? 10,
+        contract: orNull(configuredTreasury),
+        mode,
+      } satisfies HealthResponse,
+      { status: 503 },
+    );
   }
 }
