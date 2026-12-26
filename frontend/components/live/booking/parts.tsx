@@ -53,17 +53,17 @@ export function BookingScreen({ id, title, back, children }: { id: string; title
 }
 
 /** What to say after a transaction that did not simply succeed. */
-export function ActionNote({ outcome }: { outcome?: Outcome }) {
+export function ActionNote({ outcome, txUrl = bookingTxUrl, network }: { outcome?: Outcome; txUrl?: (hash: Hex) => string; network?: string }) {
   if (!outcome || outcome.kind === "done") return null;
   const link = outcome.kind !== "declined" && outcome.hash;
   return (
     <>
       <p className="note" data-loud role="alert"><Icon name="alert" /><span>
         {outcome.kind === "declined" ? "You declined in your wallet. Nothing was sent."
-          : outcome.kind === "refused" ? `It did not go through. ${reasonWords(outcome.reason)}`
+          : outcome.kind === "refused" ? `It did not go through. ${reasonWords(outcome.reason, network)}`
           : "We could not confirm it. It may have been sent, and we are checking."}
       </span></p>
-      {link && <a className="btn line wide" href={bookingTxUrl(link)} target="_blank" rel="noreferrer">View the transaction <Icon name="out" /></a>}
+      {link && <a className="btn line wide" href={txUrl(link)} target="_blank" rel="noreferrer">View the transaction <Icon name="out" /></a>}
     </>
   );
 }
