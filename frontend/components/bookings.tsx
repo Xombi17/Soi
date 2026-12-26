@@ -4,10 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Bar, Dot, Screen } from "@/components/soi";
 import { ITEMS, offer, shares, type Booking, type ItemId } from "@/lib/bookings";
 import { useStore } from "@/lib/store";
+import { payLabel, type TokenId } from "@/lib/tokens";
 
 type Api = {
   bookings: Booking[];
-  hold(itemId: ItemId, serviceTime: number): string;
+  hold(itemId: ItemId, serviceTime: number, tokenId?: TokenId): string;
   act(id: string, change: (b: Booking, now: number) => Booking): void;
 };
 const Ctx = createContext<Api | null>(null);
@@ -24,12 +25,12 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
   const latest = useRef(bookings);
   const save = useCallback((next: Booking[]) => { latest.current = next; setBookings(next); }, []);
 
-  const hold = useCallback((itemId: ItemId, serviceTime: number) => {
+  const hold = useCallback((itemId: ItemId, serviceTime: number, tokenId: TokenId = "USDC") => {
     const item = ITEMS[itemId];
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const b = offer({ id, itemId, amount: item.amount, serviceTime }, Date.now());
-    spend(b.amount);
-    log({ icon: item.icon, title: item.name, note: "Booking held, simulated", micro: -b.amount });
+    spend(b.amount, tokenId);
+    log({ icon: item.icon, title: item.name, note: "Booking held, simulated", micro: -b.amount, paid: tokenId === "USDC" ? undefined : payLabel(b.amount, tokenId) });
     save([b, ...latest.current]);
     return id;
   }, [spend, log, save]);

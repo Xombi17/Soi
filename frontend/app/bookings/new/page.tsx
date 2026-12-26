@@ -7,9 +7,11 @@ import passes from "@/art/passes.webp";
 import scooter from "@/art/scooter.webp";
 import { Missing, useBookings, useNow, WalletSheet } from "@/components/bookings";
 import { Art, Bar, Dot, Icon, Note, Rows, Screen, Stopped } from "@/components/soi";
+import { TokenPicker } from "@/components/token";
 import { acceptBy, COMPLAINT_MS, isItemId, ITEMS, toLocalInput, tomorrowAtTen, when, type ItemId } from "@/lib/bookings";
 import { usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
+import { canCover, format, payLabel, tokensFor } from "@/lib/tokens";
 
 const PICTURES = { cooking, scooter, tour: passes };
 
@@ -25,7 +27,7 @@ function Choose() {
 
 function Review({ id }: { id: ItemId }) {
   const item = ITEMS[id];
-  const { wallet, connect } = useStore();
+  const { wallet, balances, payWith, setPayWith, connect } = useStore();
   const { hold } = useBookings();
   const router = useRouter();
   const now = useNow();
@@ -39,13 +41,16 @@ function Review({ id }: { id: ItemId }) {
   const start = time ? new Date(time).getTime() : Number.NaN;
   const future = start > now;
   const price = `${usdc(item.amount)} USDC`;
-  const short = !sent && wallet.connected && wallet.usdcMicro < item.amount;
+  const swapped = payWith !== "USDC";
+  const pay = payLabel(item.amount, payWith);
+  const have = payWith === "USDC" ? wallet.usdcMicro : balances[payWith];
+  const short = !sent && wallet.connected && !canCover(have, item.amount, payWith);
 
   const approve = () => {
     setAsking(false);
     if (!(start > Date.now())) return;
     setSent(true);
-    router.push(`/bookings/${hold(id, start)}`);
+    router.push(`/bookings/${hold(id, start, payWith)}`);
   };
 
   return (
@@ -70,18 +75,21 @@ function Review({ id }: { id: ItemId }) {
             ["clock", "Seller accepts by", future ? when(acceptBy(start, now)) : "Pick a time"],
             ["alert", "Report a problem until", future ? when(start + COMPLAINT_MS) : "Pick a time"],
           ]} />
-          <Note icon="clock">The contract holds your USDC until 24 hours after the start time, or until you release it.</Note>
+          {wallet.connected && <TokenPicker usdcMicro={item.amount} />}
+          <Note icon="clock">The contract holds your USDC until 24 hours after the start time, or until you release it.{swapped && " Refunds come back as USDC."}</Note>
           <div role="alert">
-            {short ? <Stopped title={`You need ${usdc(item.amount - wallet.usdcMicro)} more USDC`} action={<Link className="btn ink" href="/top-up">Top up</Link>}>You have {usdc(wallet.usdcMicro)}. Nothing was sent.</Stopped>
+            {short ? (swapped
+                ? <Stopped title={`You need ${format(tokensFor(item.amount, payWith) - have, payWith, true)} more ${payWith}`} action={<button className="btn ink" onClick={() => setPayWith("USDC")}>Pay with USDC</button>}>You have {format(have, payWith)} {payWith}. Nothing was sent.</Stopped>
+                : <Stopped title={`You need ${usdc(item.amount - wallet.usdcMicro)} more USDC`} action={<Link className="btn ink" href="/top-up">Top up</Link>}>You have {usdc(wallet.usdcMicro)}. Nothing was sent.</Stopped>)
               : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>Nothing was sent.</Stopped>
               : null}
           </div>
           {!wallet.connected ? <button className="btn go wide" onClick={connect}>Connect wallet</button>
-            : !short && !declined && <button className="btn go wide" disabled={!future || sent} onClick={() => setAsking(true)}>Hold {price} <Icon name="go" /></button>}
+            : !short && !declined && <button className="btn go wide" disabled={!future || sent} onClick={() => setAsking(true)}>Hold {pay} <Icon name="go" /></button>}
         </section>
       </main>
-      <WalletSheet open={asking} title={`Approve ${price}?`} confirm="Approve" onConfirm={approve} onDecline={() => { setAsking(false); setDeclined(true); }}>
-        <p>This stands in for your wallet app. It holds a simulated payment for the {item.name.toLowerCase()}, and nothing leaves your wallet.</p>
+      <WalletSheet open={asking} title={`Approve ${pay}?`} confirm="Approve" onConfirm={approve} onDecline={() => { setAsking(false); setDeclined(true); }}>
+        <p>This stands in for your wallet app. {swapped && `Your ${payWith} is swapped to ${price} first (simulated). `}It holds a simulated payment for the {item.name.toLowerCase()}, and nothing leaves your wallet.{swapped && " Refunds come back as USDC."}</p>
       </WalletSheet>
     </Screen>
   );
