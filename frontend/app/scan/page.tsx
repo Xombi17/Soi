@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { calm } from "@/components/motion";
 import { decode, Scanner, type CameraProblem } from "@/components/scanner";
 import { Bar, Icon, Screen, Stopped } from "@/components/soi";
 import { baht, MAX_SATANG } from "@/lib/money";
@@ -23,22 +24,36 @@ export default function Scan() {
   const sheet = useRef<HTMLDialogElement>(null);
   const [live, setLive] = useState(true);
   const [problem, setProblem] = useState<keyof typeof PROBLEMS | null>(null);
+  const [hit, setHit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // One good read per visit: the camera keeps looking while the corners answer.
+  const taken = useRef(false);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(leaving.current), []);
 
   const use = (text: string) => {
+    if (taken.current) return;
     const r = read(text);
-    if (r === "ok") return router.push("/pay");
+    if (r === "ok") {
+      taken.current = true;
+      setHit(true);
+      if (calm()) router.push("/pay"); else leaving.current = setTimeout(() => router.push("/pay"), 250);
+      return;
+    }
     setProblem(r);
     setLive(false);
   };
   const upload = async (f?: File) => {
     if (!f) return;
     setProblem(null);
+    setBusy(true);
     try {
       const img = await createImageBitmap(f);
       const text = await decode(img, img.width, img.height);
       img.close();
       if (text) use(text); else { setLive(false); setProblem("no-code"); }
     } catch { setLive(false); setProblem("no-code"); }
+    finally { setBusy(false); }
   };
   const paste = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -51,13 +66,13 @@ export default function Scan() {
       <Bar title="Scan PromptPay" back="/wallet" here="scan" />
       <main>
         <h1>Scan a PromptPay QR to&nbsp;pay in Thailand</h1>
-        <div className="finder" data-live={live || undefined}>
+        <div className="finder" data-live={live || undefined} data-hit={hit || undefined}>
           {live && <Scanner onRead={use} onProblem={(p) => { setProblem(p); setLive(false); }} />}
           <i className="finder-corners" aria-hidden />
           <div role="alert">{problem && <Stopped title={PROBLEMS[problem][0]} action={<button className="btn ink" onClick={() => { setProblem(null); setLive(true); }}>Try the camera again</button>}>{PROBLEMS[problem][1]}</Stopped>}</div>
         </div>
         <nav className="scan-ways" aria-label="Other ways to pay">
-          <button onClick={() => file.current?.click()}><i aria-hidden><Icon name="picture" /></i>Upload picture</button>
+          <button disabled={busy} aria-busy={busy} onClick={() => file.current?.click()}><i aria-hidden>{busy ? <span className="spin" /> : <Icon name="picture" />}</i>Upload picture</button>
           <Link href="/test-qr"><i aria-hidden><Icon name="qr" /></i>Make test QR</Link>
           <button onClick={() => sheet.current?.showModal()}><i aria-hidden><Icon name="paste" /></i>Paste text</button>
         </nav>
