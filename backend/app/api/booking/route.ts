@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { apiBase, createBooking } from "@/lib/booking";
 import { address, decimalString, readJson, route } from "@/lib/http";
+import { rateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 import { unixNow } from "@/lib/time";
 
@@ -26,6 +27,7 @@ const Body = z.object({
 });
 
 export const POST = route(async (req) => {
+  await rateLimit(getStore(), req, "booking");
   const input = await readJson(req, Body, "NOT_ALLOWED");
   const deps = { store: getStore(), now: unixNow };
   return Response.json(await createBooking(deps, input, apiBase(req)));

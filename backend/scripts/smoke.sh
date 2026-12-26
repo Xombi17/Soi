@@ -48,7 +48,9 @@ if [[ -z $BASE ]]; then
   (
     cd "$BACKEND_DIR"
     next_bin=$(node -p 'require.resolve("next/dist/bin/next")')
+    # Set but empty, so Next does not fill them from .env.local and write to the real database.
     CHAIN_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
+      UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= \
       exec node "$next_bin" start -H 127.0.0.1 -p "$port"
   ) >"$TMP/server.log" 2>&1 &
   SERVER_PID=$!

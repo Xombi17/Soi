@@ -1,4 +1,5 @@
 import { ERROR_CODES, type ErrorCode } from "@ethcm/api";
+import { HttpRequestError } from "viem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiException, errorResponse } from "@/lib/errors";
@@ -24,16 +25,99 @@ describe("errorResponse", () => {
     expect(await res.json()).toEqual({ error: { code, message: "why" } });
   });
 
-  it("hides the message of an unknown error and logs the original", async () => {
+  it("hides the message of an unknown error and logs it without the URL", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const original = new Error("request to https://rpc.example/v2/SECRET failed");
 
-    const res = errorResponse(original);
+    const res = errorResponse(new Error("request to https://rpc.example/v2/SECRET failed"));
     const text = await res.text();
 
     expect(res.status).toBe(500);
     expect(JSON.parse(text)).toEqual({ error: { code: "CHAIN_ERROR", message: "internal error" } });
     expect(text).not.toContain("SECRET");
-    expect(log).toHaveBeenCalledWith(original);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]).toEqual([expect.stringContaining("request to [url] failed")]);
+    expect(log.mock.calls[0]![0]).not.toContain("SECRET");
+  });
+});
+
+describe("the log of an unknown error", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function logged(error: unknown): string {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    errorResponse(error);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]).toHaveLength(1);
+    return log.mock.calls[0]![0] as string;
+  }
+
+  it.each([
+    "http://rpc.example/v2/SECRET",
+    "HTTPS://rpc.example/v2?key=SECRET",
+    "ws://rpc.example/SECRET",
+    "wss://rpc.example/SECRET",
+    "rediss://default:SECRET@db.example:6379",
+    "https://user:SECRET@rpc.example/a(b),c'd",
+  ])("replaces %s in the message and stack of the error and of a nested cause", (url) => {
+    const inner = new Error(`connect to ${url} refused`);
+    inner.stack = `Error: at ${url}\n    at fetch (${url})`;
+    const outer = new Error(`request failed, URL: ${url}`, {
+      cause: new Error("middle", { cause: inner }),
+    });
+
+    const text = logged(outer);
+
+    expect(text).not.toContain("SECRET");
+    expect(text).toContain("request failed, URL: [url]");
+    expect(text).toContain("connect to [url] refused");
+    expect(text).toContain("at fetch ([url]");
+  });
+
+  it("logs a viem error by its short message, with no key left", () => {
+    const error = new HttpRequestError({
+      url: "https://rpc.example/v2/SECRET",
+      body: { method: "eth_call" },
+      cause: new Error("fetch https://rpc.example/v2/SECRET failed"),
+    });
+
+    const text = logged(error);
+
+    expect(text).toContain("HttpRequestError: HTTP request failed.");
+    expect(text).toContain("[url]");
+    expect(text).not.toContain("SECRET");
+  });
+
+  it("never logs other fields of an error", () => {
+    const error = Object.assign(new Error("boom"), {
+      url: "https://rpc.example/SECRET",
+      headers: { authorization: "Bearer SECRET" },
+    });
+    expect(logged(error)).not.toContain("SECRET");
+  });
+
+  it("follows five causes and no further", () => {
+    let error = new Error("level 6");
+    for (let level = 5; level >= 0; level--) {
+      error = new Error(`level ${level}`, { cause: error });
+    }
+    const text = logged(error);
+    expect(text).toContain("level 5");
+    expect(text).not.toContain("level 6");
+  });
+
+  it("ends on an error that is its own cause", () => {
+    const loop = new Error("loop");
+    loop.cause = loop;
+    expect(logged(loop)).toContain("loop");
+  });
+
+  it.each([
+    ["a string", "see https://rpc.example/SECRET", "see [url]"],
+    ["a plain object", { url: "https://rpc.example/SECRET" }, "undefined: undefined"],
+    ["nothing", undefined, ""],
+  ])("copes with %s being thrown", (_, thrown, expected) => {
+    expect(logged(thrown)).toBe(expected);
   });
 });

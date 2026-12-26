@@ -26,9 +26,31 @@ function body(code: ErrorCode, message: string, status: number): Response {
   return Response.json({ error: { code, message } } satisfies ApiError, { status });
 }
 
+// RPC and Redis URLs carry keys or passwords. Greedy, so no tail of one is left behind.
+const URLS = /(?:https?|wss?|rediss?):\/\/\S+/gi;
+const MAX_CAUSES = 5;
+
+// Picks fields by name: a whole error object can carry URLs, headers and request bodies.
+function describeError(error: unknown): string {
+  const lines: string[] = [];
+  let current = error;
+  for (let depth = 0; depth <= MAX_CAUSES && current != null; depth++) {
+    if (typeof current !== "object") {
+      lines.push(String(current));
+      break;
+    }
+    const { name, shortMessage, message, stack, cause } = current as Record<string, unknown>;
+    const summary = typeof shortMessage === "string" ? shortMessage : message;
+    lines.push(`${String(name)}: ${String(summary)}`);
+    if (typeof stack === "string") lines.push(stack);
+    current = cause;
+    if (current != null) lines.push("caused by:");
+  }
+  return lines.join("\n").replace(URLS, "[url]");
+}
+
 export function errorResponse(e: unknown): Response {
   if (e instanceof ApiException) return body(e.code, e.message, e.status);
-  // RPC errors can carry URLs with keys in them: log the original, never send it.
-  console.error(e);
+  console.error(describeError(e));
   return body("CHAIN_ERROR", "internal error", 500);
 }

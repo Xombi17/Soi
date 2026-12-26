@@ -303,9 +303,12 @@ describe("buildDispute", () => {
 });
 
 describe("booking routes", () => {
+  // A new client each time, so these tests stay under the rate limit.
+  let clients = 0;
   const post = (path: string, body: unknown) =>
     new Request(`${BASE}${path}`, {
       method: "POST",
+      headers: { "x-forwarded-for": `client-${clients++}` },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
   const get = (path: string) => new Request(`${BASE}${path}`);

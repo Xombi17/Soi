@@ -7,6 +7,8 @@ import { getStore } from "@/lib/store";
 import { unixNow } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
+// Room for two transactions, and below the 150 s settle lock so it cannot expire mid-request.
+export const maxDuration = 120;
 
 const Body = z.object({ orderId: bytes32, txHash: bytes32 });
 
