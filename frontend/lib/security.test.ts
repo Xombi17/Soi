@@ -48,7 +48,6 @@ test("CSP locks down non-script sources and allowlists expected services", () =>
     "https://sepolia.optimism.io",
     "wss://*.walletconnect.com",
     "https://*.googleapis.com",
-    "https://iris-api-sandbox.circle.com",
     "https://assets.labsapis.com",
   ]) {
     assert.ok(csp.includes(part), `missing CSP part: ${part}`);

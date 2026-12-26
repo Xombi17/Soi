@@ -17,7 +17,6 @@ import { saveBooking } from "@/lib/live/booking/store";
 import { useNow } from "@/lib/live/use-now";
 import { usdc } from "@/lib/money";
 import { ConnectButton, useWallet } from "../connect";
-import { MoveLink } from "../move-link";
 
 const PICTURES = { cooking, scooter, tour: passes };
 /** Enough for the two transactions of a booking. */
@@ -90,7 +89,7 @@ function Review({ id }: { id: ItemId }) {
     : !wallet.rightChain ? <Stopped title="Wrong network" action={<button type="button" className="btn ink" onClick={async () => { setStayed(false); setStayed(!(await wallet.switchChain())); }}>Switch network</button>}>{stayed ? "The network did not change. Switch to Arbitrum Sepolia in your wallet." : "Bookings use Arbitrum Sepolia, a test network."}</Stopped>
     : wallet.failed ? <Stopped title="Could not read your wallet" action={recheck}>Nothing was sent.</Stopped>
     : wallet.usdc === undefined || wallet.eth === undefined ? null
-    : wallet.usdc < item.amount ? <Stopped title={`You need ${usdc(item.amount - wallet.usdc)} more test USDC`} action={<><MoveLink to="arbitrum" short={item.amount - wallet.usdc} />{topUp("Get test USDC")}</>}>Nothing was sent.</Stopped>
+    : wallet.usdc < item.amount ? <Stopped title={`You need ${usdc(item.amount - wallet.usdc)} more test USDC`} action={topUp("Get test USDC")}>Nothing was sent.</Stopped>
     : wallet.eth < MIN_ETH ? <Stopped title="You need a little test ETH" action={topUp("Get test ETH")}>The network fee is paid in ETH, not USDC.</Stopped>
     : null;
   const checking = !wallet.ready || (wallet.rightChain && !wallet.failed && (wallet.usdc === undefined || wallet.eth === undefined));

@@ -23,7 +23,7 @@ const STEPS: { title: string; text: string; screen: ReactNode }[] = [
   {
     title: "Add money if you need to", text: LIVE
       ? "Get free test USDC and a little test ETH for the network fee from public faucets. Test money has no value."
-      : "Move USDC or ETH over from another network, such as Base. Include a little ETH for the network fee, usually under one baht.",
+      : "Top up with USDC and ETH. Include a little ETH for the network fee, usually under one baht.",
     screen: LIVE
       ? <><h3>Get test funds<Dot /></h3><p className="how-field how-amount"><span>Test USDC</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>A public faucet</b></p><div className="how-up" style={at_(1.7)}><Note icon="network">On <b>Optimism Sepolia</b>, a test network.</Note></div><span className="btn ink">Copy address</span></>
       : <><h3>Top up<Dot /></h3><p className="how-field how-amount"><span>Add, in USD</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>USDC on Base</b></p><div className="how-route"><span>Base</span><i><span className="how-travel" style={at_(0.8)}><TokenCoin id="USDC" /></span></i><span>Optimism</span></div><div className="how-up" style={at_(1.7)}><Note icon="network">You get about <b>8.00 USDC on Optimism</b>, plus the ETH.</Note></div><span className="btn ink">Add 10.00 USD</span></>,
