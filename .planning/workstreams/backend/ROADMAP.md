@@ -44,7 +44,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Success Criteria** (what must be TRUE):
   1. dispute tx confirmed; ruling shows
 **Window**: 22:30-03:00
-**Plans**: 2 (04-01 needs nothing from others; 04-02 needs Piyush's contract)
+**Plans**: 3 (04-01, then 04-03: need nothing from others; 04-02 last: needs Piyush's contract)
 
 ### Phase 5: Retry and failure states, then agent script
 **Goal**: Retry and failure states, then agent script
