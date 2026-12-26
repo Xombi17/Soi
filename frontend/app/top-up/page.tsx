@@ -1,0 +1,74 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { parseBaht, usdc } from "@/lib/money";
+import { useStore } from "@/lib/store";
+
+const SOURCES = ["USDC on Base", "USDC on Arbitrum", "USDC on Ethereum", "ETH on Base"];
+const GAS = 2_000_000n; // Relay's default top up is about 2 USD
+type Phase = "form" | "moving" | "arrived" | "failed";
+
+export default function TopUp() {
+  const { wallet, connect, deposit, order, clearProblem } = useStore();
+  const [amount, setAmount] = useState("10");
+  const [source, setSource] = useState(SOURCES[0]);
+  const [gas, setGas] = useState(true);
+  const [fail, setFail] = useState(false);
+  const [phase, setPhase] = useState<Phase>("form");
+  const cents = parseBaht(amount);
+  const micro = cents ? cents * 10_000n : 0n;
+  const arrives = gas ? micro - GAS : micro;
+  const valid = arrives > 0n;
+
+  useEffect(() => {
+    if (phase !== "moving") return;
+    const t = setTimeout(() => {
+      if (fail) return setPhase("failed");
+      deposit(arrives, gas);
+      if (order && !order.paidAt && (order.scenario === "usdc" || (order.scenario === "eth" && gas))) clearProblem();
+      setPhase("arrived");
+    }, 2600);
+    return () => clearTimeout(t);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps -- the form is locked while moving
+
+  return (
+    <main className="topup" data-phase={phase}>
+      <section className="balance">
+        <div className="level" aria-hidden />
+        <p>Demo balance</p>
+        {wallet.connected
+          ? <><h1 aria-live="polite">{usdc(wallet.usdcMicro)}</h1><p>USDC on Optimism{wallet.hasGas ? ", with ETH for fees" : ", but no ETH for fees"}</p></>
+          : <h1 className="empty">Connect a wallet to see your balance</h1>}
+      </section>
+      <section className="fund">
+        {!wallet.connected ? (
+          <><p>Your money stays in your own wallet. We only ask before each payment.</p><button className="btn go" onClick={connect}>Connect wallet</button></>
+        ) : phase === "form" ? (
+          <form onSubmit={(e) => { e.preventDefault(); if (valid) setPhase("moving"); }}>
+            <div className="fund-row">
+              <label className="big-field"><span>Add, in USD</span><input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+              <label className="field"><span>From</span><select value={source} onChange={(e) => setSource(e.target.value)}>{SOURCES.map((x) => <option key={x}>{x}</option>)}</select></label>
+            </div>
+            <label className="switch" id="gas">
+              <span><b>Include ETH for fees</b><small>About 2 USD of this becomes ETH.</small></span>
+              <input type="checkbox" role="switch" checked={gas} onChange={(e) => setGas(e.target.checked)} />
+            </label>
+            <p className="arrives" aria-live="polite">{valid ? <>You get about <b>{usdc(arrives)} USDC</b> on Optimism{gas && ", plus the ETH"}.</> : gas ? "Enter more than 2 USD to cover the ETH." : "Enter an amount."}</p>
+            <button className="btn go" disabled={!valid}>Add {cents ? `${usdc(micro)} USD` : ""} from {source.split(" on ")[1]}</button>
+            <details><summary>Why do I need ETH?</summary><p>Optimism charges a small fee for each payment, usually under one baht, and only accepts ETH for it. Topping up USDC alone does not give you any. If you already have ETH on Optimism, switch this off.</p></details>
+            <label className="demo-check"><input type="checkbox" checked={fail} onChange={(e) => setFail(e.target.checked)} /> Demo: make this top up fail</label>
+          </form>
+        ) : phase === "moving" ? (
+          <div role="status"><h2>Moving {usdc(micro)} USD to Optimism</h2><p>This usually takes under a minute. You can keep using the app.</p></div>
+        ) : phase === "arrived" ? (
+          <div role="status"><h2>{usdc(arrives)} USDC arrived</h2><p>{gas ? "ETH for fees arrived with it." : "Remember that you also need ETH for fees."}</p>
+            {order && !order.paidAt ? <BackToPay /> : <button className="btn go" onClick={() => setPhase("form")}>Add more</button>}</div>
+        ) : (
+          <div role="alert" className="stopped"><h2>The top up did not finish</h2><p>Your {usdc(micro)} USD is still in your wallet on {source.split(" on ")[1]}. Nothing was moved.</p><button className="btn ink" onClick={() => { setFail(false); setPhase("form"); }}>Try again</button></div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+const BackToPay = () => <Link className="btn go" href="/pay">Back to your payment</Link>;
