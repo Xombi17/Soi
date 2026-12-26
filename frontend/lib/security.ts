@@ -56,6 +56,8 @@ const CONNECT_SRC = [
   "https://*.web3modal.org",
   "https://*.web3modal.com",
   "https://*.reown.com",
+  // MetaMask Connect relay to the phone app.
+  "wss://mm-sdk-relay.api.cx.metamask.io",
 ];
 
 const IMG_SRC = [
@@ -89,7 +91,8 @@ export function contentSecurityPolicy(env: Record<string, string | undefined> = 
     if (origin) connect.add(origin);
   }
   const dev = env.NODE_ENV !== "production";
-  const script = ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : [])].join(" ");
+  // apis.google.com: Firebase signInWithPopup loads its gapi script from there.
+  const script = ["'self'", "'unsafe-inline'", "https://apis.google.com", ...(dev ? ["'unsafe-eval'"] : [])].join(" ");
   return [
     "default-src 'self'",
     `script-src ${script}`,
