@@ -26,7 +26,7 @@ const Frame = ({ children }: { children: ReactNode }) => (
     <main>{children}</main>
   </Screen>
 );
-const Waiting = () => <Frame><p role="status">Looking for your receipt…</p></Frame>;
+const Waiting = () => <Frame><h1 className="sr">Receipt</h1><p role="status">Looking for your receipt…</p></Frame>;
 const toWallet = <Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Back to wallet</Link>;
 
 type Read = { id: Hex; order?: OrderResponse; missing?: boolean };
@@ -62,12 +62,12 @@ function Found() {
   if (id && !fresh) return <Waiting />;
 
   const again = <button className="btn ink" onClick={() => setAttempt((n) => n + 1)}>Try again</button>;
-  if (!id || fresh?.missing) return <Frame><Stopped title="No receipt here">We found no payment for this address. Check the link, or open it from your activity.</Stopped>{toWallet}</Frame>;
-  if (!fresh?.order) return <Frame><Stopped title="Could not reach the server" action={again}>Check your connection. Your payment is not affected.</Stopped>{toWallet}</Frame>;
-  if (fresh.order.status === "refunded") return <Frame><Stopped title="This payment was refunded">The test USDC went back to the wallet that paid, so there is no receipt.</Stopped>{toWallet}</Frame>;
+  if (!id || fresh?.missing) return <Frame><Stopped main title="No receipt here">We found no payment for this address. Check the link, or open it from your activity.</Stopped>{toWallet}</Frame>;
+  if (!fresh?.order) return <Frame><Stopped main title="Could not reach the server" action={again}>Check your connection. Your payment is not affected.</Stopped>{toWallet}</Frame>;
+  if (fresh.order.status === "refunded") return <Frame><Stopped main title="This payment was refunded">The test USDC went back to the wallet that paid, so there is no receipt.</Stopped>{toWallet}</Frame>;
   return (
     <Frame>
-      <Stopped title="Not settled yet" action={again}>There is a receipt once the payment settles.</Stopped>
+      <Stopped main title="Not settled yet" action={again}>There is a receipt once the payment settles.</Stopped>
       <Link className="btn paper wide" href={`/pay?order=${id}`}>Go to the payment <Icon name="go" /></Link>
     </Frame>
   );

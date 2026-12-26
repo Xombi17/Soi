@@ -1,3 +1,6 @@
+/* The height the floating header takes below the safe area. */
+:root { --bar: 4.5rem; }
+@media (min-width: 56rem) { :root { --bar: 5.25rem; } }
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
 html { -webkit-text-size-adjust: 100%; background: var(--paper); }
@@ -46,6 +49,8 @@ p { text-wrap: pretty; }
 .bar :focus-visible, [data-ground] .bar :focus-visible { outline-color: var(--cobalt); outline-offset: 2px; border-radius: 99rem; }
 .bar a { text-decoration: none; }
 .bar-back { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-left: -0.75rem; }
+/* 44 px to touch; the negative margin leaves the header as it was. */
+.bar-logo { padding-block: 0.3125rem; margin-block: -0.3125rem; }
 .bar-logo:not([data-alone]) { display: none; }
 .bar-title { position: absolute; left: 50%; translate: -50%; font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
 .bar-nav { display: none; gap: 2.25rem; font-weight: 600; }
@@ -62,7 +67,7 @@ p { text-wrap: pretty; }
 .note { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem; border-radius: var(--round); background: var(--sand); }
 .note[data-loud] { background: var(--persimmon); color: var(--ink); font-weight: 700; }
 .stopped { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; padding: 1.125rem; border-radius: var(--round); background: var(--persimmon); color: var(--ink); text-align: left; }
-.stopped h2 { font-size: var(--t-l); letter-spacing: -0.035em; }
+.stopped :is(h1, h2) { font-size: var(--t-l); letter-spacing: -0.035em; line-height: 1; }
 .stopped p { margin-top: 0.375rem; }
 .stopped > .btn { grid-column: 1 / -1; margin-top: 0.625rem; }
 .stopped :focus-visible { outline-color: var(--ink); }
@@ -95,6 +100,9 @@ p { text-wrap: pretty; }
 .sheet[open], .sheet form { display: grid; gap: var(--s3); }
 .sheet h2 { font-size: 2rem; }
 .sheet :focus-visible { outline-color: var(--cobalt); }
+
+/* A screen with one thing to say: missing or crashed. */
+.bk-missing { align-items: flex-start; gap: var(--s3); padding-top: var(--s5); }
 
 /* Wallet */
 .home > main { padding-top: var(--s4); gap: var(--s3); }

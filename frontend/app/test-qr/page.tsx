@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Test QR" };
+
 export default async function Page() {
   if (process.env.NEXT_PUBLIC_QUICKPAY === "off") {
     const { QuickPayOff } = await import("@/components/live/off");

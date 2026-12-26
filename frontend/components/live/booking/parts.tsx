@@ -38,11 +38,11 @@ export function BookingScreen({ id, title, back, children }: { id: string; title
     </Screen>
   );
   const list = <Link className="btn ink" href="/bookings">See bookings</Link>;
-  if (!valid) return special(<Stopped title="Booking not found" action={list}>This link is not a booking. Check that you copied all of it.</Stopped>);
+  if (!valid) return special(<Stopped main title="Booking not found" action={list}>This link is not a booking. Check that you copied all of it.</Stopped>);
   if (!booking) {
-    if (chain === null) return special(<Stopped title="Booking not found" action={list}>The network has no booking at this link yet. If the payer has just paid, it appears here by itself.</Stopped>);
-    if (failed) return special(<Stopped title="Could not read the booking" action={<button type="button" className="btn ink" onClick={() => refresh()}>Try again</button>}>Check your connection.</Stopped>);
-    return special(<button type="button" className="btn go wide" disabled aria-busy>Reading the booking <span className="spin" aria-hidden /></button>);
+    if (chain === null) return special(<Stopped main title="Booking not found" action={list}>The network has no booking at this link yet. If the payer has just paid, it appears here by itself.</Stopped>);
+    if (failed) return special(<Stopped main title="Could not read the booking" action={<button type="button" className="btn ink" onClick={() => refresh()}>Try again</button>}>Check your connection.</Stopped>);
+    return special(<><h1 className="sr">Booking</h1><button type="button" className="btn go wide" disabled aria-busy>Reading the booking <span className="spin" aria-hidden /></button></>);
   }
   return (
     <>

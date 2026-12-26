@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { QuickPayOff } from "@/components/live/off";
+
+export const metadata: Metadata = { title: "Scan to pay" };
 
 export default async function ScanPage() {
   // Compared here and imported here, so a mock build carries no wallet code.
