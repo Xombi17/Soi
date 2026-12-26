@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f5eb">
+<meta name="robots" content="noindex">
+<title>You are offline</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; }
+  html { background: #f8f5eb; }
+  body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; color: #171714; font: 500 1.0625rem/1.45 system-ui, sans-serif;
+    padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left)); }
+  main { width: 100%; max-width: 24rem; display: grid; gap: 1rem; justify-items: start; }
+  svg { width: 4rem; height: 4rem; }
+  h1 { font-size: 2.75rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  h1 span { color: #ff692c; }
+  .keep { width: 100%; padding: 0.875rem 1rem; border-radius: 1.125rem; background: #ece4d3; }
+  button { width: 100%; min-height: 3.5rem; border: 0; border-radius: 99rem; background: #2348ee; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #171714; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#171714"/><path d="M43 20C37 13 20 15 20 25c0 10 24 4 24 15 0 10-17 12-24 5" fill="none" stroke="#ff692c" stroke-width="8" stroke-linecap="round"/></svg>
+  <h1>You are offline<span aria-hidden="true">.</span></h1>
+  <p>Prices and payments need a connection.</p>
+  <p class="keep">A payment you already sent is not affected. You can check it again when you are back online.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+<script>addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

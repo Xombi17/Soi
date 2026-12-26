@@ -9,6 +9,8 @@ import { toast } from "@/components/toast";
 import { TokenCoin } from "@/components/token";
 import { CheckEntry } from "@/components/verify/entry";
 import { DemoRows } from "@/components/demo-rows";
+import { InstallEntry } from "@/components/install";
+import { PWA } from "@/lib/flags";
 import { useStore } from "@/lib/store";
 import { format, TOKEN_IDS, TOKENS } from "@/lib/tokens";
 import { useOutcome } from "@/lib/verify";
@@ -54,6 +56,7 @@ export default function DemoWallet() {
                 </section>
               )}
               {outcome === "approved" && <CheckEntry />}
+              {PWA && <InstallEntry />}
               <AccountEntry />
             </div>
           </details>

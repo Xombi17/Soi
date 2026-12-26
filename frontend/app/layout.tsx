@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { BookingsProvider } from "@/components/bookings";
 import { MapLayer } from "@/components/map";
+import { Pwa } from "@/components/pwa";
 import { Toasts } from "@/components/toast";
 import { FirstOpen } from "@/components/verify/first-open";
 import { APP_NAME } from "@/lib/config";
@@ -40,7 +41,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   }
   return (
     <html lang="en" className={fonts}>
-      <body>{app}{account}<div className="top-region">{offline}<Toasts /></div><MapLayer /></body>
+      <body>{app}{account}<div className="top-region">{offline}<Toasts /></div><MapLayer /><Pwa /></body>
     </html>
   );
 }

@@ -13,3 +13,6 @@ export const BRIDGE = QUICKPAY === "live" && BOOKING === "live" && process.env.N
 
 // Bridge from Sepolia (Portal → ETH on OP Sepolia → tUSD) only needs Quick Pay live.
 export const TUSD_BRIDGE = QUICKPAY === "live" && process.env.NEXT_PUBLIC_BRIDGE === "on";
+
+// The service worker and the install entry.
+export const PWA = process.env.NEXT_PUBLIC_PWA === "on";
