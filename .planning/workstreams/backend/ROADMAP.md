@@ -6,7 +6,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 
 ## Phases
 
-- [ ] **Phase 1: App scaffold, `shared/api` types, `ChainClient` and mock, `/api/health`** - 14:00-15:00
+- [x] **Phase 1: App scaffold, `shared/api` types, `ChainClient` and mock, `/api/health`** - 14:00-15:00
 - [ ] **Phase 2: All routes on the mock client: quote, settle, order, booking, dispute; rate; receipts; allowlist** - 15:00-18:30
 - [ ] **Phase 3: Real Optimism client, settle sequence, Redis lock, deploy to Vercel** - 18:30-22:30
 - [ ] **Phase 4: Booking routes on Arbitrum, evidence, ruling poller** - 22:30-03:00
