@@ -242,6 +242,19 @@ Send the decimal expiry in `X-Evidence-Expires-At` and the hex signature in `X-E
 
 Retry the same text with the same unexpired signature, or sign it again with a fresh expiry. The submission reuses the existing evidence URI and slot. Existing public evidence links still open. The Telegram bot links to the dispute form. The browser must support wallet authorization before this backend replaces the deployed API.
 
+### Local evidence fixture for the browser integration
+
+From the repository root, run the booking integration test to generate a new fixture with a disposable payer. The JSON contains the booking, the exact signing message, the POST body and headers, and the responses from both attempts. The fixture booking and signature are for the test's mocked Arbitrum and Redis instance. Generate a fresh signature for a different booking or after the recorded expiry.
+
+```bash
+fixture_dir=$(mktemp -d)
+SOI_EVIDENCE_FIXTURE_OUT="$fixture_dir/soi-evidence-fixture.json" \
+  pnpm --filter @ethcm/backend test test/booking-live.test.ts
+printf '%s\n' "$fixture_dir/soi-evidence-fixture.json"
+```
+
+For the browser flow, use the connected payer wallet to sign the message for the current booking and preserve the exact text bytes between signing and POST. Retry an identical claim with valid authorization and expect the same evidence URI. Continue to dispute preparation only after the POST succeeds.
+
 ### The evidence transaction
 
 Jurors see only the events of the Kleros EvidenceModule, not the string given to `dispute`.
