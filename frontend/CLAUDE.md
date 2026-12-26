@@ -30,13 +30,14 @@ From the repo root:
 - Live payments: `lib/live/` holds the logic, with tests (`settle.ts` retries, `confirm.ts` finds a payment after a reload, `payments.ts` stores them on the device). A payment is saved before the wallet is asked, because a phone may drop the tab. Never say "nothing was sent" once the wallet was asked, unless the wallet declined or the chain says so.
 - WalletConnect shows only when `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set. Without it, only wallets in the browser (or the wallet app's own browser) are offered.
 - `@walletconnect/ethereum-provider` is pinned to 2.21.8: from 2.21.9 on it pulls a `@reown/appkit` with an install script, and then `pnpm install` fails for the whole repo.
-- `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
+- `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Live review masks the recipient and reveals the ID and payload only on request. A valid checksum does not verify the recipient or make the QR eligible for payment. Routes are listed in `ROUTES.md`.
 - Balances round down (`format`), charges round up (`usdc`). Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
 - Pay with any token exists in the demo only: fixed prices in `lib/tokens.ts`, labelled as a simulated swap. Live mode takes USDC only.
 - Demo receipt references are counted in memory; live ones come from the API. `/receipt?order=0x…` also works on another device.
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
 
 ## Addresses and URLs
+- https://ethchiangmai.vercel.app/demo runs both modes live on testnets. The example order expires after seven days. Refresh exampleOrder and exampleTx in lib/live/demo.ts together.
 - Contract and USDC addresses come from `@ethcm/contracts/addresses.json`. Never type them.
 - API: https://ethchiangmai-api.vercel.app, real testnet. It accepts browser calls only from `http://localhost:3000` and https://ethchiangmai.vercel.app, so run live mode on port 3000.
 
