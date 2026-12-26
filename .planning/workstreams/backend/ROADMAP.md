@@ -10,7 +10,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 - [x] **Phase 2: All routes on the mock client: quote, settle, order, booking, dispute; rate; receipts; allowlist** - 15:00-18:30
 - [x] **Phase 3: Real Optimism client, settle sequence, Redis lock, deploy to Vercel** - 18:30-22:30
 - [x] **Phase 4: Booking routes on Arbitrum, evidence, ruling poller** - 22:30-03:00
-- [ ] **Phase 5: Retry and failure states, then agent script** - 03:00-05:00
+- [x] **Phase 5: Retry and failure states, then agent script** - 03:00-05:00
 
 ## Phase Details
 
@@ -52,4 +52,4 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Success Criteria** (what must be TRUE):
   1. restart mid-`Processing` gives no double payout; agent files a testnet dispute
 **Window**: 03:00-05:00
-**Plans**: 2 (05-01 done; 05-02 after 04-02)
+**Plans**: 2, both done on testnet

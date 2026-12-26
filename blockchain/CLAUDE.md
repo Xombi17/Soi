@@ -17,7 +17,8 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `@ethcm/contracts`: `addresses.json` (with deployBlock/templateId), generated `abi/PromptPayTreasury.json` + `abi/ProtectedBooking.json`, EIP-712 helpers, 12 tests.
 - Mainnet is out of scope for now; not deployed.
 - `extraData` 3-word encoding agreed by all three (Shreysh commit `338fb1f`); merged via PR #22 (`docs/SPEC.md` §0 row 7 and §3.2).
-- PR #13 and docs PRs #22/#23 merged; flow GUI and ruling docs are on `piyush`.
+- PR #13, docs PRs #22/#23, flow GUI PR #28 and PR #39 merged; flow GUI and ruling docs are on `piyush`. Demo script `docs/DEMO_SCRIPT.md` and submission draft `docs/SUBMISSION.md` added.
+- Kleros facts: 260, 261, 262 were decided in Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes; 260 was a refusal because evidence had no booking terms (ruling 0 pays seller). Backend tests 579.
 
 ## Deployments
 
@@ -32,7 +33,7 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `ProtectedBooking`: `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` (deployBlock 341183149; deploy tx `0x230596c5...4a5f30`)
 - USDC `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d`; KlerosCore `0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479`; registry `0xe763d31Cb096B4bc7294012B78FC7F148324ebcb`; courtId 8; minJurors 3; templateId 216; extraData = `abi.encode(uint256(8), uint256(3), uint256(1))`.
 - Templates: `script/templates/booking-template.arbitrumSepolia.json` + `booking-mappings.json`; policyURI `/ipfs/QmTaZuQjJT9NZCYsqyRmEwLb1Vt3gme1a6BS4NQLiWXtH2`; answers labelled 1 pay seller, 2 refund payer, 3 split.
-- Smoke booking released (0.1 USDC). Court 8 dispute `260` ruled `0` at 19:01 +07: seller paid `0.1 USDC` in full, payer 0; booking status 5 (Ruled tx `0x20a8…cf22`, block `341206692`). Refund-path dispute `262` filed 19:25 +07 on booking `0x2685…21266d` with refund evidence tx `0xb067…b70e` and seller statement tx `0x59ff…2d94` (seller confirms non-delivery, agrees ruling 2); expected ruling ~21:00; dispute `261` still Disputed. Varad's backend live booking flow can use the contract; frontend sends `submitEvidence` as a second tx from payer wallet.
+- Smoke booking released (0.1 USDC). Court 8 dispute `260` ruled `0` at 19:01 +07: seller paid `0.1 USDC` in full, payer 0; booking status 5 (Ruled tx `0x20a8…cf22`, block `341206692`). Backend dispute `261` ruled `1` (seller paid 1 USDC; checked 20:09). Refund-path dispute `262` ruled `2` at 20:36:09 +07 (tx `0x8e97…98e2`, block `341228389`): seller 0, payer refunded 0.10 USDC (payer USDC 7.8, contract 1.0); evidence txs `0xb067…b70e` + seller `0x59ff…2d94`. Agent dispute `265` filed 20:17 on booking `0x3d40…8fea` (1 USDC; evidence `0xfe1c…6d60`, seller statement `0xa662…3731`); Disputed. Varad's backend live booking flow can use the contract; frontend sends `submitEvidence` as a second tx from payer wallet.
 - Mainnet is out of scope for now (testnet only).
 
 ## Stack and traps
@@ -42,8 +43,8 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `rule()` only callable by arbitrator; never reverts on valid rulings 0–3; duplicate call is idempotent so Kleros is never blocked.
 - `dispute()` does not submit evidence (backend does via Kleros EvidenceModule).
 - `foundry.toml` has fs_permissions read `./script/templates` for the deploy script; `forge install` tracks `lib/forge-std` as a submodule.
-- Flow check GUI: `blockchain/flow-gui/` static blueprint monitor; serve with `python3 -m http.server 4173 --bind 127.0.0.1` and open `/blockchain/flow-gui/`. Read-only RPC, no wallet, no build deps; auto-refresh 10s.
+- Flow check GUI: `blockchain/flow-gui/` read-only two-screen transit-map monitor; serve with `python3 -m http.server 4173 --bind 127.0.0.1` and open `/blockchain/flow-gui/`. Read-only RPC, no wallet, no build deps; auto-refresh 10s; chunked logs + backup RPC.
 - Keys only in `blockchain/.env` (gitignored, mode 600); Forge loads it automatically for scripts. Never print or commit it.
 - Team treasury is live; don't change quoteSigner/operator/processingTimeout without telling Varad (current team keys 0x0B0D…79Bf / 0xf949…A670, 600s). Payer wallet 0x86C2…aFe1 is shared with Varad—coordinate before sending.
-- Docs PRs #22 (SPEC 3.2 + 3-word extraData) and #23 (README contracts section) merged at 18:58 +07; flow GUI is on the `piyush` branch.
+- Docs PRs #22 (SPEC 3.2 + 3-word extraData) and #23 (README contracts section) merged at 18:58 +07; flow GUI PR #39 (`flow-gui-polish`) merged to `piyush`; demo/submission docs added.
 - Never hand-edit `shared/contracts/abi/*.json`; regenerate with `sync-abi.mjs`.
