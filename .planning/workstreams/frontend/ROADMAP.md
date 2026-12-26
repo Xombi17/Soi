@@ -46,8 +46,7 @@ Shreysh's stream. Owns `frontend/, shared/qr/`. Full detail: `docs/SPEC.md` sect
   1. shows Disputed to Ruled with the split
 **Window**: 22:30-03:00
 **Plans**:
-  1. Needs `ProtectedBooking` on Arbitrum Sepolia. Offer, accept, dispute from the wallet, then the evidence transaction: steps in `backend/README.md`, "Live booking".
-  2. Poll the status every 15 s and show the ruling and split.
+  1. `04-01-PLAN.md`: booking screens on the real contract. Built and tested against a simulated chain; dispute 261 shows from the real one. Left: one real booking from offer to ruling.
 
 ### Phase 5: Mobile polish, empty and error states
 **Goal**: Mobile polish, empty and error states
