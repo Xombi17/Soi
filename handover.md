@@ -20,11 +20,22 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
-- **Last updated:**
-- **Done:**
-- **In progress:**
-- **Next steps:**
+- **Last updated:** 26 Dec, 14:48
+- **Done:** Phases 1 and 2. Every route of spec 3.3 works on the mock chain. `backend/scripts/smoke.sh` passes 19 of 19; 256 unit tests pass. Types are in `@ethcm/api`.
+- **In progress:** Phase 3. Redis store, rate limits and the live Optimism client are written and unit tested. The Redis and testnet RPC settings work. Nothing has run against a deployed contract.
+- **Next steps:** Plan 03-03: swap the QR stub for `@ethcm/qr` (needs pull requests 6 and 7 merged), deploy to Vercel, testnet payment, then mainnet.
 - **Blockers / notes:**
+  - **Shreysh, you can use now:** run the backend with `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.
+    - Money is a decimal string everywhere, never a number.
+    - A `txHash` of all zeros gives `TX_NOT_FOUND`, for failure screens. Booking status is always `none` on mock.
+    - `rate.thbPerUsdc` and `receipt.rate` are the market rate before the 0.4% spread; label them that way.
+    - Quote, booking and evidence can answer HTTP 429 with code `BUSY` (20, 10 and 10 requests per minute): show "try again in a minute".
+    - After `QUOTE_EXPIRED` from settle, still offer a retry: the server can lag behind the chain.
+  - **Piyush, this now blocks me:** the treasury on Optimism Sepolia, with its ABI, address and EIP-712 `Quote` type in `shared/contracts`. Constructor values: `quoteSigner` `0x0B0D130f8123856c1Bc69E4c8219F51AF74779Bf`, `operator` `0xf9492B2a471Fe73137e5a44431003Be47e3cA670`. `backend/lib/chain/treasury-abi.ts` has the ABI I use. `backend/lib/quote.ts` has the type I sign, taken from spec 3.1.
+  - **To agree, spec section 3:**
+    1. There is no error code for a malformed request. I return the closest existing code with HTTP 400, and suggest adding `BAD_REQUEST`.
+    2. `GET` on `/api/booking/:id/evidence` is new, so jurors can open the evidence link.
+    3. Anyone who knows a booking id can fill its 20 evidence slots and block the payer's dispute through the API. A fix needs a payer signature. A dispute sent straight to the contract still works.
 
 ## Merge testing (mergedTest)
 
