@@ -30,20 +30,10 @@ export default function LiveDispute() {
   return <BookingScreen id={id} title="Report" back={`/bookings/${id}`}>{(x) => <Report {...x} />}</BookingScreen>;
 }
 
-/** Kept for this tab, because a phone may drop it while the wallet is open. */
-function useDraft(id: string) {
-  const key = `ethcm.dispute.${id}`;
+/** Kept only in this component's memory, so raw claim text is never written to browser storage. */
+function useDraft() {
   const [text, setText] = useState("");
-  useEffect(() => {
-    try { setText(sessionStorage.getItem(key) ?? ""); } catch { /* No storage: the text stays on the page. */ }
-  }, [key]);
-  const write = (next: string) => {
-    setText(next);
-    try {
-      if (next) sessionStorage.setItem(key, next);
-      else sessionStorage.removeItem(key);
-    } catch { /* As above. */ }
-  };
+  const write = (next: string) => setText(next);
   return [text, write] as const;
 }
 
@@ -53,7 +43,7 @@ function Report({ id, booking: b, item, who, now, refresh }: Loaded) {
   const client = usePublicClient({ chainId: BOOKING_CHAIN_ID });
   const { run, busy, outcome, reset } = useAction();
   const fee = useQuery({ queryKey: ["court-fee"], queryFn: () => readFee(client!), enabled: !!client, retry: 1, networkMode: "always" });
-  const [text, setText] = useDraft(id);
+  const [text, setText] = useDraft();
   const [review, setReview] = useState(false);
   const [working, setWorking] = useState(false);
   const [filed, setFiled] = useState(false);

@@ -1,16 +1,23 @@
 import type { NextConfig } from "next";
 
+import { contentSecurityPolicy, requireSecureUrl } from "./lib/security.ts";
+
 for (const flag of ["NEXT_PUBLIC_QUICKPAY", "NEXT_PUBLIC_BOOKING"])
   if (process.env[flag] === "live" && !process.env.NEXT_PUBLIC_API_URL?.trim())
     throw new Error(`${flag}=live needs NEXT_PUBLIC_API_URL, the address of the API.`);
+for (const flag of ["NEXT_PUBLIC_QUICKPAY", "NEXT_PUBLIC_BOOKING"])
+  if (process.env[flag] === "live") requireSecureUrl("NEXT_PUBLIC_API_URL", process.env.NEXT_PUBLIC_API_URL ?? "");
+if (process.env.NEXT_PUBLIC_ETHEREUM_SEPOLIA_RPC_URL) {
+  requireSecureUrl("NEXT_PUBLIC_ETHEREUM_SEPOLIA_RPC_URL", process.env.NEXT_PUBLIC_ETHEREUM_SEPOLIA_RPC_URL);
+}
 
 // Our agent rules live in the repo root and in frontend/CLAUDE.md.
 // The @ethcm packages ship TypeScript source, so Next has to compile them.
 const config: NextConfig = {
   // Written into the build even when unset, so a demo build drops the wallet code.
   env: { NEXT_PUBLIC_QUICKPAY: process.env.NEXT_PUBLIC_QUICKPAY || "mock", NEXT_PUBLIC_BOOKING: process.env.NEXT_PUBLIC_BOOKING || "mock", NEXT_PUBLIC_BRIDGE: process.env.NEXT_PUBLIC_BRIDGE || "off", NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "" },
-  // No CSP: it would have to list every wallet and RPC address.
   headers: async () => [{ source: "/:path*", headers: [
+    { key: "Content-Security-Policy", value: contentSecurityPolicy() },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "no-referrer" },
