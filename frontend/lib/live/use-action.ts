@@ -4,7 +4,7 @@ import type { Hex } from "@ethcm/api";
 import { useConfig } from "wagmi";
 import { getConnection, getPublicClient, writeContract } from "wagmi/actions";
 import { oneAtATime, runSteps, type Outcome } from "./action.ts";
-import type { Call } from "./calls.ts";
+import type { Call } from "./call.ts";
 
 const RECEIPT_WAIT_MS = 120_000;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

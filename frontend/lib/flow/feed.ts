@@ -1,42 +1,24 @@
-import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem";
+import { encodeFunctionData } from "viem";
 import type { Hex } from "@ethcm/api";
 import { USDC_ABI } from "../live/abi.ts";
 import { CHAIN_ID, DEPLOY_BLOCK, TREASURY_ADDRESS, USDC_ADDRESS } from "../live/chain.ts";
-import { BOOKING_ABI } from "../live/booking/abi.ts";
-import { BOOKING_ADDRESS, BOOKING_CHAIN_ID, BOOKING_DEPLOY_BLOCK, BOOKING_USDC_ADDRESS, COURT_ADDRESS } from "../live/booking/chain.ts";
-import { BOOKING, parseBookings, parseOrders, type BookingRecord, type RawLog } from "./events.ts";
-import { storyOfBooking, storyOfOrder, usdcText, type Court } from "./story.ts";
-import type { Feed, FeedState, FlowId, Story, Wire } from "./types.ts";
+import { parseOrders, type RawLog } from "./events.ts";
+import { storyOfOrder, usdcText } from "./story.ts";
+import type { Feed, FeedState, Story, Wire } from "./types.ts";
 
-export const FEEDS = {
-  pay: {
-    chainId: CHAIN_ID, address: TREASURY_ADDRESS, usdc: USDC_ADDRESS, deployBlock: DEPLOY_BLOCK,
-    ws: "wss://optimism-sepolia-rpc.publicnode.com",
-    http: ["https://sepolia.optimism.io", "https://optimism-sepolia-rpc.publicnode.com"],
-    // sepolia.optimism.io refuses more than 10,000 blocks in one log query.
-    range: 9_000n,
-    // About ten minutes of blocks.
-    overlap: 300n,
-  },
-  book: {
-    chainId: BOOKING_CHAIN_ID, address: BOOKING_ADDRESS, usdc: BOOKING_USDC_ADDRESS, deployBlock: BOOKING_DEPLOY_BLOCK,
-    ws: "wss://arbitrum-sepolia-rpc.publicnode.com",
-    http: ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com"],
-    // publicnode refuses more than 50,000.
-    range: 45_000n,
-    overlap: 2_400n,
-  },
+export const CHAIN = {
+  chainId: CHAIN_ID, address: TREASURY_ADDRESS, usdc: USDC_ADDRESS, deployBlock: DEPLOY_BLOCK,
+  ws: "wss://optimism-sepolia-rpc.publicnode.com",
+  http: ["https://sepolia.optimism.io", "https://optimism-sepolia-rpc.publicnode.com"],
+  // sepolia.optimism.io refuses more than 10,000 blocks in one log query.
+  range: 9_000n,
+  // About ten minutes of blocks.
+  overlap: 300n,
 } as const;
-
-const KLEROS_ABI = parseAbi([
-  "function disputes(uint256) view returns (uint96 courtID, address arbitrated, uint8 period, bool ruled, uint256 lastPeriodChange)",
-  "function currentRuling(uint256) view returns (uint256 ruling, bool tied, bool overridden)",
-]);
 
 const BACKOFF = [1_000, 2_000, 5_000, 10_000, 30_000];
 const POLL_MS = 5_000;
 const REREAD_MS = 60_000;
-const COURT_MS = 20_000;
 const BALANCE_MS = 15_000;
 const SILENT_MS = 30_000;
 const HIDDEN_MS = 30_000;
@@ -85,22 +67,18 @@ const DEFAULTS: Required<FeedDeps> = {
 const hex = (value: bigint) => `0x${value.toString(16)}`;
 const hostOf = (url: string) => new URL(url).host;
 const max = (a: bigint, b: bigint) => (a > b ? a : b);
-const short = (id: string) => `${id.slice(0, 6)}…`;
 
-export function openFeed(flow: FlowId, onChange: (feed: Feed) => void, deps: FeedDeps = {}): () => void {
+export function openFeed(onChange: (feed: Feed) => void, deps: FeedDeps = {}): () => void {
   const io = { ...DEFAULTS, ...deps };
-  const chain = FEEDS[flow];
+  const chain = CHAIN;
 
   const logs = new Map<string, RawLog>();
-  const amounts = new Map<Hex, { amount: bigint; disputeId: bigint }>();
-  const courts = new Map<Hex, Court>();
   const times = new Map<bigint, number>();
   const busy = new Set<string>();
   // A host that just failed, a rate limit mostly, is asked last for a while.
   const failedAt = new Map<string, number>();
-  // Transactions and court steps that arrived while the page was open and are not yet shown.
+  // Transactions that arrived while the page was open and are not yet shown.
   const newTx = new Set<Hex>();
-  const newSteps = new Set<string>();
 
   let stories: Story[] = [];
   let wires: Wire[] = [];
@@ -130,7 +108,7 @@ export function openFeed(flow: FlowId, onChange: (feed: Feed) => void, deps: Fee
   let syncing = false;
   let again = false;
   let lastFlush = -Infinity;
-  const timers: Partial<Record<"sync" | "court" | "reconnect" | "silent" | "publish" | "hidden" | "balance", unknown>> = {};
+  const timers: Partial<Record<"sync" | "reconnect" | "silent" | "publish" | "hidden" | "balance", unknown>> = {};
   const requests = new Set<AbortController>();
   // A burst is what gets a public host to answer 429, so each takes only a few requests at once.
   const inFlight = new Map<string, number>();
@@ -179,19 +157,11 @@ export function openFeed(flow: FlowId, onChange: (feed: Feed) => void, deps: Fee
     const all = [...logs.values()];
     ours = new Set(all.map((log) => BigInt(log.blockNumber)));
     if (!loaded) return;
-    stories =
-      flow === "pay"
-        ? parseOrders(all).map((record) => storyOfOrder(record, times))
-        : parseBookings(all).flatMap((record) => {
-            const known = amounts.get(record.bookingId);
-            return known ? [storyOfBooking({ ...record, amount: known.amount }, courts.get(record.bookingId), times)] : [];
-          });
+    stories = parseOrders(all).map((record) => storyOfOrder(record, times));
     let found: Feed["fresh"];
     for (const story of stories) {
       story.steps.forEach((step, index) => {
-        const court = `${story.key}:${step.id}`;
-        if (!(step.tx && newTx.has(step.tx)) && !newSteps.has(court)) return;
-        newSteps.delete(court);
+        if (!(step.tx && newTx.has(step.tx))) return;
         if (!found) found = { key: story.key, step: index };
       });
       for (const step of story.steps) if (step.tx) newTx.delete(step.tx);
@@ -389,38 +359,6 @@ export function openFeed(flow: FlowId, onChange: (feed: Feed) => void, deps: Fee
     });
   }
 
-  const readAmounts = (records: BookingRecord[]) =>
-    pooled(records.filter((r) => !amounts.has(r.bookingId)), ({ bookingId }) =>
-      readOnce(bookingId, async () => {
-        const data = await call(BOOKING_ADDRESS, encodeFunctionData({ abi: BOOKING_ABI, functionName: "bookings", args: [bookingId] }), `bookings(${short(bookingId)})`);
-        const result = decodeFunctionResult({ abi: BOOKING_ABI, functionName: "bookings", data });
-        // Status None: this host has not seen the offer yet.
-        if (result[9] === 0) return;
-        amounts.set(bookingId, { amount: result[2], disputeId: result[7] });
-        dirty = true;
-      }));
-
-  const readCourts = (records: BookingRecord[]) =>
-    pooled(records.filter((r) => r.history.at(-1)!.status === BOOKING.Disputed), (record) =>
-      readOnce(`court ${record.bookingId}`, async () => {
-        const id = record.disputeId ?? amounts.get(record.bookingId)?.disputeId;
-        if (id === undefined) return;
-        const args = [id] as const;
-        const [dispute, ruling] = await Promise.all([
-          call(COURT_ADDRESS, encodeFunctionData({ abi: KLEROS_ABI, functionName: "disputes", args }), `disputes(${id})`),
-          call(COURT_ADDRESS, encodeFunctionData({ abi: KLEROS_ABI, functionName: "currentRuling", args }), `currentRuling(${id})`),
-        ]);
-        const [, , period, ruled] = decodeFunctionResult({ abi: KLEROS_ABI, functionName: "disputes", data: dispute });
-        const [current, tied] = decodeFunctionResult({ abi: KLEROS_ABI, functionName: "currentRuling", data: ruling });
-        const before = courts.get(record.bookingId);
-        if (before) {
-          if (before.period < 1 && period >= 1) newSteps.add(`${record.bookingId}:voting`);
-          if (before.period < 3 && period >= 3) newSteps.add(`${record.bookingId}:appeal`);
-        }
-        courts.set(record.bookingId, { period, ruled, ruling: Number(current), tied });
-        dirty = true;
-      }));
-
   async function readTimes() {
     const wanted = new Set<bigint>();
     const blockOf = new Map([...logs.values()].map((log) => [log.transactionHash, BigInt(log.blockNumber)]));
@@ -437,26 +375,12 @@ export function openFeed(flow: FlowId, onChange: (feed: Feed) => void, deps: Fee
       }));
   }
 
-  async function enrich() {
-    const g = generation;
-    if (flow === "book") {
-      const records = parseBookings([...logs.values()]);
-      await readAmounts(records);
-      if (g !== generation) return;
-      // Only disputes not read yet: the court loop does the refreshing.
-      await readCourts(records.filter((r) => !courts.has(r.bookingId)));
-    }
-    if (g !== generation) return;
-    publish();
-  }
-
   async function details() {
     if (!loaded) return;
     const g = generation;
-    await enrich();
-    if (g !== generation) return;
     if (dirty) rebuild();
     await readTimes();
+    if (g !== generation) return;
     publish();
   }
 
@@ -474,8 +398,6 @@ export function openFeed(flow: FlowId, onChange: (feed: Feed) => void, deps: Fee
       httpOk = true;
       worked = true;
       if (!loaded) {
-        await enrich();
-        if (g !== generation) return;
         loaded = true;
         dirty = true;
       }
@@ -496,13 +418,6 @@ export function openFeed(flow: FlowId, onChange: (feed: Feed) => void, deps: Fee
     }
   }
   const schedule = () => after("sync", delivering && loaded ? REREAD_MS : POLL_MS, () => void sync());
-
-  function courtLoop() {
-    after("court", COURT_MS, () => {
-      if (loaded) void readCourts(parseBookings([...logs.values()])).then(publish);
-      courtLoop();
-    });
-  }
 
   function dropSocket() {
     const old = socket;
@@ -590,14 +505,13 @@ export function openFeed(flow: FlowId, onChange: (feed: Feed) => void, deps: Fee
     void sync();
     void readBalance();
     balanceLoop();
-    if (flow === "book") courtLoop();
   }
 
   function stop() {
     generation++;
     dropSocket();
     delivering = false;
-    for (const name of ["sync", "court", "reconnect", "silent", "publish", "balance"] as const) cancel(name);
+    for (const name of ["sync", "reconnect", "silent", "publish", "balance"] as const) cancel(name);
     for (const request of requests) request.abort();
     requests.clear();
   }

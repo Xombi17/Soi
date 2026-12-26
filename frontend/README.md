@@ -1,6 +1,6 @@
 # frontend
 
-Landing page and mobile-first web app (Next.js): wallet, scan, pay, receipt, top up and protected bookings. See section 6 of the spec.
+Landing page and mobile-first web app (Next.js): wallet, scan, pay, receipt, and top up. See section 6 of the spec; Protected Booking was removed on 27 Dec 2026.
 
 ## Run
 

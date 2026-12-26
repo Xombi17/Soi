@@ -23,7 +23,6 @@ import { thaiPhone } from "@/lib/live/qr-details";
 import styles from "./qr-details.module.css";
 import { parsePromptPay } from "@ethcm/qr";
 import { ConnectButton, shortAddress, useWallet } from "./connect";
-import { MoveLink } from "./move-link";
 import { Unfinished } from "./unfinished";
 
 const MIN_ETH = parseEther("0.0001");
@@ -227,7 +226,7 @@ export function Review({ scanned, onTestShop, onSent }: {
     if (left < MIN_PAY_SECONDS) problem = { title: "This price has run out", body: "Nothing was sent. Get a new price to continue.", action: <button className="btn ink" onClick={again}>Get a new price</button> };
     else if (wallet.failed || allowance.isError) problem = { title: "Could not read your wallet", body: "Nothing was sent.", action: <button className="btn ink" onClick={() => { wallet.refresh(); allowance.refetch(); }}>Check again</button> };
     else if (wallet.usdc === undefined || wallet.eth === undefined || allowance.data === undefined) waiting = "Checking your wallet";
-    else if (wallet.usdc < quote.tokenAmount) problem = { title: `You need ${usdc(quote.tokenAmount - wallet.usdc)} more test USDC`, body: "Nothing was sent.", action: <><MoveLink to="optimism" short={quote.tokenAmount - wallet.usdc} />{topUp("", "Get test USDC")}</> };
+    else if (wallet.usdc < quote.tokenAmount) problem = { title: `You need ${usdc(quote.tokenAmount - wallet.usdc)} more test USDC`, body: "Nothing was sent.", action: <>{topUp("", "Get test USDC")}</> };
     else if (wallet.eth < MIN_ETH) problem = { title: "You need a little test ETH", body: "The network fee is paid in ETH, not USDC. Nothing was sent.", action: topUp("#gas", "Get test ETH") };
     else if (declined) problem = { title: "You declined in your wallet", body: "Nothing was sent. You can try again while the price holds.", action: <button className="btn ink" onClick={() => setDeclined(false)}>Try again</button> };
   }

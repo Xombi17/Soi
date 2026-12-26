@@ -27,12 +27,8 @@ const APP: Record<string, Spot> = {
   "/test-qr": { at: [2120, 1420], screen: [0.8, 0.86] },
   "/pay": { at: [2110, 1050], screen: [0.12, 0.82] },
   "/receipt": { at: [2450, 1165], screen: [0.18, 0.7] },
-  "/bookings": { at: [1285, 140], screen: [0.9, 0.2] },
-  "/bookings/new": { at: [800, 940], screen: [0.15, 0.8] },
-  "/bookings/[id]": { at: [1500, 1150], screen: [0.5, 0.6] },
   "/top-up": { at: [900, 2100], screen: [0.12, 0.82] },
   "/verify": { at: [1850, 1165], screen: [0.86, 0.8] },
-  "/move": { at: [1100, 1700], screen: [0.88, 0.8] },
 };
 
 // The route as one line, and how far along it each place is.
@@ -189,7 +185,7 @@ export function MapLayer() {
       words = boxes();
       const stop = (at: number, cam: { x: number; y: number }, far = 0): Stop => ({ at, ...cam, far, hidden: under(cam, at) });
       if (!landing) {
-        stops = [stop(0, camera(APP[path] ?? APP[path.startsWith("/bookings/") ? "/bookings/[id]" : "/wallet"]))];
+        stops = [stop(0, camera(APP[path] ?? APP["/wallet"]))];
       } else {
         const end = document.documentElement.scrollHeight - innerHeight;
         stops = [...document.querySelectorAll<HTMLElement>("[data-place]")].flatMap((section) => {

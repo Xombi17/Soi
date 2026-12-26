@@ -6,37 +6,27 @@ import { ConnectButton, shortAddress, useWallet } from "@/components/live/connec
 import { Copy } from "@/components/live/copy";
 import { NetCoin } from "@/components/live/net-coin";
 import { Bar, Dot, Icon, Screen } from "@/components/soi";
-import { BOOKING, BRIDGE, QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
+import { QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
 import { readScanned } from "@/lib/live/scanned";
 import { format } from "@/lib/tokens";
 import "@/app/top-up/top-up.css";
 
 const QUICK = QUICKPAY === "live";
-const BOOKED = BOOKING === "live";
 
 const USDC_FAUCET = "https://faucet.circle.com";
 const ENOUGH_USDC = 1_000_000n;
 
 type Wallet = ReturnType<typeof useWallet>;
 
-const NETWORKS = {
-  optimism: { id: "gas", name: "Optimism", use: "For paying shops", sepolia: "Optimism Sepolia", choose: "OP Sepolia", ethFaucet: "https://console.optimism.io/faucet", enoughEth: parseEther("0.0005") },
-  arbitrum: { id: "bookings", name: "Arbitrum", use: "For bookings", sepolia: "Arbitrum Sepolia", choose: "Arbitrum Sepolia", ethFaucet: "https://www.alchemy.com/faucets/arbitrum-sepolia", enoughEth: parseEther("0.002") },
-} as const;
+const NETWORK = { id: "gas", name: "Optimism", use: "For paying shops", sepolia: "Optimism Sepolia", choose: "OP Sepolia", ethFaucet: "https://console.optimism.io/faucet", enoughEth: parseEther("0.0005") };
 
 export function LiveTopUp() {
-  // Both chains are configured in every live build, so reading both is safe.
-  const quick = useWallet("quickpay");
-  const booked = useWallet("booking");
+  const quick = useWallet();
   const { ready, address } = quick;
   const [waiting, setWaiting] = useState(false);
   useEffect(() => setWaiting(!!readScanned()), []);
   const { refresh: refreshQuick } = quick;
-  const { refresh: refreshBooked } = booked;
-  const refresh = useCallback(() => {
-    if (QUICK) void refreshQuick();
-    if (BOOKED) void refreshBooked();
-  }, [refreshQuick, refreshBooked]);
+  const refresh = useCallback(() => { if (QUICK) void refreshQuick(); }, [refreshQuick]);
   // Coming back from a faucet tab should show what arrived.
   useEffect(() => {
     const shown = () => { if (document.visibilityState === "visible") refresh(); };
@@ -60,10 +50,8 @@ export function LiveTopUp() {
           ) : ready ? <ConnectButton className="btn go">Connect wallet</ConnectButton> : <p role="status">Checking your wallet…</p>}
         </div>
         <div className="funds-cards">
-          {QUICK && <Funds side="optimism" wallet={quick} />}
-          {BOOKED && <Funds side="arbitrum" wallet={booked} />}
+          {QUICK && <Funds wallet={quick} />}
         </div>
-        {BRIDGE && <p className="funds-move">USDC on the wrong network? <Link href="/move">Move it</Link></p>}
         {TUSD_BRIDGE && <p className="funds-move">Bridging from Ethereum Sepolia? <Link href="/bridge">Bridge &amp; Convert ETH → tUSD</Link></p>}
         {QUICK && waiting && <Link className="funds-back" href="/pay" transitionTypes={["back"]}>Back to your payment <Icon name="go" /></Link>}
       </main>
@@ -71,8 +59,8 @@ export function LiveTopUp() {
   );
 }
 
-function Funds({ side, wallet: { address, usdc, eth, failed } }: { side: keyof typeof NETWORKS; wallet: Wallet }) {
-  const n = NETWORKS[side];
+function Funds({ wallet: { address, usdc, eth, failed } }: { wallet: Wallet }) {
+  const n = NETWORK;
   const row = (label: string, amount: bigint | undefined, token: "USDC" | "ETH", enough: bigint, href: string, hint?: string) => (
     <li>
       <p><span>{label}</span><b>{!address ? "–" : amount === undefined ? "…" : format(amount, token)}</b></p>
@@ -84,7 +72,7 @@ function Funds({ side, wallet: { address, usdc, eth, failed } }: { side: keyof t
   return (
     <section className="funds-card" id={n.id} aria-labelledby={`${n.id}-name`}>
       <header>
-        <NetCoin side={side} />
+        <NetCoin />
         <div><h2 id={`${n.id}-name`}>{n.name}</h2><p>{n.use}</p></div>
       </header>
       <ul aria-live="polite">

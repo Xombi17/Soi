@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { StoredBooking } from "./booking/store.ts";
-import { STATUS, type ChainBooking } from "./booking/view.ts";
-import { bookingEntry, dayHeading, dayKey, inPeriod, matches, ofKind, paymentEntry, spending, timeOfDay } from "./history.ts";
+import { dayHeading, dayKey, inPeriod, matches, ofKind, paymentEntry, spending, timeOfDay } from "./history.ts";
 import type { Payment } from "./payments.ts";
 
 const hex = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as const;
@@ -15,15 +13,6 @@ const payment = (over: Partial<Payment> = {}): Payment => ({
   receipt: { ref: "DEMO-0007", thb: "60.00", usdc: "1.778041", rate: "33.88", txHash: hex(2), transRefHash: hex(3) },
   ...over,
 });
-const stored: StoredBooking = {
-  id: hex(9), item: "Cooking class", seller: who, amount: 3_000_000n, serviceTime: BigInt(now / 1000 + 86_400),
-  acceptDeadline: BigInt(now / 1000 + 3600), complaintWindow: 3600n, termsHash: hex(4), createdAt: now,
-};
-const chain = (status: number, ruling = 0): ChainBooking => ({
-  payer: who, seller: `0x${"b".repeat(40)}`, amount: stored.amount, serviceTime: stored.serviceTime,
-  acceptDeadline: stored.acceptDeadline, complaintWindow: 3600n, termsHash: hex(4), disputeId: 0n, ruling, status,
-});
-
 test("payments: words, state and where each row opens", () => {
   assert.equal(paymentEntry(payment()).state, "done");
   assert.equal(paymentEntry(payment()).href, `/receipt?order=${hex(1)}`);
@@ -33,23 +22,6 @@ test("payments: words, state and where each row opens", () => {
     assert.equal(e.href, `/pay?order=${hex(1)}`, status);
   }
   assert.equal(paymentEntry(payment({ status: "expired" })).status, "Price ran out");
-});
-
-test("bookings: the contract decides the state", () => {
-  const state = (c: ChainBooking | null | undefined, t = now) => bookingEntry(stored, c, who, t).state;
-  assert.equal(state(chain(STATUS.Released)), "done");
-  for (const ruling of [0, 1, 3]) assert.equal(state(chain(STATUS.Ruled, ruling)), "done");
-  assert.equal(state(chain(STATUS.Ruled, 2)), "refunded");
-  assert.equal(state(chain(STATUS.Refunded)), "refunded");
-  assert.equal(state(chain(STATUS.Offered)), "open");
-  assert.equal(state(null), "open");
-  assert.equal(state(null, now + 7_200_000), "failed");
-  assert.equal(state(undefined), "open");
-  const e = bookingEntry(stored, chain(STATUS.Offered), who, now);
-  assert.deepEqual([e.status, e.href, e.title, e.satang], ["Waiting for the seller", `/bookings/${hex(9)}`, "Cooking class", undefined]);
-  assert.equal(bookingEntry(stored, undefined, who, now).status, "Reading the status");
-  assert.equal(bookingEntry(stored, undefined, who, now, true).status, "Could not read the status");
-  assert.equal(bookingEntry(stored, chain(STATUS.Released), who, now, true).status, "The seller was paid (may be old)");
 });
 
 test("days turn over at midnight in Bangkok", () => {
@@ -75,14 +47,11 @@ test("search needs every word, in any case", () => {
     assert.ok(matches(e, q), q);
   }
   for (const q of ["refunded", "quick refunded", "999", "000001"]) assert.equal(matches(e, q), q === "000001", q);
-  assert.ok(matches(bookingEntry(stored, chain(STATUS.Released), who, now), "cooking paid 3.00"));
 });
 
 test("kinds", () => {
   const paid = paymentEntry(payment());
-  const back = bookingEntry(stored, chain(STATUS.Refunded), who, now);
-  assert.deepEqual([paid, back].map((e) => ofKind(e, "payments")), [true, false]);
-  assert.deepEqual([paid, back].map((e) => ofKind(e, "bookings")), [false, true]);
+  const back = paymentEntry(payment({ status: "refunded" }));
   assert.deepEqual([paid, back].map((e) => ofKind(e, "refunds")), [false, true]);
   assert.ok(ofKind(paid, "all") && ofKind(back, "all"));
 });

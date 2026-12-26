@@ -10,7 +10,7 @@ import { baht, usdc } from "@/lib/money";
 import { Row, useHistory } from "./history";
 
 const PERIODS: [Period, string][] = [["week", "7 days"], ["month", "This month"], ["all", "All"]];
-const FILTERS: [Filter, string][] = [["all", "All"], ["payments", "Payments"], ["bookings", "Bookings"], ["refunds", "Refunds"]];
+const FILTERS: [Filter, string][] = [["all", "All"], ["refunds", "Refunds"]];
 
 export default function LiveActivity() {
   const { entries, payments, now } = useHistory();
@@ -34,7 +34,7 @@ export default function LiveActivity() {
         <section className="split-body">
           {entries.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make a test QR</Link> and pay it.</p> : (
             <>
-              <label className="field"><span>Search</span><input type="search" value={query} placeholder="Amount, item, reference" autoComplete="off" onChange={(e) => setQuery(e.target.value)} /></label>
+              <label className="field"><span>Search</span><input type="search" value={query} placeholder="Amount or reference" autoComplete="off" onChange={(e) => setQuery(e.target.value)} /></label>
               <Choice<Filter> label="Show" name="kind" options={FILTERS} value={filter} onChange={setFilter} />
               <p className="sr" role="status">{shown.length} {shown.length === 1 ? "entry" : "entries"}</p>
               {shown.length === 0 ? (
@@ -45,7 +45,7 @@ export default function LiveActivity() {
                   {[...days].map(([day, list]) => (
                     <div key={day}>
                       <h2>{dayHeading(list[0].at, now)}</h2>
-                      <ul className="activity">{list.map((e) => <Row key={e.kind + e.id} entry={e} time />)}</ul>
+                      <ul className="activity">{list.map((e) => <Row key={e.id} entry={e} time />)}</ul>
                     </div>
                   ))}
                 </>

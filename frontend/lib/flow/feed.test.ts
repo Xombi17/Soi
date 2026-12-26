@@ -1,26 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encodeFunctionResult, parseAbi } from "viem";
-import { BOOKING_ABI } from "../live/booking/abi.ts";
 import type { RawLog } from "./events.ts";
-import { FEEDS, openFeed, type SocketLike } from "./feed.ts";
-import { bookingLog, id, OTHER, payLog, PAYER } from "./fixtures.test.ts";
-import type { Feed, FlowId } from "./types.ts";
-
-const COURT = parseAbi([
-  "function disputes(uint256) view returns (uint96 courtID, address arbitrated, uint8 period, bool ruled, uint256 lastPeriodChange)",
-  "function currentRuling(uint256) view returns (uint256 ruling, bool tied, bool overridden)",
-]);
+import { CHAIN, openFeed, type SocketLike } from "./feed.ts";
+import { id, payLog } from "./fixtures.test.ts";
+import type { Feed } from "./types.ts";
 
 const flushPromises = async () => {
   for (let i = 0; i < 80; i++) await new Promise((done) => setImmediate(done));
 };
 
-function world(flow: FlowId = "pay") {
-  const chain = FEEDS[flow];
-  const start = Number(chain.deployBlock);
+function world() {
+  const start = Number(CHAIN.deployBlock);
   const w = {
-    start, head: start + 100, logs: [] as RawLog[], httpDead: false, socketDead: false, period: 0,
+    start, head: start + 100, logs: [] as RawLog[], httpDead: false, socketDead: false,
     ranges: [] as [number, number][], methods: [] as string[], sockets: [] as FakeSocket[], feed: undefined as unknown as Feed,
     published: 0, hidden: false, balance: 100_000n, balanceDead: false, balanceReads: 0, busiest: 0, changed: () => {},
   };
@@ -57,22 +49,13 @@ function world(flow: FlowId = "pay") {
       w.ranges.push([from, to]);
       return w.logs.filter((l) => Number(l.blockNumber) >= from && Number(l.blockNumber) <= to);
     }
-    const data = params[0].data as string;
-    // balanceOf(address)
-    if (data.startsWith("0x70a08231")) {
-      w.balanceReads++;
-      return w.balanceDead ? null : `0x${w.balance.toString(16).padStart(64, "0")}`;
-    }
-    if (params[0].to.toLowerCase() === "0xe8442307d36e9bf6ab27f1a009f95ce8e11c3479") {
-      return data.startsWith("0x564a565d")
-        ? encodeFunctionResult({ abi: COURT, functionName: "disputes", result: [8n, OTHER, w.period, false, 1n] })
-        : encodeFunctionResult({ abi: COURT, functionName: "currentRuling", result: [1n, false, false] });
-    }
-    return encodeFunctionResult({ abi: BOOKING_ABI, functionName: "bookings", result: [PAYER, OTHER, 1_000_000n, 1n, 1n, 1n, id(1), 9n, 0n, 4] });
+    // The only call the feed makes: balanceOf(contract).
+    w.balanceReads++;
+    return w.balanceDead ? null : `0x${w.balance.toString(16).padStart(64, "0")}`;
   };
 
   const close = () =>
-    openFeed(flow, (feed) => { w.feed = feed; w.published++; }, {
+    openFeed((feed) => { w.feed = feed; w.published++; }, {
       fetch: async (_url, init) => {
         if (w.httpDead) throw new Error("unreachable");
         const { method, params } = JSON.parse(String(init.body));
@@ -147,19 +130,17 @@ test("history, then a socket log is fresh once; the HTTP copy counts once and a 
 });
 
 test("a long history is read in parts within the limit, with no gap", async () => {
-  for (const flow of ["pay", "book"] as const) {
-    const w = world(flow);
-    const limit = Number(FEEDS[flow].range);
-    w.head = w.start + limit * 5 + 123;
-    const close = w.close();
-    await w.pass(200);
-    const full = w.ranges.slice(0, 6).sort((a, b) => a[0] - b[0]);
-    assert.equal(full[0][0], w.start);
-    assert.equal(full.at(-1)![1], w.head);
-    for (const [from, to] of w.ranges) assert.ok(to - from < limit);
-    full.forEach(([from], i) => i && assert.equal(from, full[i - 1][1] + 1));
-    close();
-  }
+  const w = world();
+  const limit = Number(CHAIN.range);
+  w.head = w.start + limit * 5 + 123;
+  const close = w.close();
+  await w.pass(200);
+  const full = w.ranges.slice(0, 6).sort((a, b) => a[0] - b[0]);
+  assert.equal(full[0][0], w.start);
+  assert.equal(full.at(-1)![1], w.head);
+  for (const [from, to] of w.ranges) assert.ok(to - from < limit);
+  full.forEach(([from], i) => i && assert.equal(from, full[i - 1][1] + 1));
+  close();
 });
 
 test("socket down means polling, then live again, and nothing is missed", async () => {
@@ -201,20 +182,6 @@ test("never reachable is down; reachable once and then not is stale", async () =
   await w.pass(6_000);
   assert.equal(w.feed.state, "stale");
   assert.equal(steps(w.feed), "quote paid");
-  close();
-});
-
-test("a dispute follows the court", async () => {
-  const w = world("book");
-  w.logs = [bookingLog.status(1, 1, w.start + 1), bookingLog.status(1, 2, w.start + 2), bookingLog.status(1, 4, w.start + 3), bookingLog.request(9, w.start + 3)];
-  const close = w.close();
-  await w.pass(200);
-  assert.equal(steps(w.feed), "offered accepted disputed");
-  assert.ok(w.feed.wires.some((x) => x.name === "currentRuling(9)") || w.feed.wires.some((x) => x.name === "eth_getBlockByNumber"));
-  w.period = 2;
-  await w.pass(20_200);
-  assert.equal(steps(w.feed), "offered accepted disputed voting");
-  assert.deepEqual(w.feed.fresh, { key: id(1), step: 3 });
   close();
 });
 
@@ -272,7 +239,7 @@ test("the strip starts full, and the head, the balance and the wires say when", 
 
 test("a host never has more than four requests at once", async () => {
   const w = world();
-  w.head = w.start + Number(FEEDS.pay.range) * 20;
+  w.head = w.start + Number(CHAIN.range) * 20;
   w.logs = Array.from({ length: 9 }, (_, i) => payLog.paid(i + 1, w.start + i * 10));
   const close = w.close();
   await w.pass(2_000);

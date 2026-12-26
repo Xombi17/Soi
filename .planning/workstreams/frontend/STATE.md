@@ -25,3 +25,5 @@ created: 2026-12-26
 **Resume File:** None
 
 **Plan 05-02 (motion, phone cropping):** done on `shreysh-motion`, with 05-01 and `main` merged in. Every screen audited at 320, 360, 390 and 768 wide, on its side and with reduced motion. Left: a look on a real phone
+
+**27 Dec, scope change:** Protected Booking removed from the frontend (team decision), with Move USDC. Plan 04-01 (a real booking) is dropped. Frontend audit reported to the user; waiting for the changes they want.

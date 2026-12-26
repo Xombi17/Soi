@@ -34,7 +34,6 @@
 .screen .tiles a { transition: scale var(--press) var(--ease), background-color var(--hover); }
 @media (hover: hover) {
   .screen .tiles a:hover { background: var(--cobalt-deep); }
-  .screen .tiles a[data-warm]:hover { background: color-mix(in srgb, var(--persimmon) 88%, var(--ink)); }
   .screen .tiles a:hover > .icon { translate: 0 -0.2rem; }
 }
 

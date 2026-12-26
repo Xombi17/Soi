@@ -13,9 +13,6 @@ html:has(.lv) .map { display: none; }
 
 .lv-top, .lv-choose { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding-inline: var(--side); }
 .lv-top > a { margin-right: 1rem; text-decoration: none; }
-.lv-flows { display: flex; gap: 0.5rem; }
-.lv-flows button { min-height: 3.25rem; padding: 0.25rem 1.5rem; border: 2px solid var(--ink); background: var(--card); font-size: clamp(1.125rem, 1.6vw, 1.5rem); font-weight: 800; letter-spacing: -0.03em; }
-.lv-flows button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .lv-tag { margin-left: auto; padding: 0.375rem 0.875rem; border: 2px dashed var(--ink); font-size: 1.125rem; font-weight: 800; }
 .lv-tag[data-now] { border-style: solid; background: var(--persimmon); }
 .lv-choose b { margin-right: 0.25rem; font-size: 1.125rem; }
@@ -94,8 +91,6 @@ html:has(.lv) .map { display: none; }
 
 @media (max-width: 55.99rem) {
   .lv-tag { margin-left: 0; font-size: 1rem; }
-  .lv-flows { order: 1; width: 100%; }
-  .lv-flows button { flex: 1; padding-inline: 0.5rem; }
   .lv-choose b { width: 100%; }
   .lv-chart { width: 100%; max-width: 34rem; margin-inline: auto; }
   .lv-heading { font-size: 26px; }

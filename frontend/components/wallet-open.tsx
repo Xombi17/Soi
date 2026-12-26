@@ -64,9 +64,9 @@ export function WalletHero({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-        <nav className="ways" aria-label="Two ways to travel">
+        <nav className="ways" aria-label="Start here">
           <Link href="/scan"><span>01</span>Scan to pay<Icon name="go" /></Link>
-          <Link href="/bookings"><span>02</span>Book with protection<Icon name="go" /></Link>
+          <Link href="/test-qr"><span>02</span>Make a test QR<Icon name="go" /></Link>
         </nav>
       </div>
     </section>

@@ -1,5 +1,4 @@
 import type { Spot } from "@/lib/flow/view";
-import type { FlowId } from "@/lib/flow/types";
 
 /** Flat drawings in one hand: a 100 by 100 field, ink outline, palette fills. */
 const Traveller = () => (
@@ -32,14 +31,6 @@ const PriceTag = () => (
     <text x="64" y="84" textAnchor="middle" stroke="none" fontSize="21" fontWeight="900" fill="var(--ink)">฿</text>
   </>
 );
-const Calendar = () => (
-  <>
-    <rect x="8" y="14" width="84" height="80" fill="var(--card)" />
-    <rect x="8" y="14" width="84" height="22" fill="var(--persimmon)" />
-    <path d="M28 4v18M72 4v18" fill="none" strokeWidth="8" />
-    <path d="M28 64l15 15 30-30" fill="none" stroke="var(--cobalt)" strokeWidth="11" />
-  </>
-);
 const Safe = ({ open }: { open: boolean }) => (
   <>
     <path d="M18 90v8h12v-8M70 90v8h12v-8" fill="var(--ink)" />
@@ -69,39 +60,14 @@ const Payout = () => (
     <path d="M22 66l18-10h20a7 7 0 010 14H46l28 1 16-9c8-2 11 7 4 12L68 92H22z" fill="var(--sand)" />
   </>
 );
-const Host = () => (
-  <>
-    <path d="M8 90V52a14 14 0 0128 0v38z" fill="var(--cobalt)" />
-    <circle cx="22" cy="22" r="14" fill="var(--sand)" />
-    <path d="M44 78h30l8-34h8v34H44z" fill="var(--persimmon)" />
-    <path d="M44 78c0-22 28-22 28 0M90 44l-6-14H72" fill="var(--persimmon)" />
-    <path d="M46 56h26" fill="none" strokeWidth="9" />
-    <circle cx="52" cy="84" r="11" fill="var(--card)" />
-    <circle cx="86" cy="84" r="11" fill="var(--card)" />
-  </>
-);
-const Jurors = () => (
-  <>
-    <path d="M50 4v24M30 10h40" fill="none" />
-    <path d="M22 22a8 8 0 0016 0zM62 22a8 8 0 0016 0z" fill="var(--persimmon)" />
-    {[50].map((x) => (
-      <g key={x}>
-        <path d={`M${x - 14} 74v-12a14 14 0 0128 0v12z`} fill="var(--cobalt)" />
-        <circle cx={x} cy="41" r="10" fill="var(--sand)" />
-      </g>
-    ))}
-    <rect x="2" y="70" width="96" height="26" fill="var(--sand)" />
-  </>
-);
-
-export function Picture({ spot, flow, open }: { spot: Spot; flow: FlowId; open: boolean }) {
+export function Picture({ spot, open }: { spot: Spot; open: boolean }) {
   return (
     <g stroke="var(--ink)" strokeWidth="3.5" strokeLinejoin="miter">
       {spot === "traveller" ? <Traveller />
-        : spot === "seller" ? (flow === "pay" ? <Shop /> : <Host />)
-          : spot === "price" ? (flow === "pay" ? <PriceTag /> : <Calendar />)
+        : spot === "seller" ? <Shop />
+          : spot === "price" ? <PriceTag />
             : spot === "safe" ? <Safe open={open} />
-              : spot === "payout" ? <Payout /> : <Jurors />}
+              : <Payout />}
     </g>
   );
 }

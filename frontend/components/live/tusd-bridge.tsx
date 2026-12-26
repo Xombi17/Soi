@@ -8,7 +8,7 @@ import { ConnectButton, shortAddress, useWallet } from "@/components/live/connec
 import { Copy } from "@/components/live/copy";
 import { Bar, Dot, Icon, Screen } from "@/components/soi";
 import { ethSepoliaTxUrl, txUrl } from "@/lib/live/chain";
-import { useAction } from "@/lib/live/booking/use-action";
+import { useAction } from "@/lib/live/use-action";
 import {
   convertBridge,
   ethBridgeCall,

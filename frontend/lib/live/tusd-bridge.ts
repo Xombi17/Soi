@@ -3,7 +3,7 @@ import type { Hex } from "@ethcm/api";
 import { pad, parseAbi, parseEther, type Abi } from "viem";
 
 import { request } from "./api.ts";
-import type { Call } from "./booking/calls.ts";
+import type { Call } from "./call.ts";
 
 const network = addresses.optimismSepolia;
 

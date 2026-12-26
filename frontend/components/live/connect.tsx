@@ -5,7 +5,6 @@ import type { Hex } from "@ethcm/api";
 import { useBalance, useConnect, useConnection, useConnectors, useDisconnect, useReadContract, useSwitchChain, type Connector } from "wagmi";
 import { toast } from "@/components/toast";
 import { USDC_ABI } from "@/lib/live/abi";
-import { BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS } from "@/lib/live/booking/chain";
 import { CHAIN_ID, ETH_SEPOLIA_CHAIN_ID, ETH_SEPOLIA_USDC_ADDRESS, USDC_ADDRESS } from "@/lib/live/chain";
 import { isRejected } from "@/lib/live/errors";
 import { METAMASK_ID } from "@/lib/live/metamask";
@@ -31,7 +30,6 @@ function useBooted(busy: boolean) {
 
 const CHAINS = {
   quickpay: { chainId: CHAIN_ID, usdc: USDC_ADDRESS },
-  booking: { chainId: BOOKING_CHAIN_ID, usdc: BOOKING_USDC_ADDRESS },
   bridgeSource: { chainId: ETH_SEPOLIA_CHAIN_ID, usdc: ETH_SEPOLIA_USDC_ADDRESS },
 } as const;
 

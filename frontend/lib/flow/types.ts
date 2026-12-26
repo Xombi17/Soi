@@ -1,13 +1,11 @@
 import type { Hex } from "@ethcm/api";
 
-export type FlowId = "pay" | "book";
-
-/** Who and what stands on the stage. `soi` is only in Quick Pay, `jurors` only in Protected Booking. */
-export type Place = "traveller" | "contract" | "seller" | "soi" | "jurors";
+/** Who and what stands on the stage. */
+export type Place = "traveller" | "contract" | "seller" | "soi";
 
 export type Move = {
-  /** `note` is a message, not money: a price, a yes, a report. */
-  coin: "usdc" | "baht" | "eth" | "note";
+  /** `note` is a message, not money: a price. */
+  coin: "usdc" | "baht" | "note";
   from: Place;
   to: Place;
   /** What the coin says while it travels, for example "1.78 USDC". */
@@ -20,11 +18,11 @@ export type Move = {
 
 export type Mark = "idle" | "active" | "locked" | "open" | "done" | "stopped";
 
-/** What the software does in a step. `api` is our server, `contract` a transaction, `court` a read from Kleros. */
-export type Call = { via: "api" | "contract" | "court"; name: string; by: string };
+/** What the software does in a step. `api` is our server, `contract` a transaction. */
+export type Call = { via: "api" | "contract"; name: string; by: string };
 
 export type Step = {
-  id: "quote" | "paid" | "processing" | "settled" | "refunded" | "offered" | "accepted" | "released" | "disputed" | "voting" | "appeal" | "ruled";
+  id: "quote" | "paid" | "processing" | "settled" | "refunded";
   /** One or two words for the step strip. */
   title: string;
   /** One plain sentence for the jury. */
@@ -45,7 +43,6 @@ export type Step = {
 export type Story = {
   /** Stable for one record, so a new step of the same record is recognised. */
   key: string;
-  flow: FlowId;
   kind: "real" | "simulation";
   title: string;
   satang?: bigint;
@@ -58,7 +55,6 @@ export type Story = {
 export type Price = { satang: bigint; usdc: bigint; thbPerUsdc: string; real: boolean };
 
 export type PayOutcome = "works" | "fails";
-export type BookOutcome = "happens" | "seller" | "payer" | "split";
 
 /** `stale`: it worked before and no longer does; the last stories stay. `down`: it never worked. */
 export type FeedState = "connecting" | "live" | "polling" | "stale" | "down";

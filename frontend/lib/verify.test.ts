@@ -26,10 +26,10 @@ test("a flat picture has no sharpness and hard edges have a lot", () => {
 });
 test("only the app's entrances can be returned to", () => {
   for (const path of ENTRANCES) assert.equal(nextAfter(path), path);
-  for (const bad of [null, "", "/", "/pay", "//evil.example", "https://evil.example", "javascript:alert(1)", "/wallet/../x", "/scan?x=1", "/Scan", "/bookings/new", "constructor", "__proto__"]) assert.equal(nextAfter(bad), "/wallet");
+  for (const bad of [null, "", "/", "/pay", "//evil.example", "https://evil.example", "javascript:alert(1)", "/wallet/../x", "/scan?x=1", "/Scan", "constructor", "__proto__"]) assert.equal(nextAfter(bad), "/wallet");
 });
-test("payments, receipts and booking links are never sent to the check", () => {
-  for (const path of ["/", "/live", "/demo", "/verify", "/pay", "/receipt", "/bookings/new", "/bookings/0x1", "/bookings/0x1/dispute"]) assert.equal(isEntrance(path), false);
+test("payments and receipts are never sent to the check", () => {
+  for (const path of ["/", "/live", "/demo", "/verify", "/pay", "/receipt"]) assert.equal(isEntrance(path), false);
 });
 test("the bridge is an entrance that requires the simulated check", () => {
   assert.equal(isEntrance("/bridge"), true);

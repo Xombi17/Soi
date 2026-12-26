@@ -11,9 +11,6 @@ const ABI = parseAbi([
   "event ProcessingStarted(bytes32 indexed orderId, uint256 processingAt)",
   "event Settled(bytes32 indexed orderId, address indexed treasury, uint256 tokenAmount, bytes32 transRefHash)",
   "event Refunded(bytes32 indexed orderId, address indexed payer, uint256 tokenAmount, address caller)",
-  "event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)",
-  "event Ruled(bytes32 indexed bookingId, uint256 ruling, uint256 sellerPaid, uint256 payerPaid)",
-  "event DisputeRequest(address indexed _arbitrator, uint256 indexed _arbitratorDisputeID, uint256 _templateId)",
 ]);
 
 type Name = Extract<(typeof ABI)[number], { type: "event" }>["name"];
@@ -38,12 +35,4 @@ export const payLog = {
     log("Settled", { orderId: id(order), treasury: OTHER, tokenAmount: 600_000n, transRefHash: id(3) }, block),
   refunded: (order: number, block: number, caller: Hex = OTHER) =>
     log("Refunded", { orderId: id(order), payer: PAYER, tokenAmount: 600_000n, caller }, block),
-};
-
-export const bookingLog = {
-  status: (booking: number, status: number, block: number) => log("BookingStatusChanged", { bookingId: id(booking), status }, block),
-  ruled: (booking: number, ruling: bigint, block: number) =>
-    log("Ruled", { bookingId: id(booking), ruling, sellerPaid: 0n, payerPaid: 0n }, block, 1),
-  request: (dispute: number, block: number) =>
-    log("DisputeRequest", { _arbitrator: OTHER, _arbitratorDisputeID: BigInt(dispute), _templateId: 216n }, block, 1),
 };

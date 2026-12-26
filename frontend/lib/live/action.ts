@@ -1,5 +1,5 @@
 import type { Hex } from "@ethcm/api";
-import { isRejected, mentions } from "../errors.ts";
+import { isRejected, mentions } from "./errors.ts";
 
 export type Outcome =
   | { kind: "done"; hash: Hex }

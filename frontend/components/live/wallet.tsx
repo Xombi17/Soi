@@ -9,16 +9,13 @@ import { Copy } from "@/components/live/copy";
 import { Unfinished } from "@/components/live/unfinished";
 import { Art, Bar, Dot, Icon, Note, Screen, Tabs } from "@/components/soi";
 import { CheckEntry } from "@/components/verify/entry";
-import { BOOKING, BRIDGE, QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
-import { BOOKING_CHAIN_ID } from "@/lib/live/booking/chain";
+import { QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
 import { CHAIN_ID } from "@/lib/live/chain";
 import { format } from "@/lib/tokens";
 import { useOutcome } from "@/lib/verify";
 import { Row, useHistory } from "./history";
 
 const QUICK = QUICKPAY === "live";
-const BOOKED = BOOKING === "live";
-const NETWORKS: number[] = [...(QUICK ? [CHAIN_ID] : []), ...(BOOKED ? [BOOKING_CHAIN_ID] : [])];
 
 /** Read again when the tab is shown: a faucet or a payment may have changed the balances. */
 function useShownRefresh(refresh: () => Promise<void>) {
@@ -30,7 +27,7 @@ function useShownRefresh(refresh: () => Promise<void>) {
 }
 
 export function LiveWallet() {
-  const { ready, address, usdc: held, eth, failed, refresh, switchChain, disconnect } = useWallet(QUICK ? "quickpay" : "booking");
+  const { ready, address, usdc: held, eth, failed, refresh, switchChain, disconnect } = useWallet();
   const { chainId } = useConnection();
   const { entries } = useHistory(3);
   const outcome = useOutcome();
@@ -49,28 +46,26 @@ export function LiveWallet() {
           ) : (
             <>
               <div className="balance">
-                <p><b>{held === undefined ? "…" : format(held, "USDC")} USDC</b><span>{QUICK ? "For Quick Pay" : "For bookings"}. Test money, no value.</span></p>
+                <p><b>{held === undefined ? "…" : format(held, "USDC")} USDC</b><span>Test money, no value.</span></p>
               </div>
               {(held === 0n || eth === 0n) && funds}
-              {failed && <><Note icon="alert">Could not read your {QUICK ? "" : "booking "}balances.</Note><button className="btn line small" onClick={() => void refresh()}>Check again</button></>}
-              {QUICK && BOOKED && <BookingFailed />}
-              {!NETWORKS.includes(chainId ?? 0) && (
+              {failed && <><Note icon="alert">Could not read your balances.</Note><button className="btn line small" onClick={() => void refresh()}>Check again</button></>}
+              {chainId !== CHAIN_ID && (
                 <>
-                  <Note icon="network" loud>Your wallet is on another network. Switch to {QUICK ? "Optimism" : "Arbitrum"} Sepolia, a test network.</Note>
+                  <Note icon="network" loud>Your wallet is on another network. Switch to Optimism Sepolia, a test network.</Note>
                   <button className="btn ink wide" onClick={() => void switchChain()}>Switch network</button>
                 </>
               )}
             </>
           )}
-          <nav className="tiles" aria-label="Pay or book">
+          <nav className="tiles" aria-label="Pay">
             <Link href="/scan"><Icon name="scan" />Scan QR</Link>
-            <Link href="/bookings" data-warm><Icon name="calendar" />Protected Booking</Link>
           </nav>
           <div className="home-head"><h2>Activity</h2><Link href="/activity">See all</Link></div>
           {entries.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make a test QR</Link> and pay it.</p> : (
-            <ul className="activity">{entries.map((e) => <Row key={e.kind + e.id} entry={e} />)}</ul>
+            <ul className="activity">{entries.map((e) => <Row key={e.id} entry={e} />)}</ul>
           )}
-          {QUICK && BOOKED && <Link className="btn line wide" href="/demo">View testnet records <Icon name="go" /></Link>}
+          {QUICK && <Link className="btn line wide" href="/demo">View testnet records <Icon name="go" /></Link>}
           {address && TUSD_BRIDGE && <Link className="btn line wide" href="/bridge">Bridge &amp; Convert <Icon name="go" /></Link>}
           {QUICK && outcome !== undefined && outcome !== "approved" && <CheckEntry />}
           <details className="home-more">
@@ -79,7 +74,6 @@ export function LiveWallet() {
               {address && (
                 <>
                   {QUICK && <p><b>{eth === undefined ? "…" : format(eth, "ETH")} ETH</b> for fees on Optimism Sepolia, a test network.</p>}
-                  {BOOKED && <BookingBalance />}
                   <p className="mono" title={address}>{shortAddress(address)}</p>
                   <div className="pair">
                     <Copy text={address} label="Copy address" />
@@ -88,7 +82,6 @@ export function LiveWallet() {
                 </>
               )}
               {funds}
-              {address && BRIDGE && <Link className="btn line wide" href="/move">Move USDC <Icon name="go" /></Link>}
               {QUICK && outcome === "approved" && <CheckEntry />}
               <AccountEntry onLeave={disconnect} />
             </div>
@@ -97,21 +90,5 @@ export function LiveWallet() {
       </main>
       <Tabs here="wallet" />
     </Screen>
-  );
-}
-
-/** Outside the folded part, so a failed read is never hidden. */
-function BookingFailed() {
-  const { failed, refresh } = useWallet("booking");
-  return failed ? <><Note icon="alert">Could not read your booking balances.</Note><button className="btn line small" onClick={() => void refresh()}>Check again</button></> : null;
-}
-
-function BookingBalance() {
-  const { usdc: held, eth, refresh } = useWallet("booking");
-  useShownRefresh(refresh);
-  return (
-    <div className="balance">
-      <p><b>{held === undefined ? "…" : format(held, "USDC")} USDC</b><span>{eth === undefined ? "…" : format(eth, "ETH")} ETH for fees. For bookings, on Arbitrum Sepolia, {QUICK ? "another" : "a"} test network. No value.</span></p>
-    </div>
   );
 }

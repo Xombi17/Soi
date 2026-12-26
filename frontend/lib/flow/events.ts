@@ -6,9 +6,6 @@ const ABI = parseAbi([
   "event ProcessingStarted(bytes32 indexed orderId, uint256 processingAt)",
   "event Settled(bytes32 indexed orderId, address indexed treasury, uint256 tokenAmount, bytes32 transRefHash)",
   "event Refunded(bytes32 indexed orderId, address indexed payer, uint256 tokenAmount, address caller)",
-  "event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)",
-  "event Ruled(bytes32 indexed bookingId, uint256 ruling, uint256 sellerPaid, uint256 payerPaid)",
-  "event DisputeRequest(address indexed _arbitrator, uint256 indexed _arbitratorDisputeID, uint256 _templateId)",
 ]);
 
 /** As JSON-RPC gives it. */
@@ -22,7 +19,6 @@ export type RawLog = {
 };
 
 export const ORDER = { Paid: 1, Processing: 2, Settled: 3, Refunded: 4 } as const;
-export const BOOKING = { Offered: 1, Accepted: 2, Released: 3, Disputed: 4, Ruled: 5, Refunded: 6 } as const;
 
 export type Entry = { status: number; txHash: Hex; blockNumber: bigint; logIndex: number };
 export type OrderRecord = {
@@ -30,13 +26,6 @@ export type OrderRecord = {
   /** Who sent the refund: the payer or Soi's server. */
   refundedBy?: Hex;
 };
-export type BookingRecord = {
-  bookingId: Hex; history: Entry[];
-  /** Not in any log until a ruling: read from the contract. */
-  amount?: bigint;
-  disputeId?: bigint; ruling?: number;
-};
-
 const entry = (status: number, log: RawLog): Entry =>
   ({ status, txHash: log.transactionHash, blockNumber: BigInt(log.blockNumber), logIndex: Number(log.logIndex) });
 
@@ -54,7 +43,7 @@ function decoded(logs: readonly RawLog[]) {
   });
 }
 
-// Neither contract repeats a status, so a second one is the same event re-mined at another position.
+// The contract never repeats a status, so a second one is the same event re-mined at another position.
 function add(history: Entry[], next: Entry) {
   if (!history.some((e) => e.status === next.status)) history.push(next);
 }
@@ -75,33 +64,4 @@ export function parseOrders(logs: readonly RawLog[]): OrderRecord[] {
     }
   }
   return [...orders.values()].sort(newestFirst);
-}
-
-export function parseBookings(logs: readonly RawLog[]): BookingRecord[] {
-  const bookings = new Map<Hex, BookingRecord>();
-  const disputes = new Map<Hex, bigint>();
-  const known: number[] = Object.values(BOOKING);
-  for (const { log, event } of decoded(logs)) {
-    if (event.eventName === "BookingStatusChanged") {
-      const { bookingId, status } = event.args;
-      if (!known.includes(status)) continue;
-      let record = bookings.get(bookingId);
-      if (!record) {
-        if (status !== BOOKING.Offered) continue;
-        bookings.set(bookingId, (record = { bookingId, history: [] }));
-      }
-      add(record.history, entry(status, log));
-    } else if (event.eventName === "Ruled") {
-      const record = bookings.get(event.args.bookingId);
-      if (record) record.ruling = Number(event.args.ruling);
-    } else if (event.eventName === "DisputeRequest") {
-      disputes.set(log.transactionHash, event.args._arbitratorDisputeID);
-    }
-  }
-  // dispute() emits the status change and DisputeRequest in one transaction.
-  for (const record of bookings.values()) {
-    const filed = record.history.find((e) => e.status === BOOKING.Disputed);
-    if (filed) record.disputeId = disputes.get(filed.txHash);
-  }
-  return [...bookings.values()].sort(newestFirst);
 }

@@ -3,7 +3,7 @@ import { ViewTransition, type ReactNode } from "react";
 import { Arrive } from "@/components/motion";
 import { Picture, type StaticImageData } from "@/components/picture";
 import { APP_NAME } from "@/lib/config";
-import { BOOKING, QUICKPAY } from "@/lib/flags";
+import { QUICKPAY } from "@/lib/flags";
 
 export const Logo = () => <span className="logo">{APP_NAME}</span>;
 /** The full stop that ends every screen title. */
@@ -32,7 +32,6 @@ const PATHS = {
   again: "M20 12a8 8 0 11-2.6-5.9M20 3v5h-5",
   file: "M6 3h8l4 4v14H6zM14 3v4h4",
   pot: "M5 11h14v6a3 3 0 01-3 3H8a3 3 0 01-3-3zM2 13h3M19 13h3M4 11c1-3 4-4 8-4s7 1 8 4M12 7V5",
-  scooter: "M6 20a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18 20a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM8.500 17.500H15l3-3-3-9h-3M8 12H3",
   hill: "M2 19L9 7l4 6 2-3 7 9z",
 } as const;
 export type IconName = keyof typeof PATHS;
@@ -45,7 +44,7 @@ export const Art = ({ className, ...rest }: { src: StaticImageData; sizes: strin
   <Picture {...rest} className={className ? `art ${className}` : "art"} />
 );
 
-const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["bookings", "/bookings", "Bookings"], ["activity", "/activity", "Activity"]] as const;
+const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["activity", "/activity", "Activity"]] as const;
 
 /** App header. On wide screens it also carries the app's places. `demo` is for screens that are acted out in every build. */
 export function Bar({ title, back, here, demo }: { title?: string; back?: string; here?: (typeof PLACES)[number][0]; demo?: boolean }) {
@@ -62,13 +61,13 @@ export function Bar({ title, back, here, demo }: { title?: string; back?: string
             </Link>
           ))}
         </nav>
-        <span className="bar-demo">{!demo && (here === "bookings" || (here === "activity" && QUICKPAY !== "live") ? BOOKING : QUICKPAY) === "live" ? "Testnet" : "Practice"}</span>
+        <span className="bar-demo">{!demo && QUICKPAY === "live" ? "Testnet" : "Practice"}</span>
       </header>
     </ViewTransition>
   );
 }
 
-const TABS = [["wallet", "/wallet", "Home", "wallet"], ["scan", "/scan", "Scan", "scan"], ["bookings", "/bookings", "Bookings", "calendar"], ["activity", "/activity", "Activity", "clock"]] as const;
+const TABS = [["wallet", "/wallet", "Home", "wallet"], ["scan", "/scan", "Scan", "scan"], ["activity", "/activity", "Activity", "clock"]] as const;
 
 /** The app's places on a phone. Wide screens carry them in the header. */
 export const Tabs = ({ here }: { here: (typeof TABS)[number][0] }) => (

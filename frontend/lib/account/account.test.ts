@@ -8,7 +8,7 @@ const user = { uid: "a", email: "a@x.test", verified: true, password: true };
 const visit = (over: Partial<Visit>): Visit => ({ path: "/wallet", order: false, next: null, accounts: true, user, outcome: "approved", synced: true, ...over });
 
 test("public screens never ask for a login", () => {
-  for (const path of ["/", "/live", "/demo", "/receipt", "/login", "/signup", "/reset", "/check-email", "/bookings/0xabc"]) {
+  for (const path of ["/", "/live", "/demo", "/receipt", "/login", "/signup", "/reset", "/check-email"]) {
     assert.equal(gate(visit({ path, user: null })), "open", path);
   }
   assert.equal(gate(visit({ path: "/pay", order: true, user: null })), "open");
@@ -17,9 +17,9 @@ test("public screens never ask for a login", () => {
 test("signed out goes to the login, keeping only an entrance to return to", () => {
   assert.deepEqual(gate(visit({ path: "/scan", user: null })), { to: "/login?next=/scan" });
   assert.deepEqual(gate(visit({ path: "/pay", user: null })), { to: "/login?next=/wallet" });
-  for (const path of ["/activity", "/move"]) assert.deepEqual(gate(visit({ path, user: null })), { to: "/login?next=/wallet" });
+  for (const path of ["/activity"]) assert.deepEqual(gate(visit({ path, user: null })), { to: "/login?next=/wallet" });
   assert.deepEqual(gate(visit({ path: "/bridge", user: null })), { to: "/login?next=/bridge" });
-  assert.deepEqual(gate(visit({ path: "/verify", next: "/bookings", user: null })), { to: "/login?next=/bookings" });
+  assert.deepEqual(gate(visit({ path: "/verify", next: "/top-up", user: null })), { to: "/login?next=/top-up" });
   assert.deepEqual(gate(visit({ path: "/verify", next: "https://evil.test", user: null })), { to: "/login?next=/wallet" });
 });
 

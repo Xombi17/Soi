@@ -86,7 +86,7 @@ export function AccountForm({ kind }: { kind: Kind }) {
 
   const signing = kind === "signup";
   return (
-    <Shell title={TITLES[kind]} heading={signing ? "Make your account" : "Welcome back"} why={signing ? "One account for paying shops and booking." : "Log in to pay and book."}>
+    <Shell title={TITLES[kind]} heading={signing ? "Make your account" : "Welcome back"} why={signing ? "One account for paying shops." : "Log in to pay."}>
       <form onSubmit={submit}>
         <Email value={email} onChange={setEmail} />
         <label className="field">

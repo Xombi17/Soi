@@ -1,14 +1,11 @@
 import { parseUnits } from "viem";
 import { baht, usdc } from "../money.ts";
-import type { StoredBooking } from "./booking/store.ts";
-import { chainNow, role, STATUS, statusWords, unoffered, type ChainBooking } from "./booking/view.ts";
 import type { Payment, PaymentStatus } from "./payments.ts";
 import { receiptFee } from "./quote.ts";
 
-export type Kind = "payment" | "booking";
 export type State = "done" | "open" | "refunded" | "failed";
 export type Entry = {
-  id: string; kind: Kind; title: string; status: string; state: State;
+  id: string; title: string; status: string; state: State;
   /** Milliseconds. */
   at: number;
   satang?: bigint; usdc: bigint; href: string;
@@ -16,7 +13,7 @@ export type Entry = {
   words: string;
 };
 export type Period = "week" | "month" | "all";
-export type Filter = "all" | "payments" | "bookings" | "refunds";
+export type Filter = "all" | "refunds";
 
 const PAYMENT_WORDS: Record<PaymentStatus, string> = {
   quoted: "Not confirmed yet",
@@ -64,34 +61,12 @@ export function paymentEntry(p: Payment): Entry {
   const title = "Quick Pay";
   const status = PAYMENT_WORDS[p.status];
   return {
-    id: p.orderId, kind: "payment", title, status, state: PAYMENT_STATE[p.status], at: p.createdAt, satang: p.satang, usdc: p.usdc,
+    id: p.orderId, title, status, state: PAYMENT_STATE[p.status], at: p.createdAt, satang: p.satang, usdc: p.usdc,
     href: p.status === "settled" ? `/receipt?order=${p.orderId}` : `/pay?order=${p.orderId}`,
     words: searchable([
       title, status, ...amountWords(`฿${baht(p.satang)}`), ...amountWords(`${usdc(p.usdc)} USDC`),
       p.receipt?.ref, p.maskedId, p.scannedPromptPay, dateWords(p.createdAt),
     ]),
-  };
-}
-
-function bookingState(b: ChainBooking | undefined, now: bigint): State {
-  if (!b) return "open";
-  if (b.status === STATUS.Released) return "done";
-  if (b.status === STATUS.Refunded) return "refunded";
-  if (b.status === STATUS.Ruled) return b.ruling === 2 ? "refunded" : "done";
-  return b.status === STATUS.None && now > b.acceptDeadline ? "failed" : "open";
-}
-
-/** `chain` is null when the contract has no such booking, undefined while it has not been read. */
-export function bookingEntry(
-  stored: StoredBooking, chain: ChainBooking | null | undefined, address: string | undefined, now: number, failed = false,
-): Entry {
-  const at = chainNow(now);
-  const b = chain ?? (chain === null ? unoffered(stored) : undefined);
-  const status = b ? `${statusWords(b, role(b, address), at)}${failed ? " (may be old)" : ""}` : failed ? "Could not read the status" : "Reading the status";
-  return {
-    id: stored.id, kind: "booking", title: stored.item, status, state: bookingState(b, at), at: stored.createdAt, usdc: stored.amount,
-    href: `/bookings/${stored.id}`,
-    words: searchable([stored.item, status, ...amountWords(`${usdc(stored.amount)} USDC`), dateWords(stored.createdAt)]),
   };
 }
 
@@ -104,11 +79,7 @@ export function matches(entry: Pick<Entry, "id" | "words">, query: string): bool
     .every((term) => entry.words.includes(term) || (term.length >= MIN_ID_TERM && id.includes(term)));
 }
 
-export function ofKind(entry: Pick<Entry, "kind" | "state">, filter: Filter): boolean {
-  if (filter === "all") return true;
-  if (filter === "refunds") return entry.state === "refunded";
-  return entry.kind === (filter === "payments" ? "payment" : "booking");
-}
+export const ofKind = (entry: Pick<Entry, "state">, filter: Filter): boolean => filter === "all" || entry.state === "refunded";
 
 export type Spending = {
   satang: bigint; usdc: bigint; count: number; average?: bigint;

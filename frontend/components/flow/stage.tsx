@@ -1,27 +1,23 @@
 "use client";
 import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { bahtText, usdcText } from "@/lib/flow/story";
-import type { FlowId, Story } from "@/lib/flow/types";
-import { stepAt, usedArrows, viewMoves, waitingAt, type ArrowId, type Spot, type ViewMove } from "@/lib/flow/view";
+import type { Story } from "@/lib/flow/types";
+import { stepAt, usedArrows, viewMoves, type ArrowId, type Spot, type ViewMove } from "@/lib/flow/view";
 import { arrow, chart, coinSize, HEIGHTS, walk, WIDTH, type Box, type Chart } from "./chart";
 import { Picture } from "./pictures";
 
 const load = () => import("gsap").then((m) => m.gsap);
 
-const NAMES: Record<FlowId, Partial<Record<Spot, [number | undefined, string]>>> = {
-  pay: { traveller: [undefined, "Traveller"], price: [1, "Price"], safe: [2, "Money locked"], payout: [3, "Shop payout"], seller: [undefined, "Shop"] },
-  book: { traveller: [undefined, "Traveller"], price: [1, "Booking"], safe: [2, "Money locked"], seller: [undefined, "Host"], jurors: [undefined, "Court"] },
+const NAMES: Record<Spot, [number | undefined, string]> = {
+  traveller: [undefined, "Traveller"], price: [1, "Price"], safe: [2, "Money locked"], payout: [3, "Shop payout"], seller: [undefined, "Shop"],
 };
 
 /** The one short line under each name. */
-function words(spot: Spot, story: Story | undefined, flow: FlowId, phone: boolean, money: string): string[] {
-  const real = story?.kind === "real";
+function words(spot: Spot, story: Story | undefined, phone: boolean, money: string): string[] {
   if (spot === "traveller") return ["Pays with USDC"];
   if (spot === "safe") return [money];
   if (spot === "payout") return phone ? ["Records a test payout"] : ["Records a", "test payout"];
-  if (spot === "seller") return [flow === "pay" ? "No baht sent" : "Gets paid after"];
-  if (spot === "jurors") return ["Kleros court"];
-  if (flow === "book") return ["Asks for", real ? "a booking" : "a scooter"];
+  if (spot === "seller") return ["No baht sent"];
   return story?.satang !== undefined ? [`${bahtText(story.satang)} =`, usdcText(story.usdc)] : ["Baht price", "in USDC"];
 }
 
@@ -58,11 +54,11 @@ function Arrow({ c, id, className, part }: { c: Chart; id: ArrowId; className: s
 /** Half of one arrow, in its own units: where a payment that failed stopped. */
 const middle = (c: Chart, move: ViewMove) => walk(c, move.legs).total / 2;
 
-type Props = { story?: Story; flow: FlowId; at: number; run: number; frozen: boolean; still: boolean; onDone(run: number): void; onBox(step: number): void };
+type Props = { story?: Story; at: number; run: number; frozen: boolean; still: boolean; onDone(run: number): void; onBox(step: number): void };
 type Now = { scene: string; lit?: Spot; held?: bigint };
 
 /** The flow chart, whole at rest. One timeline per step moves the money along its arrows. */
-export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, onDone, onBox }: Props) {
+export const Stage = memo(function Stage({ story, at, run, frozen, still, onDone, onBox }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ phone: false, h: 470 });
   const [now, setNow] = useState<Now>({ scene: "" });
@@ -78,16 +74,16 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
     const seen = new ResizeObserver(() => {
       const phone = !matchMedia("(min-width: 56rem)").matches;
       // The chart takes the shape of its room, so it fills it without letterboxing.
-      const [least, most] = HEIGHTS[flow];
+      const [least, most] = HEIGHTS;
       // The drawing keeps a margin of its own, which is not part of its room.
       const h = phone ? 0 : Math.round(Math.min(most, Math.max(least, (el.clientHeight / (el.clientWidth - 48)) * WIDTH)));
       setView((was) => (was.phone === phone && was.h === h ? was : { phone, h }));
     });
     seen.observe(el);
     return () => seen.disconnect();
-  }, [flow]);
+  }, []);
 
-  const c = chart(flow, view.phone, view.h || 470);
+  const c = chart(view.phone, view.h || 470);
   const step = story?.steps[at];
   const scene = `${story?.key}:${at}:${step?.id}:${run}:${view.phone}:${view.h}`;
   const quiet = still || broken;
@@ -100,7 +96,7 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
     if (!step) return;
     const el = root.current!;
     const finish = () => {
-      setNow({ scene, held: step.held, lit: moves.findLast((m) => !m.stops)?.to ?? waitingAt(step) });
+      setNow({ scene, held: step.held, lit: moves.findLast((m) => !m.stops)?.to });
       done.current(run);
     };
     if (quiet) { finish(); return; }
@@ -155,7 +151,6 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
         const box = el.querySelector(`[data-hop="${move.to}"]`);
         if (box) tl.fromTo(box, { y: 0 }, { y: -12, duration: 0.16, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, "<");
       });
-      if (!moves.length) tl.call(() => { const spot = waitingAt(step); show({ lit: spot }); if (spot) follow(spot); }, undefined, 0.1).to({}, { duration: 0.6 });
       timeline.current = tl;
       kill = () => { tl.kill(); gsap.set(el.querySelectorAll("[data-hop]"), { clearProps: "transform" }); };
     }, () => { if (!gone) setBroken(true); });
@@ -174,7 +169,7 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
   const money = held ? "Nobody can take it yet" : paid ? "Empty again" : "Waiting for the money";
 
   const box = ([spot, b]: [Spot, Box]) => {
-    const [number, name] = NAMES[flow][spot]!;
+    const [number, name] = NAMES[spot];
     const [x, y, w, h] = b.rect;
     const target = story ? stepAt(story, spot) : -1;
     const click = target < 0 ? {} : {
@@ -188,12 +183,12 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
       <g key={spot} className="lv-box" data-inside={inside || undefined} data-lit={current?.lit === spot || undefined} {...click}>
         <g data-hop={spot}>
           <rect className="lv-edge" x={x} y={y} width={w} height={h} />
-          <g transform={`translate(${ax} ${ay}) scale(${size / 100})`} aria-hidden><Picture spot={spot} flow={flow} open={!held} /></g>
+          <g transform={`translate(${ax} ${ay}) scale(${size / 100})`} aria-hidden><Picture spot={spot} open={!held} /></g>
           <text className="lv-name" x={b.title[0]} y={b.title[1]} textAnchor={anchor}>
             {number && <tspan className="lv-number">{number}</tspan>}{number && " "}{name}
           </text>
           {b.amount && <text className="lv-amount" x={b.amount[0]} y={b.amount[1]} textAnchor={anchor}>{story ? (held ? usdcText(held) : "0 USDC") : "– USDC"}</text>}
-          {words(spot, story, flow, view.phone, money).map((line, i) => <text key={i} className="lv-words" x={b.line[0]} y={b.line[1] + i * 22} textAnchor={anchor}>{line}</text>)}
+          {words(spot, story, view.phone, money).map((line, i) => <text key={i} className="lv-words" x={b.line[0]} y={b.line[1] + i * 22} textAnchor={anchor}>{line}</text>)}
         </g>
       </g>
     );
@@ -202,7 +197,7 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
   const [fx, fy, fw, fh] = c.frame;
   return (
     <div className="lv-chart" ref={root}>
-      <svg viewBox={`0 0 ${c.w} ${c.h}`} role="group" aria-label={`How ${flow === "pay" ? "paying a shop" : "booking a trip"} works in the Soi app`}>
+      <svg viewBox={`0 0 ${c.w} ${c.h}`} role="group" aria-label="How paying a shop works in the Soi app">
         <rect className="lv-frame" x={fx} y={fy} width={fw} height={fh} />
         <text className="lv-heading" x={c.heading[0]} y={c.heading[1]}>Soi app</text>
         {(Object.keys(c.arrows) as ArrowId[]).map((id) => <Arrow key={id} c={c} id={id} className={used && !used.has(id) ? "lv-arrow lv-unused" : "lv-arrow"} />)}

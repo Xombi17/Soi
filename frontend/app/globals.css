@@ -112,9 +112,8 @@ p { text-wrap: pretty; }
 .balance b { display: block; font-size: 2rem; font-weight: 800; letter-spacing: -0.05em; line-height: 1.1; }
 .balance span { color: var(--quiet); font-size: 1rem; }
 .balance .btn { flex: none; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.tiles { display: grid; gap: var(--s2); }
 .tiles a { display: flex; align-items: center; gap: 0.75rem; min-height: 5rem; padding: 0.875rem 1rem; border-radius: var(--round); background: var(--cobalt); color: #fff; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-decoration: none; transition: scale 0.15s; }
-.tiles a[data-warm] { background: var(--persimmon); color: var(--ink); }
 .tiles .icon { width: 1.875rem; height: 1.875rem; }
 .home-body > h2 { margin-top: var(--s2); font-size: 1.5rem; }
 .empty { border-top: 1px solid var(--line); padding-top: var(--s2); color: var(--quiet); }
@@ -132,7 +131,7 @@ p { text-wrap: pretty; }
 .home-more > div { display: grid; gap: var(--s3); padding-top: var(--s2); }
 
 /* Tab bar: the header's card pill, at the thumb. */
-.tabs { position: fixed; z-index: 5; left: var(--edge); right: var(--edge); bottom: calc(env(safe-area-inset-bottom) + 0.75rem); max-width: 28rem; margin-inline: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; padding: 0.3125rem; border: 1.5px solid var(--ink); border-radius: 99rem; background: var(--card); color: var(--ink); box-shadow: 0.25rem 0.25rem 0 var(--sand); }
+.tabs { position: fixed; z-index: 5; left: var(--edge); right: var(--edge); bottom: calc(env(safe-area-inset-bottom) + 0.75rem); max-width: 28rem; margin-inline: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; padding: 0.3125rem; border: 1.5px solid var(--ink); border-radius: 99rem; background: var(--card); color: var(--ink); box-shadow: 0.25rem 0.25rem 0 var(--sand); }
 .tabs a { display: grid; justify-items: center; align-content: center; gap: 0.125rem; min-width: 0; min-height: 3.25rem; border-radius: 99rem; font-size: 0.75rem; font-weight: 700; line-height: 1.2; text-decoration: none; }
 .tabs a[aria-current] { background: var(--sand); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .tabs a[data-scan-tab] { background: var(--cobalt); color: #fff; }

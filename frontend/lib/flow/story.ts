@@ -1,18 +1,11 @@
 import type { Hex } from "@ethcm/api";
-import { ITEMS } from "../bookings.ts";
 import { txUrl } from "../live/chain.ts";
-import { bookingTxUrl } from "../live/booking/chain.ts";
 import { baht } from "../money.ts";
-import { BOOKING, ORDER, type BookingRecord, type Entry, type OrderRecord } from "./events.ts";
-import type { BookOutcome, Call, FlowId, Move, PayOutcome, Price, Step, Story } from "./types.ts";
-
-export const explorerUrl = (flow: FlowId, hash: Hex) => (flow === "pay" ? txUrl(hash) : bookingTxUrl(hash));
+import { ORDER, type Entry, type OrderRecord } from "./events.ts";
+import type { Call, Move, PayOutcome, Price, Step, Story } from "./types.ts";
 
 /** Block number to Unix seconds. */
 export type Times = ReadonlyMap<bigint, number>;
-/** What KlerosCore says about a dispute. `period`: 0 evidence, 1 commit, 2 vote, 3 appeal, 4 execution. */
-export type Court = { period: number; ruled: boolean; ruling: number; tied: boolean };
-
 /** Two decimals, without ever showing a real amount as nothing. */
 export function usdcText(micro: bigint): string {
   const cents = (micro + 5_000n) / 10_000n;
@@ -72,93 +65,13 @@ const moneyBackStep = (usdc: bigint, afterPayout: boolean, by: string): Step => 
 export function simulatePay(outcome: PayOutcome, { satang, usdc }: Price): Story {
   const fails = outcome === "fails";
   return {
-    key: `sim-pay-${outcome}`, flow: "pay", kind: "simulation", title: `${bahtText(satang)} payment`, satang, usdc, open: false,
+    key: `sim-pay-${outcome}`, kind: "simulation", title: `${bahtText(satang)} payment`, satang, usdc, open: false,
     steps: [
       quoteStep(satang, usdc, false),
       paidStep(usdc),
       processingStep(satang, usdc, fails),
       fails ? moneyBackStep(usdc, true, "Traveller's wallet") : settledStep(usdc),
     ],
-  };
-}
-
-const offeredStep = (amount: bigint, what: string): Step => ({
-  id: "offered", title: "Offered", held: amount,
-  say: `The traveller puts ${usdcText(amount)} in the contract and asks the host for ${what}.`,
-  moves: [move("usdc", "traveller", "contract", usdcText(amount))],
-  marks: { traveller: "done", contract: "locked", seller: "active", jurors: "idle" },
-  call: contract("offer", "Traveller's wallet"),
-});
-
-const acceptedStep = (amount: bigint): Step => ({
-  id: "accepted", title: "Accepted", held: amount,
-  say: `The host accepts. The ${usdcText(amount)} stays in the contract.`,
-  moves: [move("note", "seller", "contract", "Yes")],
-  marks: { traveller: "done", contract: "locked", seller: "done", jurors: "idle" },
-  call: contract("accept", "Host's wallet"),
-});
-
-const releasedStep = (amount: bigint, say: string, by: string): Step => ({
-  id: "released", title: "Host paid", held: 0n, stamp: "Host paid", say,
-  moves: [move("usdc", "contract", "seller", usdcText(amount))],
-  marks: { traveller: "done", contract: "open", seller: "done", jurors: "idle" },
-  call: contract("release", by),
-});
-
-const disputedStep = (amount: bigint): Step => ({
-  id: "disputed", title: "Complaint", held: amount,
-  say: "The traveller reports a problem and pays a fee to ask a Kleros court to decide.",
-  moves: [move("eth", "traveller", "jurors", "Court fee"), move("note", "traveller", "jurors", "Complaint")],
-  marks: { traveller: "active", contract: "locked", seller: "idle", jurors: "active" },
-  call: contract("dispute", "Traveller's wallet"),
-});
-
-const votingStep = (amount: bigint): Step => ({
-  id: "voting", title: "Court vote", held: amount,
-  say: "A Kleros court reads the evidence and votes.",
-  moves: [],
-  marks: { traveller: "idle", contract: "locked", seller: "idle", jurors: "active" },
-  call: { via: "court", name: "Kleros court votes", by: "Kleros court" },
-});
-
-const appealStep = (amount: bigint): Step => ({
-  id: "appeal", title: "Appeal", held: amount,
-  say: "The court voted. The result can still be appealed, so no money moves yet.",
-  moves: [],
-  marks: { traveller: "idle", contract: "locked", seller: "idle", jurors: "active" },
-  call: { via: "court", name: "Appeal period", by: "Kleros court" },
-});
-
-// Mirrors ProtectedBooking.rule: 0 and 1 pay the seller, an odd micro unit of a split goes to the seller.
-function ruledStep(amount: bigint, ruling: number): Step {
-  const payer = ruling === 2 ? amount : ruling === 3 ? amount / 2n : 0n;
-  const seller = amount - payer;
-  const moves = [
-    ...(seller > 0n ? [move("usdc", "contract", "seller", usdcText(seller))] : []),
-    ...(payer > 0n ? [move("usdc", "contract", "traveller", usdcText(payer))] : []),
-  ];
-  const say =
-    ruling === 2 ? `The court sides with the traveller: the contract gives ${usdcText(payer)} back.`
-    : ruling === 3 ? `The court splits it: ${usdcText(seller)} to the host, ${usdcText(payer)} to the traveller.`
-    : ruling === 1 ? `The court sides with the host: the contract pays the host ${usdcText(seller)}.`
-    : `The court gives no decision, so the contract pays the host ${usdcText(seller)}.`;
-  return {
-    id: "ruled", title: "Decision", held: 0n, say, moves,
-    stamp: ruling === 2 ? "Money back" : ruling === 3 ? "Split" : "Host paid",
-    marks: { traveller: payer > 0n ? "done" : "stopped", contract: "open", seller: ruling === 2 ? "stopped" : "done", jurors: "done" },
-    call: contract("rule", "Kleros court"),
-  };
-}
-
-export function simulateBook(outcome: BookOutcome): Story {
-  const { amount, name } = ITEMS.scooter;
-  const end =
-    outcome === "happens"
-      ? [releasedStep(amount, `The rental went well, so the contract pays the host ${usdcText(amount)}.`, "Traveller's wallet")]
-      : [disputedStep(amount), votingStep(amount), ruledStep(amount, outcome === "seller" ? 1 : outcome === "payer" ? 2 : 3)];
-  return {
-    key: `sim-book-${outcome}`, flow: "book", kind: "simulation", title: name, usdc: amount, open: false,
-    steps: [offeredStep(amount, "a scooter"), acceptedStep(amount), ...end],
   };
 }
 
@@ -181,44 +94,8 @@ export function storyOfOrder(record: OrderRecord, times: Times): Story {
     return stamped(step, e, times);
   });
   return {
-    key: orderId, flow: "pay", kind: "real", title: `${bahtText(satang)} payment`, satang, usdc,
+    key: orderId, kind: "real", title: `${bahtText(satang)} payment`, satang, usdc,
     steps: [quoteStep(satang, usdc, true), ...steps],
     open: !statuses.includes(ORDER.Settled) && !statuses.includes(ORDER.Refunded),
-  };
-}
-
-export function storyOfBooking(booking: BookingRecord & { amount: bigint }, court: Court | undefined, times: Times): Story {
-  const { bookingId, amount, history, ruling = 0 } = booking;
-  const steps: Step[] = [];
-  for (const e of history) {
-    switch (e.status) {
-      case BOOKING.Offered: steps.push(stamped(offeredStep(amount, "a booking"), e, times)); break;
-      case BOOKING.Accepted: steps.push(stamped(acceptedStep(amount), e, times)); break;
-      // The log does not say who called: the traveller, or anyone once the review time is over.
-      case BOOKING.Released: steps.push(stamped(releasedStep(amount, `The contract pays the host ${usdcText(amount)}.`, "A wallet"), e, times)); break;
-      case BOOKING.Disputed: steps.push(stamped(disputedStep(amount), e, times)); break;
-      case BOOKING.Ruled:
-        // A ruling cannot exist without a vote period, seen by this page or not.
-        steps.push(votingStep(amount), stamped(ruledStep(amount, ruling), e, times));
-        break;
-      case BOOKING.Refunded:
-        steps.push(stamped({
-          id: "refunded", title: "Money back", held: 0n, stamp: "Money back",
-          say: `The host did not answer in time, so the traveller takes the ${usdcText(amount)} back.`,
-          moves: [move("usdc", "contract", "traveller", usdcText(amount))],
-          marks: { traveller: "done", contract: "open", seller: "stopped", jurors: "idle" },
-          call: contract("cancel", "Traveller's wallet"),
-        }, e, times));
-        break;
-    }
-  }
-  const last = history.at(-1)?.status;
-  if (last === BOOKING.Disputed && court && court.period >= 1) {
-    steps.push(votingStep(amount));
-    if (court.period >= 3) steps.push(appealStep(amount));
-  }
-  return {
-    key: bookingId, flow: "book", kind: "real", title: `${usdcText(amount)} booking`, usdc: amount, steps,
-    open: last !== BOOKING.Released && last !== BOOKING.Ruled && last !== BOOKING.Refunded,
   };
 }

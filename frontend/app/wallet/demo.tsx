@@ -35,9 +35,8 @@ export default function DemoWallet() {
           ) : (
             <div className="balance"><p><b>Not connected</b><span>Your money stays in your own wallet.</span></p><button className="btn ink small" onClick={join}>Connect</button></div>
           )}
-          <nav className="tiles" aria-label="Pay or book">
+          <nav className="tiles" aria-label="Pay">
             <Link href="/scan"><Icon name="scan" />Scan QR</Link>
-            <Link href="/bookings" data-warm><Icon name="calendar" />Protected Booking</Link>
           </nav>
           <div className="home-head"><h2>Activity</h2><Link href="/activity">See all</Link></div>
           {activity.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make a test QR</Link> and pay it.</p> : <DemoRows list={activity.slice(0, 3)} />}
