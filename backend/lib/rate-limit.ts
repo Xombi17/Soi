@@ -5,7 +5,7 @@ import type { Store } from "@/lib/store";
 import { unixNow } from "@/lib/time";
 
 /** Requests per client address per minute. */
-export const LIMITS = { quote: 20, preview: 20, booking: 10, evidence: 10, bank: 20 } as const;
+export const LIMITS = { quote: 20, preview: 20, booking: 10, evidence: 10, bank: 20, seller: 20 } as const;
 
 export async function rateLimit(
   store: Store,

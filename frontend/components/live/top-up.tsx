@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import passes from "@/art/passes.webp";
 import { ConnectButton, useWallet } from "@/components/live/connect";
 import { Copy } from "@/components/live/copy";
@@ -12,7 +12,8 @@ import { format } from "@/lib/tokens";
 const QUICK = QUICKPAY === "live";
 const BOOKED = BOOKING === "live";
 
-export function LiveTopUp() {
+/** `bridge` is Move USDC, handed in by the page so that a build without it carries none of its code. */
+export function LiveTopUp({ bridge }: { bridge?: ReactNode }) {
   const { ready, address, usdc, eth, failed, refresh } = useWallet(QUICK ? "quickpay" : "booking");
   const [waiting, setWaiting] = useState(false);
   useEffect(() => setWaiting(!!readScanned()), []);
@@ -59,6 +60,7 @@ export function LiveTopUp() {
               )}
             </>
           )}
+          {bridge}
           {BOOKED && <ForBookings />}
           {QUICK && waiting && <Link className="btn go wide" href="/pay" transitionTypes={["back"]}>Back to your payment <Icon name="go" /></Link>}
         </section>

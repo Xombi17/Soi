@@ -2,6 +2,8 @@ import type { BookingRequest, BookingResponse, DisputeRequest, DisputeResponse, 
 import { ApiFailure, request } from "../api.ts";
 
 const TIMEOUT_MS = 20_000;
+// The agent answers only once its transaction is mined.
+const AGENT_TIMEOUT_MS = 60_000;
 
 const path = (id: Hex, end: string) => `/api/booking/${encodeURIComponent(id)}/${end}`;
 
@@ -40,3 +42,12 @@ export async function readEvidenceText(id: Hex, uri: string, signal?: AbortSigna
   const checked = ours(id, uri);
   return request<string>(checked.slice(checked.indexOf("/api/booking/")), undefined, TIMEOUT_MS, signal, "text");
 }
+
+/** Asks the seller's agent to look at the booking. Unchecked: pass it to `readAnswer`. */
+export const askSellerAgent = (id: Hex) => request<unknown>(path(id, "seller"), {}, AGENT_TIMEOUT_MS);
+
+/** Its last answer, unchecked. */
+export const readSellerAnswer = (id: Hex, signal?: AbortSignal) => request<unknown>(path(id, "seller"), undefined, TIMEOUT_MS, signal);
+
+export const readStatus = (id: Hex, signal?: AbortSignal) =>
+  request<unknown>(`/api/booking/${encodeURIComponent(id)}`, undefined, TIMEOUT_MS, signal);

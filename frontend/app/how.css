@@ -2,7 +2,7 @@
 /* Lands cleanly at top: 0 with the sticky stage filling the viewport below the floating header. */
 .band.how { display: block; padding: 0; scroll-margin-top: 0; }
 .how-flow { height: 400svh; }
-.how-stage { position: sticky; top: 0; z-index: 1; height: 100svh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 0.75rem; padding: calc(var(--bar) + 0.75rem) var(--edge) 0; overflow: clip; }
+.how-stage { position: sticky; top: 0; z-index: 1; height: 100svh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 0.75rem; padding: calc(var(--bar) + 0.75rem) var(--edge) max(1rem, env(safe-area-inset-bottom)); overflow: clip; }
 
 /* Words */
 .how-words { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.5rem; }
@@ -21,15 +21,16 @@
 .how .how-texts h3 { font-size: 1.375rem; }
 .how-texts p { margin-top: 0.375rem; font-size: 0.9375rem; line-height: 1.4; }
 
-/* Phone. Its em comes from the room it has. Here the bottom edge of the screen cuts it off. */
+/* Phone, always whole. Its em comes from the room it has, and 31em of height keeps it at least 1.6 times as tall as wide. */
 .how-device { min-height: 0; container-type: size; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: end; }
-.how-phone { position: relative; font-size: min(100cqw / 20, 100cqh / 23.5, 1.25rem); width: 19em; height: 100cqh; padding: 0.8em 0.8em 0; border-radius: 3.2em 3.2em 0 0; background: var(--ink); box-shadow: 0.7em 0 0 var(--sand); }
+.how-phone { position: relative; font-size: min(100cqw / 20, 100cqh / 31, 1.25rem); width: 19em; height: 100cqh; padding: 0.8em; border-radius: 3.2em; background: var(--ink); box-shadow: 0.7em 0.5em 0 var(--sand); }
 /* Side buttons */
 .how-phone::before, .how-phone::after { content: ""; position: absolute; width: 0.3em; border-radius: 0.2em; background: var(--ink); }
 .how-phone::before { left: -0.25em; top: 7em; height: 3.2em; box-shadow: 0 4.2em 0 var(--ink); }
 .how-phone::after { right: -0.25em; top: 10em; height: 5em; }
 .how-notch { position: absolute; z-index: 1; top: 0.7em; left: 50%; translate: -50%; width: 6.5em; height: 1.7em; border-radius: 0 0 1em 1em; background: var(--ink); }
-.how-screens { height: 100%; border-radius: 2.4em 2.4em 0 0; overflow: clip; }
+.how-screens { height: 100%; border-radius: 2.4em; overflow: clip; }
+.how-device > * { --lift-by: 5rem; }
 .how-strip { height: 400%; transform: translateY(calc(var(--at) * -25%)); transition: transform 750ms var(--ease); }
 
 /* Screens: each has its own ground and a quiet pattern on it. */
@@ -119,7 +120,7 @@
 }
 /* Tall enough for the whole phone */
 @media (min-width: 56rem) and (min-height: 32.01rem) {
-  .how-stage { padding-top: calc(var(--bar) + 0.75rem); column-gap: var(--s6); }
+  .how-stage { padding-block: calc(var(--bar) + 0.75rem) 0; column-gap: var(--s6); }
   .how-words { gap: var(--s4); }
   .how .how-words h2 { font-size: clamp(3.25rem, 6.4vw, 6rem); margin-bottom: var(--s3); }
   .how-num, .how-num b { height: 2.5rem; }
@@ -128,7 +129,6 @@
   .how-texts p { margin-top: var(--s3); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.5; }
   .how-device { align-content: center; }
   .how-phone { font-size: min(100cqw / 20.5, 100cqh / 40.5, 85svh / 38.75); height: 38.75em; padding: 0.8em; border-radius: 3.2em; box-shadow: 0.9em 0.9em 0 var(--sand); }
-  .how-screens { border-radius: 2.4em; }
   .how-screen { gap: 0.8em; padding: 3.6em 1.2em 1.4em; }
   .how .how-screen h3 { font-size: 2.15em; }
   .how-screen .tk-coin, .how-screen .tk-coin[data-long] { width: 4em; height: 4em; }
@@ -147,4 +147,12 @@
   .how .how-words h2 { font-size: 1.75rem; }
   .how .how-texts h3 { font-size: 1.25rem; }
   .how-texts p { font-size: 0.875rem; }
+}
+/* Short phones: the words give way so the phone stays readable. */
+@media (max-width: 55.99rem) and (orientation: portrait) and (max-height: 38rem) {
+  .how-stage { gap: 0.5rem; padding-top: calc(var(--bar) + 0.375rem); }
+  .how-words { gap: 0.25rem; }
+  .how .how-words h2 { font-size: 1.625rem; }
+  .how .how-texts h3 { font-size: 1.125rem; }
+  .how-texts p { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.35; }
 }

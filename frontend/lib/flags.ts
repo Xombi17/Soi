@@ -7,3 +7,6 @@ export const QUICKPAY: QuickPayMode = quickpay === "live" || quickpay === "off" 
 
 const booking = process.env.NEXT_PUBLIC_BOOKING;
 export const BOOKING: BookingMode = booking === "live" || booking === "off" ? booking : "mock";
+
+// Move USDC needs both modes live, and stays hidden until it is switched on.
+export const BRIDGE = QUICKPAY === "live" && BOOKING === "live" && process.env.NEXT_PUBLIC_BRIDGE === "on";

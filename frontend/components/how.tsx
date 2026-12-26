@@ -28,7 +28,7 @@ const STEPS: { title: string; text: string; screen: ReactNode }[] = [
       : <><h3>Top up<Dot /></h3><p className="how-field how-amount"><span>Add, in USD</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>USDC on Base</b></p><div className="how-route"><span>Base</span><i><span className="how-travel" style={at_(0.8)}><TokenCoin id="USDC" /></span></i><span>Optimism</span></div><div className="how-up" style={at_(1.7)}><Note icon="network">You get about <b>8.00 USDC on Optimism</b>, plus the ETH.</Note></div><span className="btn ink">Add 10.00 USD</span></>,
   },
   {
-    title: "Scan or book", text: "Point your camera at the shop's QR, or upload a picture of it. You can also book a class, a tour or a scooter." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC, and real Kleros jurors on a test network decide." : LIVE ? " Booking is still a demo on made-up money." : ""),
+    title: "Scan or book", text: "Point your camera at the shop's QR, or upload a picture of it. You can also book a class, a tour or a scooter." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC, and a Kleros court on a test network decides." : LIVE ? " Booking is still a demo on made-up money." : ""),
     screen: <><h3>Scan a PromptPay QR</h3><div className="how-finder"><Icon name="qr" /><i className="finder-corners how-corners" /><span className="how-sweep" /><b className="how-ticket">฿60.00</b></div></>,
   },
   {
@@ -95,7 +95,7 @@ export function HowTabs() {
       <noscript><style>{NO_SCRIPT}</style></noscript>
       <div className="how-stage">
         <div className="how-words">
-          <Reveal><h2>How it works<Dot /></h2></Reveal>
+          <Reveal><h2 data-scan>How it works<Dot /></h2></Reveal>
           <p className="how-count" aria-hidden>
             <span className="how-num"><span>{STEPS.map((_, i) => <b key={i}>{i + 1}</b>)}</span></span>
             <span className="how-line"><i /></span>
@@ -105,7 +105,7 @@ export function HowTabs() {
             {STEPS.map((s, i) => <li key={s.title} data-state={state(i)}><h3>{s.title}</h3><p>{s.text}</p></li>)}
           </ol>
         </div>
-        <div className="how-device" aria-hidden inert>
+        <Reveal className="how-device" aria-hidden inert>
           <div className="how-phone">
             <i className="how-notch" />
             <div className="how-screens">
@@ -114,7 +114,7 @@ export function HowTabs() {
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </div>
   );

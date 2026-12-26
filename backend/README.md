@@ -33,8 +33,9 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `GET /api/booking/:id/terms` | The exact bytes `termsHash` covers. |
 | `POST /api/booking/:id/evidence` | Up to 20 per booking. `GET` on the returned URI serves `{name, description}`: the description is Markdown, the payer's text quoted line by line, then the stored terms. |
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
+| `POST /api/booking/:id/seller`, `GET` | Asks the [seller agent](#seller-agent) to answer a booking; `GET` returns its last answer. |
 
-Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
+Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20. Over that: `BUSY` with HTTP 429.
 
 ## After a lost connection
 
@@ -71,6 +72,7 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `BOOKING_CHAIN_ID` | `42161` | Live booking. `421614` is Arbitrum Sepolia. |
 | `BOOKING_ADDRESS`, `ARBITRUM_RPC_URL` | empty | Required for live booking. |
 | `BOOKING_FROM_BLOCK` | empty | Required for live booking: the contract's deploy block. The public RPCs refuse a log range over 10,000,000 blocks (about 33 days). |
+| `SELLER_AGENT_KEY` | empty | Switches the [seller agent](#seller-agent) on. Unset it and redeploy to switch it off. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | empty | Both: state is in Redis. Neither: memory, only when both modes are `mock`. One alone is an error. |
 | `PUBLIC_API_URL` | origin of `req.url` | Base of `termsUri` and `evidenceUri`. `next start` puts `localhost` there, so set this if clients use another address. |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | Origins CORS allows, comma separated, each written as a browser sends it (`https://host`). Anything else fails the build. For the deployed API: `https://ethchiangmai.vercel.app,http://localhost:3000`. Read at build time, so set it where the build runs. |
@@ -80,6 +82,26 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `SCB_BASE_URL`, `SCB_API_KEY`, `SCB_API_SECRET` | sandbox URL, keys empty | SCB OpenAPI sandbox: OAuth2 token and bill payment slip verification. Keys come from your SCB developer app; health is 503 without them. |
 
 `GET /api/health` describes Quick Pay only. `smoke.sh URL` expects both modes on mock.
+
+## Seller agent
+
+`POST /api/booking/:id/seller` (no body) makes the demo's seller answer a booking: rules in code, no AI model. `GET` on the same path returns the last accepted or refused answer.
+
+```
+200 { decision: "accepted" | "refused" | "waiting", seller, checks: [{ name, ok, note }], txHash? }
+```
+
+It accepts only when all of these hold, and each `note` says in plain words how one went:
+
+1. The booking was made through this API, and the booking on chain matches its stored terms word for word, hash included.
+2. The seller on chain is the agent's own address.
+3. The item is on the price list and the amount is at least its price: Cooking class 5.00, Scooter rental 4.50, Guided tour 4.00, "Testnet demo: Doi Suthep sunrise tour" 1.00.
+4. The accept deadline is at least 30 s away on the chain's clock.
+5. The complaint window is at most 7 days.
+
+`waiting` means the offer is not on chain yet, another request is answering, or the accept was sent and is not mined: ask again after some seconds. A booking already accepted or later answers `accepted` and nothing is sent. It answers `403 NOT_ALLOWED` "the seller agent is off" without a key or on mock booking, `404 TX_NOT_FOUND` for an unknown booking (or a `GET` with no answer yet), `429 BUSY` over 20 requests a minute and `502 CHAIN_ERROR` when the chain could not be read or the accept failed.
+
+To switch it on, set `SELLER_AGENT_KEY` to the seller's testnet key, with live booking on chain 421614 (any other chain refuses the key), then redeploy. Its address must be the booking's seller, be in `ALLOWED_QR_OR_WALLETS` and hold a little Arbitrum Sepolia ETH for gas. It can only send `accept(bookingId)`, value 0, to `BOOKING_ADDRESS`. To switch it off, unset the key and redeploy.
 
 ## Bank sandbox (KBank and SCB)
 

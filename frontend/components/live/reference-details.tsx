@@ -13,7 +13,7 @@ export function ReferenceDetails({ rows }: { rows: readonly ReferenceDetail[] })
           <dt>{label}</dt>
           <dd>
             {href ? <a className="mono" href={href} target="_blank" rel="noreferrer">{value}</a> : <code>{value}</code>}
-            <Copy text={value} label={`Copy ${label.toLowerCase()}`} />
+            <Copy text={value} label={`Copy ${label.toLowerCase()}`} className={styles.copy} iconOnly />
           </dd>
         </div>
       ))}

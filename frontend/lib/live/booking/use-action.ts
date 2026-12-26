@@ -11,6 +11,14 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 export type Busy = "checking" | "wallet" | "mining";
 
+export type RunOptions = {
+  allowanceWaitMs?: number;
+  /** Just before the wallet is asked. */
+  onWallet?: () => void;
+  /** As soon as the wallet returns a hash. */
+  onSent?: (hash: Hex) => void;
+};
+
 export function useAction() {
   const config = useConfig();
   const [busy, setBusy] = useState<Busy>();
@@ -21,7 +29,7 @@ export function useAction() {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   /** Resolves to undefined when ignored because one is already running. */
-  const run = useCallback((call: Call, options?: { allowanceWaitMs?: number }) => gate(async () => {
+  const run = useCallback((call: Call, options?: RunOptions) => gate(async () => {
     setBusy("checking");
     setHash(undefined);
     setOutcome(undefined);
@@ -38,7 +46,12 @@ export function useAction() {
             const r = await client.waitForTransactionReceipt({ hash: sent, timeout: RECEIPT_WAIT_MS, onReplaced: (x) => { replaced = x.reason; } });
             return { status: r.status, hash: r.transactionHash, replaced };
           },
-          onStage: (stage, sent) => { setBusy(stage); setHash(sent); },
+          onStage: (stage, sent) => {
+            if (stage === "wallet") options?.onWallet?.();
+            else if (sent) options?.onSent?.(sent);
+            setBusy(stage);
+            setHash(sent);
+          },
           wanted: () => mounted.current,
           allowanceWaitMs: options?.allowanceWaitMs,
           sleep, now: Date.now,

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Reveal } from "@/components/motion";
 import { Icon, Logo } from "@/components/soi";
 import { BOOKING, QUICKPAY } from "@/lib/flags";
 
@@ -83,7 +84,7 @@ const ASKED: [string, ReactNode][] = [
   ["What if the shop *never gets paid*?", LIVE
     ? "The contract holds your test USDC until the payout is done. You can take it back without asking us: one minute after paying if the payout has not started, or ten minutes after it starts if it does not finish."
     : "The contract holds your USDC until the payout is done. If ten minutes pass without one, you can take the money back without asking us. The demo shortens the wait to a few seconds."],
-  ["What if my *booking* goes wrong?", "Report it within 24 hours of the start time. Independent Kleros jurors read both sides and decide who gets the money. Reporting costs a court fee of 0.00081 ETH, and you pay it even if you win." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC, and real Kleros jurors on a test network decide." : LIVE ? " Booking is still a demo on made-up money, so nothing is charged for now." : "")],
+  ["What if my *booking* goes wrong?", "Report it within 24 hours of the start time. A Kleros court decides who gets the money. Reporting costs a court fee of 0.00081 ETH, and you pay it even if you win." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC. On this test network, one AI juror has cast every vote in our disputes so far." : LIVE ? " Booking is still a demo on made-up money, so nothing is charged for now." : "")],
   ["Do I need a Thai *bank account*?", LIVE
     ? "No. You need a wallet with test USDC in it, and a little test ETH for fees. Both are free from public faucets and have no value."
     : BOOKED
@@ -91,11 +92,11 @@ const ASKED: [string, ReactNode][] = [
     : "No. You need a wallet with USDC in it, and a little ETH for fees. In the demo, the wallet and its balances are made up for you."],
 ];
 export const Questions = () => (
-  <div className="asked">
+  <Reveal className="asked">
     {ASKED.map(([q, a]) => {
       const [before, key, after] = q.split("*");
       return <details key={q} name="asked"><summary><h3>{before}<em>{key}</em>{after}</h3><Icon name="plus" /></summary><p>{a}</p></details>;
     })}
     <p className="asked-more">Rather see it? <Link href="/test-qr">Make a test QR</Link> and pay it.</p>
-  </div>
+  </Reveal>
 );

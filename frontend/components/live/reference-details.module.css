@@ -3,8 +3,8 @@
 }
 
 .references > div {
-  padding: 0.65rem 0;
-  border-bottom: 1px solid currentColor;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .references dt {
@@ -13,8 +13,9 @@
 
 .references dd {
   display: grid;
-  justify-items: start;
-  gap: 0.35rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
   min-width: 0;
   margin: 0.15rem 0 0;
 }
@@ -29,4 +30,12 @@
 .references dd > a {
   color: inherit;
   text-decoration: underline;
+}
+
+.copy {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
 }
