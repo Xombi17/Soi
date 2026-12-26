@@ -8,16 +8,16 @@ created: 2026-12-26
 ## Current Position
 
 **Status:** In progress
-**Current Phase:** Phase 3 - Deploy to Optimism Sepolia, then mainnet; verify; export ABI
-**Last Activity:** 2026-12-26
-**Last Activity Description:** Phases 1-2 complete; PromptPayTreasury deployed and smoke-tested on Optimism Sepolia; team keys set; mainnet pending approval
+**Current Phase:** Phase 4 - ProtectedBooking, tests, dispute template, on Arbitrum Sepolia
+**Last Activity:** 2026-12-26 17:22 +07
+**Last Activity Description:** ProtectedBooking implemented (28 tests; 55 Foundry total), deployed on Arbitrum Sepolia at 0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e block 341183149 with templateId 216 and 3-word extraData; smoke booking released; @ethcm/contracts updated (ABI, address, deployBlock, 12 tests). Court 8 dispute pending via Varad backend; mainnet awaits approval.
 
 ## Progress
 
 **Phases Complete:** 2
-**Current Plan:** N/A
+**Current Plan:** Phase 4 contract/deploy done; dispute visible on testnet dashboard pending
 
 ## Session Continuity
 
-**Stopped At:** Optimism Sepolia deployment verified at 0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0; quoteSigner/operator rotated to team addresses; mainnet not deployed
+**Stopped At:** Arbitrum Sepolia ProtectedBooking deployed, template registered (id 216), on-chain offer/accept/release smoke passed; repo changes and shared ABI committed locally, ready to push.
 **Resume File:** None

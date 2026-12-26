@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const contractsRoot = resolve(here, "..");
 const repoRoot = resolve(contractsRoot, "..", "..");
 const checkOnly = process.argv.includes("--check");
-const targets = ["PromptPayTreasury"];
+const targets = ["PromptPayTreasury", "ProtectedBooking"];
 
 let failed = false;
 
