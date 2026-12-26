@@ -20,7 +20,7 @@ export function createRedisClient(url: string, token: string): Redis {
 }
 
 export function createRedisStore(
-  redis: Pick<Redis, "get" | "set" | "incr" | "del" | "eval">,
+  redis: Pick<Redis, "get" | "set" | "incr" | "del" | "eval" | "lpush" | "lrange" | "ltrim">,
   prefix: string,
 ): Store {
   return {
@@ -45,6 +45,19 @@ export function createRedisStore(
 
     async releaseLock(key, token) {
       await redis.eval(RELEASE_LOCK_SCRIPT, [prefix + key], [JSON.stringify(token)]);
+    },
+
+    async lpush(key, value) {
+      return await redis.lpush(prefix + key, JSON.stringify(value));
+    },
+
+    async lrange<T>(key: string, start: number, stop: number): Promise<T[]> {
+      const items = await redis.lrange<string>(prefix + key, start, stop);
+      return items.map((item) => JSON.parse(String(item)) as T);
+    },
+
+    async ltrim(key, start, stop) {
+      await redis.ltrim(prefix + key, start, stop);
     },
   };
 }

@@ -22,8 +22,8 @@ const SETTLE_TIMEOUT_MS = 150_000;
 
 const isCode = (code: unknown): code is Exclude<ApiFailureCode, "OFFLINE"> => ([...ERROR_CODES, ...ACCOUNT_ERROR_CODES] as readonly unknown[]).includes(code);
 
-// Only these carry the token: finishing and refunding a payment must work without a login.
-const NEEDS_LOGIN = /^\/api\/(me(\/traveller-check)?|quote|booking|booking\/[^/]+\/seller)$/;
+// Value-creating routes carry the token; finishing and refunding a payment must work without a login.
+const NEEDS_LOGIN = /^\/api\/(me(\/traveller-check)?|quote|booking|booking\/[^/]+\/seller|bridge\/.*)$/;
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 /** `as: "text"` returns the body unchanged. Errors are JSON either way. */

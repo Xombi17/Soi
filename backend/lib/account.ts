@@ -56,6 +56,12 @@ export async function recordTravellerCheck(
   return readAccount(deps, who);
 }
 
+/** Demo gate only: the stored check is simulated and is not real KYC. */
+export async function isTravellerCheckApproved(store: Store, uid: string): Promise<boolean> {
+  const check = await store.get<Check>(checkKey(uid));
+  return check?.outcome === "approved";
+}
+
 export async function deleteAccount({ store }: Deps, uid: string): Promise<void> {
   await store.del(checkKey(uid));
   await store.del(profileKey(uid));

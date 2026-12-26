@@ -1,5 +1,5 @@
 import { encodeFunctionData, getAddress, pad, type PublicClient } from "viem";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   BRIDGE_TEAM_RECIPIENT,
@@ -9,6 +9,8 @@ import {
   ETH_BRIDGE_RELAY_INSTRUCTIONS,
   ETH_BRIDGE_SOURCE_RELAYER,
 } from "@/lib/bridge";
+import { readAuditEvents } from "@/lib/audit";
+import { BRIDGE_DAILY_ADDRESS_WEI, readBridgeUsage, reserveBridgeVolume } from "@/lib/bridge-limits";
 import { convertBridge, type BridgePayoutDeps } from "@/lib/bridge-payout";
 import { createMemoryStore } from "@/lib/store/memory";
 
@@ -71,6 +73,10 @@ function deps(overrides: { balance?: bigint } = {}) {
   return { client, store, getTransaction, getBalance, simulateContract, writeContract, waitForTransactionReceipt };
 }
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("bridge tUSD payout", () => {
   it("swaps from the operator and transfers tUSD once, then is idempotent", async () => {
     const d = deps();
@@ -103,6 +109,37 @@ describe("bridge tUSD payout", () => {
     expect(again).toEqual(paid);
     expect(d.getTransaction).toHaveBeenCalledTimes(1);
     expect(d.writeContract).toHaveBeenCalledTimes(2);
+    // Retrying a paid request does not count the bridge volume or audit events twice.
+    expect(await readBridgeUsage(d.store, { address: sender, now: 1_000 })).toEqual({
+      accountWei: 0n, addressWei: amount, globalWei: amount,
+    });
+    const events = await readAuditEvents(d.store);
+    expect(events).toHaveLength(2);
+    expect(events[0]).toMatchObject({
+      action: "payout", status: "paid", address: sender, amount: amount.toString(),
+      asset: "ETH", sourceTxHash: sourceTx, payoutTxHash: payoutTx, note: "tUSD 315400",
+    });
+    expect(events[1]).toMatchObject({
+      action: "bridge_convert", status: "pending", address: sender, amount: amount.toString(),
+      asset: "ETH", sourceTxHash: sourceTx,
+    });
+  });
+
+  it("refuses conversion when the demo daily wallet cap is already used", async () => {
+    const d = deps();
+    await reserveBridgeVolume(d.store, { address: sender, ethWei: BRIDGE_DAILY_ADDRESS_WEI, now: 1_000 });
+    await expect(convertBridge(d.client, sourceTx)).rejects.toMatchObject({ code: "OVER_CAP", status: 400 });
+    expect(d.writeContract).not.toHaveBeenCalled();
+  });
+
+  it("refuses conversion when the sender is on the demo block list", async () => {
+    vi.stubEnv("BLOCKED_ADDRESSES", sender.toLowerCase());
+    const d = deps();
+    await expect(convertBridge(d.client, sourceTx)).rejects.toMatchObject({
+      code: "NOT_ALLOWED", status: 403, message: "This address is on the demo block list",
+    });
+    expect(d.writeContract).not.toHaveBeenCalled();
+    expect(await readAuditEvents(d.store)).toHaveLength(0);
   });
 
   it("waits for the bridged ETH when the operator balance is too low", async () => {

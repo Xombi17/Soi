@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calm } from "@/components/motion";
 import { Bar, Dot, Icon, Note, Rows, Screen, Track, type Step } from "@/components/soi";
@@ -10,11 +10,17 @@ import { inspect, passes, useObjectUrls, type Picked } from "./pictures";
 import { Face, SelfieControls, useSelfie, type Shot } from "./selfie";
 
 const [START, PASSPORT, STAY, SELFIE, ABOUT, CHECKING, RESULT] = [0, 1, 2, 3, 4, 5, 6];
-const TITLES = ["Welcome to Soi", "Passport", "Your stay in Thailand", "Selfie", "About you", "Checking", ""];
-const CHECKS = ["Face and passport", "Sanctions lists", "Risk review", "Digital-asset partner", "E-money partner"];
+const TITLES = ["Welcome to Soi", "Passport", "Your stay in Thailand", "Selfie", "About you", "Checking (simulated)", ""];
+const CHECKS = [
+  "Face and passport — simulated",
+  "Sanctions list — simulated",
+  "Risk review — simulated",
+  "Digital-asset partner — simulated",
+  "E-money partner — simulated",
+];
 const JOBS = ["Student", "Software developer", "Teacher", "Designer", "Retired", "Something else"];
 const USES = ["Paying shops on this trip", "Booking classes and rentals", "Both"];
-const ONWARD: Record<Entrance, string> = { "/wallet": "Open your wallet", "/scan": "Scan a QR", "/test-qr": "Make a test QR", "/top-up": "Get test funds", "/bookings": "See experiences" };
+const ONWARD: Record<Entrance, string> = { "/wallet": "Open your wallet", "/scan": "Scan a QR", "/test-qr": "Make a test QR", "/top-up": "Get test funds", "/bookings": "See experiences", "/bridge": "Open bridge" };
 /** How many of the checks pass before the line stops, and what it says there. */
 const LINE: Record<Outcome, [number, string]> = { approved: [5, ""], pending: [4, "Still reviewing"], expired: [2, "Permission to stay has ended"], mismatch: [0, "Face does not match"] };
 type Page = "passport" | "stay";
@@ -24,7 +30,6 @@ const today = () => new Date().toLocaleDateString("en-CA");
 
 export function Check() {
   const next = nextAfter(useSearchParams().get("next"));
-  const router = useRouter();
   // Until a check is stored the app sends people back here, so the way out is the website.
   const stored = useOutcome();
   const first = stored === null;
@@ -106,23 +111,20 @@ export function Check() {
   // The camera hook belongs to this component, so leaving the step has to switch it off by hand.
   const leave = (to: number) => { camera.setState("idle"); go(to); };
   const restart = () => { wipe(); go(START); };
-  // Skipping from the start page stores a result, which must not show on the way out.
-  const skip = () => { if (view === START) setFresh(true); wipe(); saveOutcome("approved"); router.push(next); };
 
   const { outcome, firstName } = back ? { outcome: back, firstName: "" } : result;
   const heading = view !== RESULT ? TITLES[view]
-    : { approved: "Check done", pending: "Your check is still open", expired: "Your permission to stay has ended", mismatch: "The face did not match" }[outcome];
+    : { approved: "Demo check done", pending: "Your demo check is still open", expired: "Your permission to stay has ended", mismatch: "The face did not match" }[outcome];
   const h1 = <h1 ref={title} tabIndex={-1}>{heading}<Dot /></h1>;
   const demo = (
     <details className="vf-demo">
       <summary>Demo controls</summary>
       <fieldset>
-        <legend>What should happen</legend>
+        <legend>Simulated outcome — no real check is run</legend>
         {(Object.keys(TRAVELLERS) as TravellerId[]).map((t) => (
           <label key={t}><input type="radio" name="outcome" checked={choice === t} onChange={() => setChoice(t)} />{TRAVELLERS[t]}</label>
         ))}
       </fieldset>
-      <button type="button" onClick={skip}>Skip the check</button>
     </details>
   );
   const simulated = <p className="vf-quiet">{outcome === "approved" ? "Demo check complete. " : ""}This is a simulation, so no real ID was verified.</p>;
@@ -200,7 +202,7 @@ export function Check() {
         <div className="ticket vf-ticket">
           <p className="mono">Traveller</p>
           {firstName && <p className="ticket-word">{firstName}</p>}
-          <p className="vf-checked">CHECKED</p>
+          <p className="vf-checked">SIMULATED CHECK</p>
         </div>
       )}
     </>;

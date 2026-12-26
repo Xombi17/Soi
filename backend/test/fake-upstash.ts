@@ -2,11 +2,12 @@
 import { RELEASE_LOCK_SCRIPT } from "@/lib/store/redis";
 
 export type Command = (string | number)[];
-type Reply = { result: string | number | null } | { error: string };
+type Reply = { result: string | number | string[] | null } | { error: string };
 
 /** `now` returns unix seconds. */
 export function createFakeUpstash(now: () => number) {
   const entries = new Map<string, { value: string; expiresAt: number | null }>();
+  const lists = new Map<string, string[]>();
   const commands: Command[] = [];
   let lose: ((command: Command) => boolean) | undefined;
 
@@ -17,6 +18,12 @@ export function createFakeUpstash(now: () => number) {
       return undefined;
     }
     return entry;
+  }
+
+  function bounds(length: number, start: number, stop: number): [number, number] {
+    const from = start < 0 ? Math.max(0, length + start) : start;
+    const to = stop < 0 ? length + stop : stop;
+    return [from, Math.min(length - 1, to)];
   }
 
   function run(command: Command): Reply {
@@ -41,14 +48,38 @@ export function createFakeUpstash(now: () => number) {
         entries.set(key, { value: String(value), expiresAt: entry?.expiresAt ?? null });
         return { result: value };
       }
-      case "del":
-        return { result: live(key) && entries.delete(key) ? 1 : 0 };
+      case "del": {
+        const removed = Boolean(live(key) && entries.delete(key));
+        const removedList = lists.delete(key);
+        return { result: removed || removedList ? 1 : 0 };
+      }
       case "eval": {
         const [script, , target, token] = args.map(String);
         if (script !== RELEASE_LOCK_SCRIPT) return { error: "ERR unknown script" };
         if (live(target!)?.value !== token) return { result: 0 };
         entries.delete(target!);
         return { result: 1 };
+      }
+      case "lpush": {
+        const list = lists.get(key) ?? [];
+        // Redis LPUSH pushes each value to the head in argument order.
+        for (const value of args.slice(1).map(String)) list.unshift(value);
+        lists.set(key, list);
+        return { result: list.length };
+      }
+      case "lrange": {
+        const list = lists.get(key) ?? [];
+        const [from, to] = bounds(list.length, Number(args[1]), Number(args[2]));
+        return { result: from > to ? [] : list.slice(from, to + 1) };
+      }
+      case "ltrim": {
+        const list = lists.get(key);
+        if (!list) return { result: "OK" };
+        const [from, to] = bounds(list.length, Number(args[1]), Number(args[2]));
+        const kept = from > to ? [] : list.slice(from, to + 1);
+        if (kept.length === 0) lists.delete(key);
+        else lists.set(key, kept);
+        return { result: "OK" };
       }
       default:
         return { error: `ERR unknown command ${name}` };

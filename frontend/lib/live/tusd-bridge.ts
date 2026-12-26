@@ -87,7 +87,8 @@ export type BridgePayout = {
   reason?: "waiting_for_eth" | "payout_in_progress";
 };
 
-const MAX_ETH = 1_000n * 10n ** 18n;
+/** Testnet demo cap per bridge transaction. */
+export const MAX_BRIDGE_ETH_WEI = 10_000_000_000_000_000n; // 0.01 ETH
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
 
 /** Money-style display: round to the nearest step and trim trailing zeros. */
@@ -101,13 +102,13 @@ export function formatMoney(value: bigint, decimals: number, places: number): st
   return frac ? `${whole}.${frac}` : whole.toString();
 }
 
-/** Parses a human ETH input; null for empty, malformed, zero or over 1,000 ETH. */
+/** Parses a human ETH input; null for empty, malformed, zero or over the 0.01 ETH demo cap. */
 export function parseEthInput(text: string): bigint | null {
   const value = text.trim();
   if (!/^\d+(\.\d{1,18})?$/.test(value)) return null;
   try {
     const wei = parseEther(value);
-    return wei > 0n && wei <= MAX_ETH ? wei : null;
+    return wei > 0n && wei <= MAX_BRIDGE_ETH_WEI ? wei : null;
   } catch {
     return null;
   }
@@ -117,8 +118,9 @@ export function quoteBridge(ethWei: bigint, signal?: AbortSignal): Promise<Bridg
   return request<BridgeQuote>(`/api/bridge/quote?ethWei=${ethWei.toString()}`, undefined, 15_000, signal);
 }
 
-export function quoteEthBridge(ethWei: bigint, signal?: AbortSignal): Promise<EthBridgeQuote> {
-  return request<EthBridgeQuote>(`/api/bridge/eth-quote?ethWei=${ethWei.toString()}`, undefined, 25_000, signal);
+export function quoteEthBridge(ethWei: bigint, payer?: Hex, signal?: AbortSignal): Promise<EthBridgeQuote> {
+  const query = `ethWei=${ethWei.toString()}${payer ? `&payer=${payer}` : ""}`;
+  return request<EthBridgeQuote>(`/api/bridge/eth-quote?${query}`, undefined, 25_000, signal);
 }
 
 export function convertBridge(txHash: Hex, signal?: AbortSignal): Promise<BridgePayout> {

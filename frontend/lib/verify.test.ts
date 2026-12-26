@@ -31,6 +31,10 @@ test("only the app's entrances can be returned to", () => {
 test("payments, receipts and booking links are never sent to the check", () => {
   for (const path of ["/", "/live", "/demo", "/verify", "/pay", "/receipt", "/bookings/new", "/bookings/0x1", "/bookings/0x1/dispute"]) assert.equal(isEntrance(path), false);
 });
+test("the bridge is an entrance that requires the simulated check", () => {
+  assert.equal(isEntrance("/bridge"), true);
+  assert.equal(nextAfter("/bridge"), "/bridge");
+});
 test("a changed stored value counts as not checked", () => {
   assert.equal(readOutcome("yes"), null);
   assert.equal(readOutcome(null), null);
