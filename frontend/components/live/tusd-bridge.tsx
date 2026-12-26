@@ -115,7 +115,7 @@ export function TusdBridgeScreen() {
 
   return (
     <Screen className="bridge-tusd">
-      <Bar title="Bridge from Sepolia" back="/top-up" here="wallet" />
+      <Bar title="Bridge" back="/top-up" here="wallet" />
       <main>
         <h1>Bridge from Sepolia<Dot /></h1>
         <p>Bring test ETH from Ethereum Sepolia, then convert it to tUSD on Optimism Sepolia.</p>

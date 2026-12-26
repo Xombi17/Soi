@@ -19,7 +19,7 @@ export type Visit = {
 export type Verdict = { to: string } | "wait" | "open";
 
 const needsLogin = ({ path, order }: Visit) =>
-  isEntrance(path) || path === VERIFY_HREF || path === "/move" || path === "/bridge" || (path === "/pay" && !order)
+  isEntrance(path) || path === VERIFY_HREF || path === "/activity" || path === "/move" || path === "/bridge" || (path === "/pay" && !order)
   || (path.startsWith("/bookings/") && !/^\/bookings\/0x/.test(path));
 
 export function gate(visit: Visit): Verdict {

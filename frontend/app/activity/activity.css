@@ -1,0 +1,22 @@
+.history .split-body > div > h2 { font-size: 1.25rem; margin-bottom: var(--s2); }
+.history-quiet { color: var(--quiet); font-size: 0.9375rem; }
+.history-none { display: grid; justify-items: start; gap: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s2); }
+
+.choice { display: flex; flex-wrap: wrap; gap: 0.375rem; min-width: 0; border: 0; padding: 0; }
+.choice label { position: relative; cursor: pointer; }
+/* Unseen but still the thing that is tapped and focused. */
+.choice input { position: absolute; inset: 0; z-index: 1; opacity: 0; margin: 0; cursor: pointer; }
+.choice span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.8125rem; border: 1.5px solid var(--ink); border-radius: 99rem; background: var(--card); font-weight: 700; font-size: 0.9375rem; }
+.choice input:checked + span { background: var(--ink); color: #fff; }
+.choice input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+
+.summary { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.summary h2 { font-size: 1.5rem; }
+.summary-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; font-variant-numeric: tabular-nums; }
+.summary-total b { font-size: clamp(2.5rem, 12vw, 3.5rem); font-weight: 800; letter-spacing: -0.05em; line-height: 1; overflow-wrap: anywhere; }
+.summary-total span { color: var(--quiet); }
+
+@media (min-width: 56rem) {
+  /* The list can run long, so both columns start at the top. */
+  .history > main { align-items: start; align-content: start; }
+}

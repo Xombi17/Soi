@@ -26,7 +26,7 @@ export const isFinished = ({ status, receipt }: Payment) =>
   status === "refunded" || status === "expired" || (status === "settled" && receipt !== undefined);
 
 const KEY = "ethcm.payments.v1";
-const MAX_PAYMENTS = 20;
+const MAX_PAYMENTS = 200;
 const EMPTY: readonly Payment[] = [];
 const STATUSES: readonly unknown[] = [...ORDER_STATUSES, "expired"];
 

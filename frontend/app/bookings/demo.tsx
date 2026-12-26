@@ -2,7 +2,7 @@
 import Link from "next/link";
 import scooter from "@/art/scooter.webp";
 import { useBookings, useNow } from "@/components/bookings";
-import { Art, Bar, Dot, Icon, Note, Screen } from "@/components/soi";
+import { Art, Bar, Dot, Icon, Note, Screen, Tabs } from "@/components/soi";
 import { ITEMS, statusWords, when, type ItemId } from "@/lib/bookings";
 import { usdc } from "@/lib/money";
 
@@ -45,6 +45,7 @@ export default function DemoBookings() {
           </>}
         </section>
       </main>
+      <Tabs here="bookings" />
     </Screen>
   );
 }
