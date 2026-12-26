@@ -40,7 +40,7 @@ export default function TopUp() {
       <main>
         <section className="split-lead">
           <h1>Top up<Dot /></h1>
-          <p>{wallet.connected ? <>You have <b aria-live="polite">{usdc(wallet.usdcMicro)} USDC</b> on Optimism{wallet.hasGas ? ", with ETH for fees." : ", but no ETH for fees."}</> : "Add USDC to pay shops and book local experiences."}</p>
+          <p>{wallet.connected ? <>You have <b aria-live="polite">{usdc(wallet.usdcMicro)} USDC</b> on Optimism{wallet.hasGas ? ", with ETH for fees." : ", but no ETH for fees."}</> : "Add USDC, or pay shops and local experiences with a token you already hold."}</p>
           <Art src={passes} first />
         </section>
         <section className="split-body">
