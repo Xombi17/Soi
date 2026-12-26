@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import passes from "@/art/passes.webp";
+import { Bridge } from "@/components/live/bridge";
 import { ConnectButton, useWallet } from "@/components/live/connect";
 import { Copy } from "@/components/live/copy";
 import { Art, Bar, Dot, Icon, Note, Screen } from "@/components/soi";
@@ -59,6 +60,7 @@ export function LiveTopUp() {
               )}
             </>
           )}
+          {QUICK && BOOKED && <Bridge />}
           {BOOKED && <ForBookings />}
           {QUICK && waiting && <Link className="btn go wide" href="/pay" transitionTypes={["back"]}>Back to your payment <Icon name="go" /></Link>}
         </section>

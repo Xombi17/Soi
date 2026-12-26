@@ -70,6 +70,7 @@ export function LiveWallet() {
                 </>
               )}
               {BOOKED && <BookingBalance />}
+              {QUICK && BOOKED && <Link className="btn line wide" href="/top-up#move">Move USDC <Icon name="go" /></Link>}
               <p className="mono" title={address}>{shortAddress(address)}</p>
               <div className="pair">
                 <Copy text={address} label="Copy address" />
