@@ -19,5 +19,5 @@ created: 2026-12-26
 
 ## Session Continuity
 
-**Stopped At:** Phase 2 done. Next: plan phase 3 (WalletConnect, real pay flow)
+**Stopped At:** Phase 2 done and mergedTest merged in. Next: plan phase 3 (WalletConnect, real pay flow on the mock backend)
 **Resume File:** None
