@@ -7,17 +7,17 @@ created: 2026-12-26
 
 ## Current Position
 
-**Status:** Phase 2 planned, ready to execute
+**Status:** Phase 2 in progress
 **Current Phase:** 2
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Phase 1 done and checked: health returns the mode on the built server
+**Last Activity Description:** Plan 02-01 done and checked: quote, settle and order work on the mock chain
 
 ## Progress
 
 **Phases Complete:** 1
-**Current Plan:** 02-01 (then 02-02)
+**Current Plan:** 02-02
 
 ## Session Continuity
 
-**Stopped At:** Phase 1 merged into varad; pull request to mergedTest opened
-**Resume File:** .planning/workstreams/backend/phases/02-all-routes-on-the-mock-client-quote-settle-order-booking-dis/02-01-PLAN.md
+**Stopped At:** 02-01 merged into varad; pull request 6 to mergedTest is open
+**Resume File:** .planning/workstreams/backend/phases/02-all-routes-on-the-mock-client-quote-settle-order-booking-dis/02-02-PLAN.md
