@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import cup from "@/art/cup.webp";
 import { useScene } from "@/components/bits-use";
-import { ModeMorph } from "@/components/mode-morph";
+import { ModeMorph, Roll } from "@/components/mode-morph";
 import { Art, Dot, Icon } from "@/components/soi";
 import { baht, satangToUsdcMicro, usdc } from "@/lib/money";
 
@@ -28,14 +28,6 @@ function Choices({ legend, names, at, onPick, className, punched }: Radios & { c
 
 export const Picker = (props: Radios) => <Choices {...props} className="pass-picker" />;
 export const Steps = ({ punched, ...rest }: Radios & { punched(i: number): boolean }) => <Choices {...rest} punched={punched} className="pass-steps" />;
-
-/** Keyed by its value, so only a character that changes rolls in. */
-export const Roll = ({ value }: { value: string }) => (
-  <>
-    <span className="roll" aria-hidden>{[...value].map((d, i) => <span key={`${i}${d}`}>{d}</span>)}</span>
-    <span className="sr">{value}</span>
-  </>
-);
 
 type PassProps = { id: string; className: string; serial: string; href: string; action: string; step: number; live?: boolean; seen?: boolean; ref?: Ref<HTMLElement>; children: ReactNode };
 
@@ -75,6 +67,7 @@ export function ModePay() {
 
   const satang = COFFEE_SATANG * BigInt(cups + 1);
   const price = baht(satang, true);
+  const dollars = usdc(satangToUsdcMicro(satang));
 
   return (
     <Pass ref={ref} id="quick-pay" className="pass-pay" serial="DEMO-0001" href="/scan" action="Scan to pay" step={step} live={live}>
@@ -84,12 +77,12 @@ export function ModePay() {
           <Art className="cup-more" src={cup} sizes={CUP_SIZES} />
           <Art className="cup" src={cup} sizes={CUP_SIZES} />
         </div>
-        <ModeMorph step={step} price={`฿${price}`} />
+        <ModeMorph step={step} price={`฿${price}`} usdc={dollars} />
       </div>
 
       <div className="pass-line">
         <Picker legend="How many coffees" names={CUPS} at={cups} onPick={(i) => { stop(); setCups(i); }} />
-        <p>฿<Roll value={price} /> = <Roll value={usdc(satangToUsdcMicro(satang))} /> USDC, sample price</p>
+        <p>฿<Roll value={price} />, sample price<span className="sr">, {dollars} USDC</span></p>
       </div>
 
       <Steps legend="Steps to pay" names={STEPS} at={step} punched={(i) => i <= step} onPick={(i) => { stop(); setStep(i); }} />

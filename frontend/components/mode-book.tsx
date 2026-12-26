@@ -6,7 +6,8 @@ import passes from "@/art/passes.webp";
 import scales from "@/art/scales.webp";
 import scooter from "@/art/scooter.webp";
 import { useScene } from "@/components/bits-use";
-import { Pass, Picker, Roll, Steps } from "@/components/mode-pay";
+import { Roll } from "@/components/mode-morph";
+import { Pass, Picker, Steps } from "@/components/mode-pay";
 import { Art, Dot } from "@/components/soi";
 import { ITEMS } from "@/lib/bookings";
 import { usdc } from "@/lib/money";
@@ -22,18 +23,32 @@ const SAYS = [
   "Report it within 24 hours and independent jurors decide who gets the money. There is a court fee.",
 ];
 
-/** Printed line art: ridge, tree, temple and chedi on one ground line. */
+/**
+ * Where the padlock hangs, in percent of the 3:2 box: always on orange, so the blue lock shows.
+ * Scooter: the front apron. Cooking: the ticket, clear of the pot. Tour: the orange ticket's punched hole.
+ */
+const LOCK = {
+  scooter: { left: "22.6%", top: "37%", width: "17%" },
+  cooking: { left: "8%", top: "12.5%", width: "18%" },
+  tour: { left: "20%", top: "34%", width: "17%" },
+};
+
+/** Printed line art on one ground line. The middle stays empty for the big picture, and sand fills hide the ridge. */
 const Skyline = () => (
   <svg className="skyline" viewBox="0 0 800 260" preserveAspectRatio="xMidYMax meet" aria-hidden>
-    <g className="line">
-      <path d="M0 150L70 112l34 16 76-62 40 34 30-14 82 64M250 138l86-90 34 30 24-12 70 66 40-20 62 34M520 148l54-36 36 18M720 152l40-26 40 20" />
-      <path d="M180 66l-6 34 18-8M336 48l-2 36 20-6" />
-      <path d="M92 258v-70M92 214l-30-26M92 202l32-30" />
-      <path d="M262 258v-58h150v58M248 200l90-54 90 54zM276 170l62-52 62 52M338 118v-18M248 200l-14-12M428 200l14-12M318 258v-34h40v34" />
-      <path d="M590 258v-28h160v28M604 230q4-26 26-30h80q22 4 26 30M628 200l6-18h72l6 18M640 182l5-18h50l5 18M650 164l5-18h30l5 18M658 146l6-22h12l6 22M670 124V34M658 66h24M662 86h16" />
-      <path d="M0 258h800" />
+    <path d="M0 178L64 140L104 158L188 88L236 128L268 112L330 160M188 88L206 130M64 140L74 162M470 150L548 104L590 126L664 74L800 158M548 104L562 134" />
+    <g className="solid">{[[96, 140, 30], [62, 164, 26], [130, 160, 27], [70, 132, 20], [122, 128, 20]].map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />)}</g>
+    <path className="trunk" d="M96 250V178M96 214L72 192M96 206L122 184" />
+    <g className="chedi">
+      <path className="solid" d="M598 226h184v24H598z" />
+      <path className="sand" d="M616 204h148v22H616zM634 204C636 168 664 160 670 130H710C716 160 744 168 746 204Z" />
+      <path d="M642 184H738M654 166H726" />
+      <path className="solid" d="M668 116h44v14h-44z" />
+      <path className="sand" d="M674 116L686 44H694L706 116Z" />
+      <path d="M678 96H702M681 76H699M684 58H696M690 44V14" />
+      <circle className="solid" cx="690" cy="12" r="5" />
     </g>
-    <path className="solid" d="M58 196c-30 4-42-30-16-38-8-30 32-44 46-22 20-22 56-2 42 22 30 4 24 40-6 38-12 18-52 18-66 0zM276 170l62-52 62 52-14 2-48-38-48 38zM644 182h52l-3-10h-46zM662 40l8-24 8 24zM318 258v-34q20-22 40 0v34zM648 258v-12q22-30 44 0v12z" />
+    <path d="M0 250H800" />
   </svg>
 );
 
@@ -55,7 +70,7 @@ export function ModeBook() {
           <Skyline />
           <div className="thing">
             {IDS.map((i, n) => <span key={i} data-on={n === at || undefined} data-was={n === was || undefined}><Art src={PICTURES[i]} sizes="(min-width: 56rem) 26vw, 55vw" /></span>)}
-            <i className="lock"><Art src={lock} sizes="(min-width: 56rem) 8vw, 17vw" /></i>
+            <i key={id} className="lock" style={LOCK[id]}><Art src={lock} sizes="(min-width: 56rem) 6vw, 16vw" /></i>
           </div>
           <div className="scales"><Art src={scales} sizes="(min-width: 56rem) 16vw, 32vw" /></div>
           <b className="pass-stamp" data-on={step === 1 || undefined}>Host paid</b>
