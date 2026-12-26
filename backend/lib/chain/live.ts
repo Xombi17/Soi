@@ -6,21 +6,19 @@ import {
   type Chain,
   createPublicClient,
   createWalletClient,
-  getAddress,
   http,
-  isAddress,
   isAddressEqual,
   parseEventLogs,
   TransactionReceiptNotFoundError,
   type Transport,
   WaitForTransactionReceiptTimeoutError,
-  zeroAddress,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { optimism, optimismSepolia } from "viem/chains";
 
 import { ApiException } from "@/lib/errors";
 
+import { chainError, contractAddress, required, rpcUrl } from "./settings";
 import { TREASURY_ABI } from "./treasury-abi";
 import type { ChainClient, ChainOrder, ChainOrderStatus, ExpectedPayment } from "./types";
 
@@ -43,17 +41,11 @@ const SEND_ATTEMPTS = 3;
 // Another tx of the operator holds the nonce this one was given.
 const NONCE_CLASH = /nonce too low|replacement transaction underpriced|already known/i;
 
-export type LiveChainClient = ChainClient & {
+/** Quick Pay only: booking has its own client in booking-live.ts. */
+export type LiveChainClient = Pick<ChainClient, "mode" | "treasury"> & {
   /** Rejects unless the RPC is on the configured chain and the contract has code. */
   check(): Promise<void>;
 };
-
-// Setting errors name the setting and never the value: two of them are secrets.
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is required in live mode`);
-  return value;
-}
 
 export function configuredChain(): Chain {
   const id = process.env.TREASURY_CHAIN_ID || String(optimism.id);
@@ -63,19 +55,7 @@ export function configuredChain(): Chain {
 }
 
 export function configuredTreasury(): Hex {
-  const value = required("TREASURY_ADDRESS");
-  if (!isAddress(value) || value === zeroAddress) {
-    throw new Error("TREASURY_ADDRESS is not a valid contract address");
-  }
-  return getAddress(value);
-}
-
-function configuredRpcUrl(): string {
-  const url = required("OPTIMISM_RPC_URL");
-  if (!/^https?:\/\//.test(url) || !URL.canParse(url)) {
-    throw new Error("OPTIMISM_RPC_URL is not an http(s) URL");
-  }
-  return url;
+  return contractAddress("TREASURY_ADDRESS");
 }
 
 function operatorAccount() {
@@ -90,16 +70,8 @@ function operatorAccount() {
   }
 }
 
-function chainError(message: string, cause?: unknown): ApiException {
-  return Object.assign(new ApiException("CHAIN_ERROR", message), { cause });
-}
-
 function notFound(): never {
   throw new ApiException("TX_NOT_FOUND", "no matching payment in that transaction");
-}
-
-function noBooking(): never {
-  throw chainError("live booking is not implemented yet");
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -108,10 +80,10 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export function createLiveChain({ transport }: { transport?: Transport } = {}): LiveChainClient {
   const chain = configuredChain();
   const contract = configuredTreasury();
-  const rpcUrl = configuredRpcUrl();
+  const url = rpcUrl("OPTIMISM_RPC_URL");
   const account = operatorAccount();
 
-  const rpc = transport ?? http(rpcUrl);
+  const rpc = transport ?? http(url);
   const reader = createPublicClient({ chain, transport: rpc });
   const writer = createWalletClient({ account, chain, transport: rpc });
 
@@ -275,18 +247,6 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
           await reader.simulateContract(call);
           return writer.writeContract({ ...call, nonce });
         });
-      },
-    },
-
-    // Phase 4 replaces this.
-    booking: {
-      chainId: 42161,
-      contract: zeroAddress,
-      async getBooking() {
-        noBooking();
-      },
-      async arbitrationCost() {
-        noBooking();
       },
     },
 

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import type { Hex, Quote, QuoteRequest, QuoteResponse } from "@ethcm/api";
+import { quoteTypedData } from "@ethcm/contracts";
 import { concat, keccak256, stringToBytes, toHex } from "viem";
 import { generatePrivateKey, type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 
@@ -11,22 +12,6 @@ import { parseDecimal } from "@/lib/money";
 import { parseQr } from "@/lib/qr";
 import { type Rate, usdcForSatang } from "@/lib/rate";
 import type { Store } from "@/lib/store";
-
-/** Spec 3.1. @ethcm/contracts replaces this once it exists. */
-export const QUOTE_TYPED_DATA = {
-  domain: { name: "PromptPayTreasury", version: "1" },
-  types: {
-    Quote: [
-      { name: "orderId", type: "bytes32" },
-      { name: "payer", type: "address" },
-      { name: "qrCommitment", type: "bytes32" },
-      { name: "thbSatang", type: "uint256" },
-      { name: "tokenAmount", type: "uint256" },
-      { name: "expiry", type: "uint256" },
-    ],
-  },
-  primaryType: "Quote",
-} as const;
 
 const MAX_TOKEN_AMOUNT = 5_000_000n;
 const QUOTE_TTL_SECONDS = 120;
@@ -85,7 +70,9 @@ export async function createQuote(
   { chain, store, rate: getRate, now }: QuoteDeps,
   { qrPayload, thbAmount, payer }: QuoteRequest,
 ): Promise<QuoteResponse> {
-  const qr = parseQr(qrPayload);
+  // The parser trims, so the commitment must cover the trimmed string too.
+  const payload = qrPayload.trim();
+  const qr = parseQr(payload);
   if (!isAllowedProxy(qr.proxyId)) {
     throw new ApiException("NOT_ALLOWED", "this QR is not on the demo allowlist");
   }
@@ -99,18 +86,20 @@ export async function createQuote(
 
   const orderId = toHex(randomBytes(32));
   const salt = toHex(randomBytes(32));
-  const qrCommitment = keccak256(concat([salt, toHex(stringToBytes(qrPayload))]));
+  const qrCommitment = keccak256(concat([salt, toHex(stringToBytes(payload))]));
   const expiry = BigInt(now() + QUOTE_TTL_SECONDS);
 
-  const signature = await quoteSigner(chain.mode).signTypedData({
-    ...QUOTE_TYPED_DATA,
-    domain: {
-      ...QUOTE_TYPED_DATA.domain,
-      chainId: chain.treasury.chainId,
-      verifyingContract: chain.treasury.contract,
-    },
-    message: { orderId, payer, qrCommitment, thbSatang: satang, tokenAmount, expiry },
-  });
+  const { chainId, contract } = chain.treasury;
+  const signature = await quoteSigner(chain.mode).signTypedData(
+    quoteTypedData(chainId, contract, {
+      orderId,
+      payer,
+      qrCommitment,
+      thbSatang: satang,
+      tokenAmount,
+      expiry,
+    }),
+  );
 
   const quote: Quote = {
     orderId,

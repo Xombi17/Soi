@@ -1,6 +1,6 @@
 # backend
 
-API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism; it is not tested against a deployed contract yet, and booking status and dispute are not live. State is in Upstash Redis when it is configured, else in memory, where a restart loses it.
+API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism ([Testnet payment](#testnet-payment)), and `BOOKING_MODE=live` the booking contract on Arbitrum ([Live booking](#live-booking)). No payment has been run through this server on a real chain yet, and the booking contract is not deployed. State, the mock chain's orders included, is in Upstash Redis when it is configured, else in memory, where a restart loses it and instances do not share it. Either live mode needs Redis.
 
 ## Run
 
@@ -25,10 +25,10 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `GET /api/health` | |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
-| `POST /api/booking`, `GET /api/booking/:id` | Status is always `none` on mock. |
+| `POST /api/booking`, `GET /api/booking/:id` | Status is always `none` on mock booking. |
 | `GET /api/booking/:id/terms` | The exact bytes `termsHash` covers. |
-| `POST /api/booking/:id/evidence` | Up to 20 per booking. `GET` on the returned URI serves `{name, description}`. |
-| `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. |
+| `POST /api/booking/:id/evidence` | Up to 20 per booking. `GET` on the returned URI serves `{name, description}`: the description is Markdown, the payer's text quoted line by line, then the stored terms. |
+| `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 
 Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
 
@@ -52,8 +52,121 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
 | `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. |
 | `TREASURY_CHAIN_ID` | `10` | Mainnet. `11155420` is Optimism Sepolia. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | empty | Both: state is in Redis. Neither: memory, in `mock` only. One alone is an error. |
+| `BOOKING_MODE` | `CHAIN_MODE` | `mock` or `live`, for booking alone. If Quick Pay goes live first, set `mock`, or the booking routes answer `CHAIN_ERROR`. |
+| `BOOKING_CHAIN_ID` | `42161` | Live booking. `421614` is Arbitrum Sepolia. |
+| `BOOKING_ADDRESS`, `ARBITRUM_RPC_URL` | empty | Required for live booking. |
+| `BOOKING_FROM_BLOCK` | empty | Required for live booking: the contract's deploy block. The public RPCs refuse a log range over 10,000,000 blocks (about 33 days). |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | empty | Both: state is in Redis. Neither: memory, only when both modes are `mock`. One alone is an error. |
 | `PUBLIC_API_URL` | origin of `req.url` | Base of `termsUri` and `evidenceUri`. `next start` puts `localhost` there, so set this if clients use another address. |
-| `FRONTEND_ORIGIN` | `http://localhost:3000` | The one origin CORS allows. Read at build time, so set it where the build runs. |
+| `FRONTEND_ORIGIN` | `http://localhost:3000` | Origins CORS allows, comma separated, each written as a browser sends it (`https://host`). Anything else fails the build. For the deployed API: `https://ethchiangmai.vercel.app,http://localhost:3000`. Read at build time, so set it where the build runs. |
 
-Request and response types for the frontend: `@ethcm/api` (`shared/api`). Deploy is planned as its own Vercel project with root directory `backend`; not deployed yet.
+`GET /api/health` describes Quick Pay only. `smoke.sh URL` expects both modes on mock.
+
+## Testnet payment
+
+`backend/scripts/pay-testnet.mjs` pays one quote on Optimism Sepolia through a live-mode server, settles it twice and proves the result on chain: the order is `Settled`, there is one each of the `PaymentReceived`, `ProcessingStarted` and `Settled` events, and the USDC moved to the treasury wallet. It spends test USDC and test ETH only. The THB payout is simulated: no money is sent.
+
+1. In `backend/.env.local` (ignored by git), set the four secrets. The two keys must be the ones the deployed contract names: quote signer `0x0B0D130f8123856c1Bc69E4c8219F51AF74779Bf`, operator `0xf9492B2a471Fe73137e5a44431003Be47e3cA670`. The operator pays the gas of both settlement transactions.
+
+   ```
+   QUOTE_SIGNER_KEY=
+   OPERATOR_KEY=
+   UPSTASH_REDIS_REST_URL=
+   UPSTASH_REDIS_REST_TOKEN=
+   ```
+
+2. In `backend/.env.testnet.local` (ignored by git), set the key of a payer wallet of its own, not the operator's:
+
+   ```
+   TEST_PAYER_KEY=
+   ```
+
+   That wallet needs at least 0.0005 Optimism Sepolia ETH, and test USDC from https://faucet.circle.com (network: OP Sepolia). 20 THB is about 0.6 USDC.
+
+3. First terminal, from the repo root. These settings win over the same names in `.env.local`. `BOOKING_MODE=mock` is required: without it booking follows `CHAIN_MODE`, and the booking routes fail.
+
+   ```bash
+   pnpm install
+   pnpm --filter @ethcm/backend build
+   CHAIN_MODE=live BOOKING_MODE=mock \
+   TREASURY_CHAIN_ID=11155420 \
+   TREASURY_ADDRESS=0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0 \
+   OPTIMISM_RPC_URL=https://sepolia.optimism.io \
+   ALLOWED_QR_OR_WALLETS=0066000000000 \
+   pnpm --filter @ethcm/backend start
+   ```
+
+4. Second terminal, from the repo root:
+
+   ```bash
+   TREASURY_ADDRESS=0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0 \
+   node --env-file=backend/.env.testnet.local backend/scripts/pay-testnet.mjs
+   ```
+
+Optional: `API_URL` (default `http://localhost:3001`), `OPTIMISM_SEPOLIA_RPC_URL` (default `https://sepolia.optimism.io`), `THB_AMOUNT` (default `20`) and `QR_PAYLOAD` (default: the demo QR above; the server must allow its proxy id).
+
+If a run stops after the payment was sent, it prints the command that finishes it, which needs no key:
+
+```bash
+TREASURY_ADDRESS=0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0 \
+node backend/scripts/pay-testnet.mjs settle <orderId> <txHash>
+```
+
+Refunds open 60 s after payment on this deploy: until the server starts processing, the payer may call `refund(orderId)` on the contract, and after that only once 600 s of processing have passed.
+
+## Live booking
+
+`BOOKING_MODE=live` reads the `ProtectedBooking` contract on Arbitrum. It has only run against a fake RPC: the contract does not exist yet, and the `bookings` getter and `BookingStatusChanged` event it expects are a proposal.
+
+Order of calls:
+
+1. `POST /api/booking`.
+2. From the payer's wallet, `approve` the USDC to the booking contract, then `offer`; from the seller's wallet, `accept`. Pass `bookingId`, `termsHash`, `serviceTime`, `acceptDeadline` and `complaintWindow` from the response unchanged, and `seller` and the amount as sent in the request. The amount is in 6-decimal units: `"1.00"` is `1000000`. A booking offered with another `termsHash` gets no dispute tx; a wrong amount is not caught by the API.
+3. `POST /api/booking/:id/evidence`.
+4. `POST /api/booking/:id/dispute`, then send the returned `tx` from the payer's wallet.
+5. Send the evidence transaction, below.
+
+### The evidence transaction
+
+Jurors see only the events of the Kleros EvidenceModule, not the string given to `dispute`.
+
+1. Once `dispute` is mined, poll `GET /api/booking/:id` until `disputeId` is there.
+2. `GET` the `evidenceUri` and take the body as text.
+3. From the payer's wallet, on the chain of `tx.chainId`, value 0, send `submitEvidence(uint256 disputeId, string text)` to the EvidenceModule:
+
+| Chain | EvidenceModule |
+| --- | --- |
+| 421614 (Arbitrum Sepolia) | `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397` |
+| 42161 (Arbitrum One) | `0x48e052B4A6dC4F30e90930F1CeaAFd83b3981EB3` |
+
+Send it at once: the evidence period is 15 minutes in court 8 and 10 in court 34. Evidence sent before the dispute exists is lost. It is public and permanent, so use demo data only.
+
+The ruling is read on each `GET /api/booking/:id`, so a client asks about every 15 s. `ruled` is final; before that a status may step back for one poll.
+
+### Scripts
+
+`node backend/scripts/watch-dispute.mjs <sepolia|one> <disputeId>` shows the period, the ruling and the next call. Read only, no key. `RPC_URL` replaces the public RPC.
+
+`backend/scripts/booking-testnet.mjs` takes one booking to a filed dispute on Arbitrum Sepolia, through a running API whose links are https. It has not run against a contract.
+
+```bash
+node backend/scripts/booking-testnet.mjs                                    # file a dispute and submit the evidence
+node backend/scripts/booking-testnet.mjs evidence <bookingId> <evidenceUri> # only the evidence transaction
+node backend/scripts/booking-testnet.mjs check <bookingId>                  # once ruled: do the payments match?
+```
+
+Settings, from the shell: `API_URL`, `BOOKING_ADDRESS`, `TEST_PAYER_KEY` (not for `check`), `TEST_SELLER_KEY` (filing only), and optionally `ARBITRUM_SEPOLIA_RPC_URL`. Filing needs 0.002 ETH and 1 USDC on the payer, 0.0002 ETH on the seller. Never commit a key.
+
+### If a dispute is stuck
+
+Court 8 on Sepolia is moved along by a third-party keeper. If it stops, anyone may make these calls and pay only gas (from the deployed source; not run by us):
+
+| Step | Call |
+| --- | --- |
+| Draw jurors | `passPhase()` on SortitionModule `0xbAA5068F0bD1417046250A3eDe2B1F27e31383BD` (staking to generating, then to drawing; staking lasts at least 30 minutes), then `draw(disputeId, 10)` on KlerosCore `0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479` |
+| Next period | `passPeriod(disputeId)` on KlerosCore: after 15 minutes of evidence; after commit and vote (sooner once all votes are cast); after 22.5 minutes of appeal if nobody funds one |
+| Finish | `executeRuling(disputeId)` on KlerosCore |
+
+Only the drawn juror can vote. If it stays silent, the ruling is presumably 0, which pays the seller.
+
+Request and response types for the frontend: `@ethcm/api` (`shared/api`). Deployed in mock mode at https://ethchiangmai-api.vercel.app (Vercel project `ethchiangmai-api`, root directory `backend`).

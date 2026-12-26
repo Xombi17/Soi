@@ -1,11 +1,12 @@
 import type { Hex, QuoteRequest, QuoteResponse } from "@ethcm/api";
+import { quoteTypedData } from "@ethcm/contracts";
 import { concat, keccak256, recoverTypedDataAddress, stringToBytes, toHex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/quote/route";
 import { createMockChain } from "@/lib/chain/mock";
-import { createQuote, QUOTE_TYPED_DATA, type QuoteDeps, type StoredOrder } from "@/lib/quote";
+import { createQuote, type QuoteDeps, type StoredOrder } from "@/lib/quote";
 import type { Rate } from "@/lib/rate";
 import { createMemoryStore } from "@/lib/store/memory";
 
@@ -29,24 +30,15 @@ function setup(thbPerUsdc = "33.80") {
 }
 
 function signerOf({ quote, signature }: QuoteResponse): Promise<Hex> {
-  return recoverTypedDataAddress({
-    ...QUOTE_TYPED_DATA,
-    domain: {
-      name: "PromptPayTreasury",
-      version: "1",
-      chainId: 10,
-      verifyingContract: "0x1111111111111111111111111111111111111111",
-    },
-    message: {
-      orderId: quote.orderId,
-      payer: quote.payer,
-      qrCommitment: quote.qrCommitment,
-      thbSatang: BigInt(quote.thbSatang),
-      tokenAmount: BigInt(quote.tokenAmount),
-      expiry: BigInt(quote.expiry),
-    },
-    signature,
+  const data = quoteTypedData(10, "0x1111111111111111111111111111111111111111", {
+    orderId: quote.orderId,
+    payer: quote.payer,
+    qrCommitment: quote.qrCommitment,
+    thbSatang: BigInt(quote.thbSatang),
+    tokenAmount: BigInt(quote.tokenAmount),
+    expiry: BigInt(quote.expiry),
   });
+  return recoverTypedDataAddress({ ...data, signature });
 }
 
 beforeEach(() => {
@@ -104,6 +96,16 @@ describe("createQuote", () => {
     );
     expect(JSON.stringify(stored)).not.toContain(DEMO_PROXY);
     expect(JSON.stringify(stored)).not.toContain(qrPayload());
+  });
+
+  it("commits to the same trimmed string it parsed", async () => {
+    const { quote, deps } = setup();
+    const res = await quote({ qrPayload: ` \n${qrPayload()}\r\n ` });
+    const stored = await deps.store.get<StoredOrder>(`order:${res.quote.orderId}`);
+
+    expect(res.quote.qrCommitment).toBe(
+      keccak256(concat([stored!.salt, toHex(stringToBytes(qrPayload()))])),
+    );
   });
 
   it("gives every quote a new order id and commitment", async () => {

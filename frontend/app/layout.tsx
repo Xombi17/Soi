@@ -1,33 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Anuphan, Host_Grotesk } from "next/font/google";
+import { Anuphan, Figtree, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
-import { Mark, Room } from "@/components/light";
-import { Tabs } from "@/components/tabs";
+import { BookingsProvider } from "@/components/bookings";
+import { Toasts } from "@/components/toast";
 import { APP_NAME } from "@/lib/config";
 import { StoreProvider } from "@/lib/store";
 import "@/styles/tokens.css";
 import "./globals.css";
+import "@/styles/motion.css";
 
-const host = Host_Grotesk({ subsets: ["latin"], variable: "--font-host", display: "swap" });
+const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 const thai = Anuphan({ subsets: ["thai"], variable: "--font-thai", display: "swap" });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME}: scan a Thai QR, pay with USDC`,
-  description: "A demo that turns a baht QR into a USDC payment. The payout to the shop is simulated.",
+  title: `${APP_NAME}: one wallet, two ways to travel`,
+  description: "Scan a Thai QR or protect a booking, with the token you already hold. A demo: payouts to shops are simulated.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#000000" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f8f5eb" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${host.variable} ${thai.variable}`}>
-      <body>
-        <StoreProvider>
-          <Room />
-          <header className="strip"><b><Mark />{APP_NAME}</b><span>Demo: shops are not paid</span></header>
-          {children}
-          <Tabs />
-        </StoreProvider>
-      </body>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${thai.variable}`}>
+      <body><StoreProvider><BookingsProvider>{children}</BookingsProvider></StoreProvider><Toasts /></body>
     </html>
   );
 }

@@ -10,14 +10,26 @@ created: 2026-12-26
 **Status:** Phase 3 in progress
 **Current Phase:** 3
 **Last Activity:** 2026-12-26
-**Last Activity Description:** 03-01 (Redis) and 03-02 (live Optimism client) done and merged; 391 tests pass
+**Last Activity Description:** 04-01 and 04-03 built, reviewed and deployed in mock mode; frontend deployed
 
 ## Progress
 
 **Phases Complete:** 2
-**Current Plan:** 03-03 (blocked: pull requests 6 and 7, Piyush's contract)
+**Current Plan:** 03-03, task 3 (code done; Varad runs the payment)
 
 ## Session Continuity
 
-**Stopped At:** Before 03-03. Nothing has run against a deployed contract
-**Resume File:** .planning/workstreams/backend/phases/ (03-01, 03-02, 03-03)
+**Stopped At:** 03-03 task 3, waiting for the output of `pay-testnet.mjs`. Team view: `.planning/CHECKLIST.md`
+**Resume File:** .planning/workstreams/backend/phases/03-real-optimism-client-settle-sequence-redis-lock-deploy-to-ve/03-03-PLAN.md
+
+**Next, in order:**
+1. Phase 4: 04-01 and 04-03 are done, merged into `varad` and deployed in mock mode (16:37: remote smoke 19 of 19, CORS for both frontends). 04-02 comes last.
+   Pull requests 9 and 10 are merged: `main` is `8f6fce7`, and the frontend is deployed from it. Phase 4 work (04-01, 04-03, CORS) is only on `varad`: open a pull request to `mergedTest`.
+2. 03-03 task 3: code merged into `varad` (`origin/piyush` at `8055f7b` included). Varad runs the payment, because agents may not use the keys: `backend/README.md`, "Testnet payment". Then record the tx hashes in `03-03-SUMMARY.md`. The operator wallet has 0.003 test ETH.
+3. 03-03 task 4, mainnet: ask Varad first. If Quick Pay goes live before booking, set `BOOKING_MODE=mock`.
+4. 04-02 when `ProtectedBooking` is on Arbitrum Sepolia. File the dispute by 02:00, 04:00 at the latest: court 8 usually rules in 60 to 95 min. Court 34 on Arbitrum One needs about 18 h for the appeal period alone, so not before the deadline.
+
+**Deploying the frontend:** Vercel project `ethchiangmai`, root directory `frontend`, https://ethchiangmai.vercel.app, GitHub not connected. Same steps as the backend, with that project name.
+
+**Deploying:** Vercel project `ethchiangmai-api`, root directory `backend`, GitHub disconnected. Deploy from a clean worktree at the repo root with `vercel link --yes --project ethchiangmai-api`, then `vercel deploy --prod --yes`. `vercel link` edits `.gitignore` and may add a root `vercel.json`: discard both. After a deploy wait about 30 seconds before `smoke.sh URL` (from a checkout with packages installed): the old deployment still answers some requests at first.
+
