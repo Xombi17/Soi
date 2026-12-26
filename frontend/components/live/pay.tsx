@@ -41,7 +41,7 @@ function Flow() {
   if (id) return <Tracking key={id} id={id} retry={retry} />;
   if (!scanned) return <Blank />;
   const switchToTestShop = (satang: bigint) => {
-    const next = { payload: demoPayload(satang), satang };
+    const next = { payload: demoPayload(satang), satang, originalPayload: scanned.originalPayload ?? scanned.payload };
     saveScanned(next);
     setStart({ scanned: next, unfinished: undefined });
     window.scrollTo(0, 0);
