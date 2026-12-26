@@ -9,8 +9,8 @@ created: 2026-12-26
 
 **Status:** In progress
 **Current Phase:** Phase 4 - ProtectedBooking, tests, dispute template, on Arbitrum Sepolia
-**Last Activity:** 2026-12-26 17:22 +07
-**Last Activity Description:** ProtectedBooking implemented (28 tests; 55 Foundry total), deployed on Arbitrum Sepolia at 0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e block 341183149 with templateId 216 and 3-word extraData; smoke booking released; @ethcm/contracts updated (ABI, address, deployBlock, 12 tests). Court 8 dispute pending via Varad backend; mainnet awaits approval.
+**Last Activity:** 2026-12-26 17:47 +07
+**Last Activity Description:** Refund timing verified on live Optimism Sepolia 60s treasury (early refund revert, 60s refund success, Processing refund revert, post-timeout refund success; team signer/operator/600s timeout restored). PR #13 open piyush->mergedTest. Court 8 dispute 260 filed with evidence, ruling pending; backend live flow pending; mainnet out of scope.
 
 ## Progress
 
@@ -19,5 +19,5 @@ created: 2026-12-26
 
 ## Session Continuity
 
-**Stopped At:** Arbitrum Sepolia ProtectedBooking deployed, template registered (id 216), on-chain offer/accept/release smoke passed; repo changes and shared ABI committed locally, ready to push.
+**Stopped At:** Testnet contracts + templates live; Court 8 dispute 260 with evidence awaiting ruling; refund-timing checks passed on OP Sepolia; PR #13 open; mainnet out of scope.
 **Resume File:** None

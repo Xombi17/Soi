@@ -15,8 +15,9 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `PromptPayTreasury` implemented/tested (SPEC 3.1, 27 tests): EIP-712 quotes, optional permit with allowance fallback, refund rules, operator/owner functions, pause.
 - `ProtectedBooking` implemented/tested/deployed (28 tests): agreed getter/event, 3-word `extraData` (kit 1), template registered in constructor, rule never reverts for rulings 0–3 and is idempotent after Ruled.
 - `@ethcm/contracts`: `addresses.json` (with deployBlock/templateId), generated `abi/PromptPayTreasury.json` + `abi/ProtectedBooking.json`, EIP-712 helpers, 12 tests.
-- Mainnet not deployed (requires explicit approval and Varad's testnet payment first).
+- Mainnet is out of scope for now; not deployed.
 - `extraData` 3-word encoding agreed by all three (Shreysh commit `338fb1f`); shared `docs/SPEC.md` edit pending the user's separate PR go-ahead.
+- PR #13 open for `piyush → mergedTest`.
 
 ## Deployments
 
@@ -25,12 +26,14 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - USDC `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`; owner `0x287Ff3c4Be754b9A505d8d0eF7C109D53e156808`; treasury `0xe1e4c4c2E05d601e3601d6f1b1F0Ff8049D8113E`
 - quoteSigner `0x0B0D130f8123856c1Bc69E4c8219F51AF74779Bf`; operator `0xf9492B2a471Fe73137e5a44431003Be47e3cA670`; refundDelay 60s; processingTimeout 600s; cap 5,000,000 units.
 - Deploy tx/smoke txs in `blockchain/README.md`.
+- Refund timing verified on-chain: early refund reverted; refund after the 60s timer worked; refund during Processing reverted; refund after the timeout worked. Team signer/operator and 600s timeout were restored after the test.
 
 ### Arbitrum Sepolia (421614)
 - `ProtectedBooking`: `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` (deployBlock 341183149; deploy tx `0x230596c5...4a5f30`)
 - USDC `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d`; KlerosCore `0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479`; registry `0xe763d31Cb096B4bc7294012B78FC7F148324ebcb`; courtId 8; minJurors 3; templateId 216; extraData = `abi.encode(uint256(8), uint256(3), uint256(1))`.
 - Templates: `script/templates/booking-template.arbitrumSepolia.json` + `booking-mappings.json`; policyURI `/ipfs/QmTaZuQjJT9NZCYsqyRmEwLb1Vt3gme1a6BS4NQLiWXtH2`; answers labelled 1 pay seller, 2 refund payer, 3 split.
-- Smoke booking released (0.1 USDC, tx hashes in README). Court 8 dispute pending via Varad's backend; frontend sends `submitEvidence` as a second tx from payer wallet.
+- Smoke booking released (0.1 USDC, tx hashes in README). Court 8 test dispute `260` filed with evidence submitted; awaiting ruling. Varad's backend live booking flow can now use the contract; frontend sends `submitEvidence` as a second tx from payer wallet.
+- Mainnet is out of scope for now (testnet only).
 
 ## Stack and traps
 
