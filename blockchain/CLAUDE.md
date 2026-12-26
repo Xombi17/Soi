@@ -44,4 +44,6 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `foundry.toml` has fs_permissions read `./script/templates` for the deploy script; `forge install` tracks `lib/forge-std` as a submodule.
 - Flow check GUI: `blockchain/flow-gui/` static blueprint monitor; serve with `python3 -m http.server 4173 --bind 127.0.0.1` and open `/blockchain/flow-gui/`. Read-only RPC, no wallet, no build deps; auto-refresh 10s.
 - Keys only in `blockchain/.env` (gitignored, mode 600); Forge loads it automatically for scripts. Never print or commit it.
+- Team treasury is live; don't change quoteSigner/operator/processingTimeout without telling Varad (current team keys 0x0B0D…79Bf / 0xf949…A670, 600s). Payer wallet 0x86C2…aFe1 is shared with Varad—coordinate before sending.
+- Open docs PRs #22 (SPEC 3.2 + 3-word extraData) and #23 (README contracts section); flow GUI is on the `piyush` branch.
 - Never hand-edit `shared/contracts/abi/*.json`; regenerate with `sync-abi.mjs`.
