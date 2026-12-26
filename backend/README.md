@@ -27,7 +27,8 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `GET /api/health` | In live mode, 503 unless the RPC is on the chain, the address has code and both keys are the ones the contract names. The log says which failed. |
 | `POST /api/quote/preview` | Send `{qrPayload, thbAmount?}` without a wallet to estimate any valid tag 29 THB transfer. Returns `thbSatang`, `tokenAmount` and included `feeMicro` as decimal strings, plus `rate` and `eligible`. Both USDC fields use micro-units. Eligibility requires an approved recipient and at most 5 USDC. No order or signature is created. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
-| `GET /api/bridge/quote?ethWei=<wei>` | Bridge-page quote: reads `tusdPerEth()` from `EthToTusdSwap` on OP Sepolia and returns `chainId`, `ethWei`, `tusdOut`, `tusdPerEth`, `tusdDecimals: 6`, `swap`, `tusd` and `portalUrl`. `ethWei` is a positive decimal string up to 1,000 ETH. Rate cached 30 s; failures return `CHAIN_ERROR`. Limit 30/min. |
+| `GET /api/bridge/quote?ethWei=<wei>` | tUSD swap quote: reads `tusdPerEth()` from `EthToTusdSwap` on OP Sepolia and returns `chainId`, `ethWei`, `tusdOut`, `tusdPerEth`, `tusdDecimals: 6`, `swap` and `tusd`. `ethWei` is a positive decimal string up to 1,000 ETH. Rate cached 30 s; failures return `CHAIN_ERROR`. Limit 30/min. |
+| `GET /api/bridge/eth-quote?ethWei=<wei>` | Direct bridge quote: requests a fresh signed Wormhole Executor quote for Ethereum Sepolia (10002) → OP Sepolia (10005), reads the source core `messageFee()`, and returns the signed quote, relayer addresses, execution fee, message fee and total value in wei. Same input rules and `bridge` 30/min limit; failures return `CHAIN_ERROR`. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
 | `GET /api/order/:id/payout` | The stored ref and transRefHash plus current rail settings and simulation metadata including `provider`, `mode`, `ref`, `simulated`, `message`. Always `SIMULATED: no money was sent`. |
 | `GET /api/bank/health` | Bank rail health. In sandbox mode it asks the provider for an OAuth token. 503 when it fails or credentials are missing. |
@@ -82,6 +83,7 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. |
 | `TREASURY_CHAIN_ID` | `10` | Mainnet. `11155420` is Optimism Sepolia. |
 | `BRIDGE_RPC_URL` | `https://sepolia.optimism.io` | Optional OP Sepolia RPC used only by `GET /api/bridge/quote` to read the tUSD swap rate. |
+| `ETHEREUM_SEPOLIA_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` | Optional Ethereum Sepolia RPC used by `GET /api/bridge/eth-quote` to read Wormhole's `messageFee()`. |
 | `BOOKING_MODE` | `CHAIN_MODE` | `mock` or `live`, for booking alone. If Quick Pay goes live first, set `mock`, or the booking routes answer `CHAIN_ERROR`. |
 | `BOOKING_CHAIN_ID` | `42161` | Live booking. `421614` is Arbitrum Sepolia. |
 | `BOOKING_ADDRESS`, `ARBITRUM_RPC_URL` | empty | Required for live booking. |

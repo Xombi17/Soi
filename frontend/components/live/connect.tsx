@@ -6,7 +6,7 @@ import { useBalance, useConnect, useConnection, useConnectors, useDisconnect, us
 import { toast } from "@/components/toast";
 import { USDC_ABI } from "@/lib/live/abi";
 import { BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS } from "@/lib/live/booking/chain";
-import { CHAIN_ID, USDC_ADDRESS } from "@/lib/live/chain";
+import { CHAIN_ID, ETH_SEPOLIA_CHAIN_ID, ETH_SEPOLIA_USDC_ADDRESS, USDC_ADDRESS } from "@/lib/live/chain";
 import { isRejected } from "@/lib/live/errors";
 
 export const shortAddress = (a: Hex) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -30,6 +30,7 @@ function useBooted(busy: boolean) {
 const CHAINS = {
   quickpay: { chainId: CHAIN_ID, usdc: USDC_ADDRESS },
   booking: { chainId: BOOKING_CHAIN_ID, usdc: BOOKING_USDC_ADDRESS },
+  bridgeSource: { chainId: ETH_SEPOLIA_CHAIN_ID, usdc: ETH_SEPOLIA_USDC_ADDRESS },
 } as const;
 
 export function useWallet(chain: keyof typeof CHAINS = "quickpay") {
