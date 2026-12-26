@@ -7,11 +7,14 @@ const AGENT_TIMEOUT_MS = 60_000;
 
 const path = (id: Hex, end: string) => `/api/booking/${encodeURIComponent(id)}/${end}`;
 
+// The API's first address. Evidence links already on chain use it and cannot change.
+const FIRST_API = "https://ethchiangmai-api.vercel.app";
+
 /** Whether `uri` is an evidence link of this booking on our own API. */
 function isEvidenceUri(id: Hex, uri: string): boolean {
   const base = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
-  const start = `${base}/api/booking/`;
-  if (!base || !uri.startsWith(start)) return false;
+  const start = [base, FIRST_API].map((api) => `${api}/api/booking/`).find((s) => uri.startsWith(s));
+  if (!base || !start) return false;
   const found = /^(0x[0-9a-fA-F]{64})\/evidence\?e=0x[0-9a-fA-F]{64}$/.exec(uri.slice(start.length));
   return found?.[1].toLowerCase() === id.toLowerCase();
 }

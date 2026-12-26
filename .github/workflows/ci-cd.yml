@@ -20,7 +20,7 @@ env:
   VERCEL_BACKEND_PROJECT_ID: prj_KehcaoE3SvTTDdNIvTdlaejOsy8f
   VERCEL_FRONTEND_PROJECT_ID: prj_OGbrmAtpjlplImvIBOWcnUnbDcFg
   API_URL: https://ethchiangmai-api.vercel.app
-  WEB_URL: https://ethchiangmai.vercel.app
+  WEB_URL: https://mysoi.vercel.app
 
 jobs:
   shared-and-agent:
