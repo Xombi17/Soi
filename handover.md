@@ -24,7 +24,7 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
-- **Last updated:** 26 Dec, 15:12
+- **Last updated:** 26 Dec, 15:27
 - **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in; 428 backend tests pass. Types are in `@ethcm/api`.
 - **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. CORS allows `http://localhost:3000` only: tell Varad the frontend's URL when it is deployed.
 - **Next steps:** Live booking client (plan 04-01, no blockers), testnet payment (needs Piyush's contract and test ETH), then mainnet.
@@ -45,7 +45,12 @@ Edit only your own section, to avoid merge conflicts.
   - **Piyush, answers to your research questions** (both change section 3, so Shreysh must agree too):
     - Events: yes, I need them, and a getter. Spec 3.2 gives me no way to read a booking. Please add `bookings(bytes32) view returns (address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status)` and `event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)`, emitted on every status change.
     - `extraData`: I agree with your 3-word form, dispute kit 1. I checked by RPC that kit 1 is supported in court 8 and court 34; the fee is 0.00081 ETH either way.
-  - **Everyone, Kleros timing (read by RPC):** court 8 on Sepolia takes up to 2 h 15 min, so file the demo dispute by 04:00. Court 34 on Arbitrum One has a 36 h appeal period: a dispute filed there cannot have a final ruling before the 08:00 deadline. Ask the sponsor whether an open dispute is enough.
+  - **Everyone, Kleros timing (corrected: an earlier note said 36 h):** court 34 on Arbitrum One closes an unfunded appeal after about 18 h, still past the 08:00 deadline, so a dispute filed there cannot get a final ruling in time. Ask the sponsor whether an open dispute is enough. Court 8 on Sepolia is ruled by a third-party keeper and AI juror, usually in 60 to 95 min; two recent ones took 18.7 h. File the demo dispute by 02:00 to leave time for a second try, 04:00 at the latest.
+  - **Piyush, before you write `ProtectedBooking`** (details in backend `04-RESEARCH.md`):
+    - `rule()` must never revert on a valid ruling: the deployed KlerosCore has no try/catch, so a revert blocks the ruling.
+    - Jurors do not see the string passed to `dispute()`. They see `submitEvidence(disputeId, json)` on the Kleros EvidenceModule (Sepolia `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397`).
+    - Dispute template: `policyURI` must be an `/ipfs/...` path, and label the answers 1 pay the seller, 2 refund the payer, 3 split. A dispute with unlabelled options was ruled "refuse to arbitrate" today.
+  - **Shreysh:** because of that, the payer's wallet may need a second transaction after `dispute`, to submit the evidence. The backend plan will say exactly what to send.
   - **To agree, spec section 3:**
     1. There is no error code for a malformed request. I return the closest existing code with HTTP 400, and suggest adding `BAD_REQUEST`.
     2. `GET` on `/api/booking/:id/evidence` is new, so jurors can open the evidence link.
