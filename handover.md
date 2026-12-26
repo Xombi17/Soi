@@ -56,6 +56,8 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Accounts checks** The local backend tests cover a Firebase Google-provider token, profile and traveller-check deletion, and account CORS preflight. Shreysh owns the Firebase browser integration, including deleting the Firebase user after `DELETE /api/me`. Keep `AUTH_REQUIRED` off until the browser flow is ready.
+
 - **Browser evidence handoff** Shreysh can regenerate a signed booking evidence fixture using the command in `backend/README.md`. The export shows the exact claim, message, headers and API responses. Both submissions return the same URI. The fixture uses mocked Arbitrum and Redis, and browser wallet signing is pending.
 
 - **Security audit of the API (27 Dec, 02:00):** report in `.planning/workstreams/backend/phases/08-security-audit/08-AUDIT.md`. Every open route now has a request limit; answer 429 `BUSY` by waiting, as settle already does.

@@ -45,6 +45,10 @@ Firebase holds emails and passwords; this API never sees a password and has no l
 
 `/api/me` always needs a token and `FIREBASE_PROJECT_ID`, verified email or not. `AUTH_REQUIRED=on` also guards `POST /api/quote`, `/api/booking` and `/api/booking/:id/seller`: a verified email, or `x-agent-key` equal to `AGENT_API_KEY`. It stays off until the frontend's login is live and the three of us agree (spec section 3). `pay-testnet.mjs`, `booking-testnet.mjs` and the agent send the key when `AGENT_API_KEY` is set in their shell or env file. The Telegram bot only reads open routes and needs no key.
 
+For Google sign-in, send the Firebase ID token returned by the Firebase SDK. The API expects the Firebase issuer and project audience and rejects a direct Google OAuth ID token. `DELETE /api/me` deletes the caller's stored profile and traveller check. The client then deletes the Firebase user and ends the session. A later `GET /api/me` with a still-valid token can create a fresh profile.
+
+Local account coverage uses signed Firebase-shaped tokens and a fake Upstash endpoint with the production Redis adapter. The smoke script checks account preflights on the built API for the configured local origin and verifies that a lookalike origin gets no access header.
+
 ### App Check
 
 A login says who is calling, not from which app. With `APP_CHECK=on`, `POST /api/quote`, `/api/booking`, `/api/booking/:id/seller` and `/api/me` (traveller check included) also ask for a Firebase App Check token in `X-Firebase-AppCheck`, checked before the login, or a correct `x-agent-key`. A missing or bad one is `APP_NOT_VERIFIED` 403; `BUSY` 503 means Google's keys could not be fetched. Settle, the reads, evidence and dispute never ask for it, so a payment that has started can always be finished. The switch is independent of `AUTH_REQUIRED` and stays off until the frontend sends the token.

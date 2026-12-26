@@ -6,7 +6,9 @@ import { PUT } from "@/app/api/me/traveller-check/route";
 import { readAccount } from "@/lib/account";
 import { getAccountStore } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
+import { createRedisClient, createRedisStore } from "@/lib/store/redis";
 
+import { createFakeUpstash } from "./fake-upstash";
 import { createSigner, PROJECT } from "./id-token";
 
 const source = vi.hoisted(() => ({ keys: undefined as unknown }));
@@ -27,6 +29,12 @@ beforeEach(async () => {
   delete globals.ethcmStore;
   delete globals.ethcmAccountStore;
   vi.stubEnv("FIREBASE_PROJECT_ID", PROJECT);
+  vi.stubEnv("AUTH_REQUIRED", "off");
+  vi.stubEnv("APP_CHECK", "off");
+  vi.stubEnv("CHAIN_MODE", "mock");
+  vi.stubEnv("BOOKING_MODE", "mock");
+  vi.stubEnv("UPSTASH_REDIS_REST_URL", undefined);
+  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", undefined);
   ana = await signer.sign();
   bob = await signer.sign({ sub: "uid-bob", email: "bob@example.com" });
   logs = [];
@@ -36,7 +44,9 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -95,6 +105,44 @@ describe("/api/me", () => {
   it("serves a person whose email is not verified yet", async () => {
     const token = await signer.sign({ email_verified: false });
     expect(await account(await get(token))).toMatchObject({ emailVerified: false });
+  });
+
+  const googleIdentity = {
+    sub: "uid-google-ana",
+    name: "Ana from Google",
+    email: "ana@example.com",
+    email_verified: true,
+    firebase: {
+      sign_in_provider: "google.com",
+      identities: { "google.com": ["123456789012345678901"], email: ["ana@example.com"] },
+    },
+  };
+
+  it("creates a verified account from a Firebase Google sign-in ID token", async () => {
+    const token = await signer.sign(googleIdentity);
+    expect(await account(await get(token))).toMatchObject({
+      uid: googleIdentity.sub,
+      name: googleIdentity.name,
+      email: googleIdentity.email,
+      emailVerified: true,
+      travellerCheck: null,
+    });
+    expect(await getAccountStore().get(`account:${googleIdentity.sub}`)).toMatchObject({
+      name: null,
+    });
+  });
+
+  it.each([
+    ["Google OAuth issuer", { iss: "https://accounts.google.com" }],
+    ["Google OAuth client audience", { aud: "test-client.apps.googleusercontent.com" }],
+    ["both raw Google OAuth claims", {
+      iss: "https://accounts.google.com",
+      aud: "test-client.apps.googleusercontent.com",
+    }],
+  ])("refuses a token with %s even when signed by the test key", async (_, claims) => {
+    const token = await signer.sign({ ...googleIdentity, ...claims });
+    await refusal(await get(token), 401, "UNAUTHENTICATED");
+    expect(await getAccountStore().get(`account:${googleIdentity.sub}`)).toBeNull();
   });
 
   it("makes one profile from two first calls at once", async () => {
@@ -186,6 +234,50 @@ describe("/api/me", () => {
     expect(await res.text()).toBe("");
     expect(await getAccountStore().get("account:uid-ana")).toBeNull();
     expect(await getAccountStore().get("check:uid-ana")).toBeNull();
+  });
+
+  it("deletes only the signed-in profile and check through Redis and recreates a fresh profile", async () => {
+    const started = Date.now();
+    vi.useFakeTimers({ now: started, toFake: ["Date"] });
+    const now = () => Math.floor(Date.now() / 1000);
+    const redis = createFakeUpstash(now);
+    const url = "https://fake.invalid";
+    const token = "test-token";
+    vi.stubGlobal("fetch", redis.fetch);
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", url);
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", token);
+    const anotherProject = createRedisStore(createRedisClient(url, token), "accounts:other-project:");
+    const otherProfile = { createdAt: 42, name: "Another project" };
+    const otherCheck = { outcome: "pending", checkedAt: 43 };
+    await anotherProject.set("account:uid-ana", otherProfile);
+    await anotherProject.set("check:uid-ana", otherCheck);
+
+    const first = await account(await rename(ana, { name: "Old name" }));
+    await account(await check(ana, { outcome: "approved" }));
+    await account(await rename(bob, { name: "Bob" }));
+    const bobBefore = await account(await check(bob, { outcome: "pending" }));
+
+    const res = await remove(ana);
+    expect(res.status).toBe(204);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.text()).toBe("");
+    expect(redis.commands.filter(([command]) => String(command).toLowerCase() === "del")).toEqual([
+      ["del", `accounts:${PROJECT}:check:uid-ana`],
+      ["del", `accounts:${PROJECT}:account:uid-ana`],
+    ]);
+    expect(await getAccountStore().get("account:uid-ana")).toBeNull();
+    expect(await getAccountStore().get("check:uid-ana")).toBeNull();
+    expect(await account(await get(bob))).toEqual(bobBefore);
+    expect(await anotherProject.get("account:uid-ana")).toEqual(otherProfile);
+    expect(await anotherProject.get("check:uid-ana")).toEqual(otherCheck);
+
+    vi.setSystemTime(started + 2000);
+    expect(await account(await get(ana))).toEqual({
+      ...first,
+      name: null,
+      travellerCheck: null,
+      createdAt: first.createdAt + 2,
+    });
   });
 
   const methods: [string, (headers: Record<string, string>) => Promise<Response>][] = [
