@@ -34,7 +34,7 @@ export default function DemoDispute() {
     setFiled(true);
     act(b.id, (x, t) => dispute(x, "payer", text, t));
     router.replace(back, { transitionTypes: ["back"] });
-    toast("Demo dispute filed", "file");
+    toast("Practice dispute filed", "file");
   };
   const join = () => { connect(); toast("Wallet connected", "wallet"); };
 
@@ -78,7 +78,7 @@ export default function DemoDispute() {
             ["fee", "Court fee", COURT_FEE],
           ]} />
           <Note loud>You pay this fee even if you win.</Note>
-          <p className="bk-under">Your description becomes public. This is a demo, so nothing is sent.</p>
+          <p className="bk-under">Your description stays in this session.</p>
           <div role="alert">
             {!wallet.connected ? null
               : !wallet.hasGas ? <Stopped title="You need a little ETH" action={<Link className="btn ink" href="/top-up#gas">Get ETH</Link>}>The court fee is paid in ETH, not USDC. Nothing was sent.</Stopped>
@@ -91,7 +91,7 @@ export default function DemoDispute() {
         </section>
       </main>
       <WalletSheet open={asking} title={`Pay ${COURT_FEE}?`} confirm="Approve" onConfirm={file} onDecline={() => { setAsking(false); setDeclined(true); }}>
-        <p>This stands in for your wallet app. It files a simulated dispute over {price}, and nothing leaves your wallet.</p>
+        <p>File a practice dispute over {price}. No funds leave your wallet.</p>
       </WalletSheet>
     </Screen>
   );

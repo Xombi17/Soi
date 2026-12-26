@@ -28,4 +28,10 @@ node --env-file=agent/.env agent/src/agent.mjs agent/reports/delivered.txt  # re
 
 A run takes about 5 to 6 minutes. After a dispute, the seller's own statement has to be sent at once, within the 15 minute evidence period. With `TEST_SELLER_KEY` set the run prints the command (add `--env-file=agent/.env`).
 
-`n8n/tourist-concierge.ts` is a separate Telegram bot; see `CLAUDE.md`.
+### Telegram dispute handoff
+
+Use `/booking <bookingId>` to check the booking status. Once ruled, the reply shows the confirmed ruling. When the API has matched the ruling event, the reply also shows the buyer and seller payouts in USDC and the ruling transaction hash.
+
+In the concierge bot, send `/dispute <bookingId>` using the booking's `0x`-prefixed 32-byte ID. Open the button, connect the wallet that paid for the booking, then enter and sign the evidence in the app. The app handles evidence submission and fee review. If you add a complaint to the command, the bot sends usage instructions.
+
+The workflow source lives in `n8n/tourist-concierge.ts`. Run `pnpm --filter @ethcm/agent test` for local workflow and agent tests. The browser signing implementation is tracked separately.

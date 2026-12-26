@@ -66,7 +66,7 @@ export default function DemoPay() {
   const problem =
     expired ? { t: "This price has run out", d: "Nothing was sent. Get a new price to continue.", a: <button className="btn ink" onClick={() => { requote(); setDeclined(false); }}>Get a new price</button> }
     : !wallet.connected ? null
-    : s === "network" ? { t: "Your wallet is on Base", d: "This payment uses Optimism. Nothing was sent.", a: <button className="btn ink" onClick={() => { clearProblem(); toast("Demo wallet now on Optimism", "network"); }}>Switch to Optimism</button> }
+    : s === "network" ? { t: "Your wallet is on Base", d: "This payment uses Optimism. Nothing was sent.", a: <button className="btn ink" onClick={() => { clearProblem(); toast("Wallet switched to Optimism", "network"); }}>Switch to Optimism</button> }
     : (s === "usdc" || !swapped) && have < order.usdcMicro ? { t: `You need ${usdc(order.usdcMicro - have)} more USDC`, d: `You have ${format(have, "USDC")}. Nothing was sent.`, a: <Link className="btn ink" href="/top-up">Top up</Link> }
     : payWith !== "USDC" && !canCover(balances[payWith], order.usdcMicro, payWith) ? { t: `You need ${format(tokensFor(order.usdcMicro, payWith) - balances[payWith], payWith, true)} more ${payWith}`, d: `You have ${format(balances[payWith], payWith)} ${payWith}. Nothing was sent.`, a: <button className="btn ink" onClick={payInUsdc}>Pay with USDC</button> }
     : s === "eth" || !wallet.hasGas ? { t: "You need a little ETH", d: "Optimism's network fee is paid in ETH, not USDC. Nothing was sent.", a: <Link className="btn ink" href="/top-up#gas">Get ETH</Link> }
@@ -75,19 +75,19 @@ export default function DemoPay() {
 
   const approve = () => {
     spend(order.usdcMicro, payWith);
-    log({ icon: "cup", title: "Demo café", note: "Quick Pay, simulated", micro: -order.usdcMicro, satang: order.satang, paid: swapped ? pay : undefined });
+    log({ icon: "cup", title: "Test café", note: "Practice payment", micro: -order.usdcMicro, satang: order.satang, paid: swapped ? pay : undefined });
     setPhase("approved");
   };
   const refund = () => {
     deposit(order.usdcMicro, false);
-    log({ icon: "rate", title: "Refund from Demo café", note: "Shop payout failed", micro: order.usdcMicro });
+    log({ icon: "rate", title: "Refund from Test café", note: "Shop payout failed", micro: order.usdcMicro });
     setPhase("refunded");
   };
   const decline = () => { setDeclined(true); setPhase("review"); };
   const dialog = (
     <dialog ref={sheet} className="sheet" onCancel={(e) => { e.preventDefault(); decline(); }} aria-labelledby="ask">
       <h2 id="ask">Approve ฿{baht(order.satang)}</h2>
-      <p>{price} from your demo wallet. This stands in for your wallet app.{swapped && ` Your ${payWith} is swapped to ${price} first (simulated).`}</p>
+      <p>Approve a ฿{baht(order.satang)} practice payment. {swapped && `${payWith} converts to ${price} in the practice wallet. `}No funds leave your wallet.</p>
       <button className="btn go" onClick={approve}>Approve</button>
       <button className="btn line" onClick={decline}>Decline</button>
     </dialog>
@@ -98,7 +98,7 @@ export default function DemoPay() {
       <Bar title="Review payment" back="/scan" here="scan" />
       <main>
         <section className="pay-col">
-          <PayTo icon="cup" name="Demo café" sub="From a test QR, not a real shop" amount={baht(order.satang)} below={<p className="pay-usdc">{price}</p>} />
+          <PayTo icon="cup" name="Test café" sub="Test QR" amount={baht(order.satang)} below={<p className="pay-usdc">{price}</p>} />
           <Details>
             <Rows rows={[
               ["network", "Network", "Optimism"],
@@ -106,7 +106,7 @@ export default function DemoPay() {
               ["fee", "Network fee, in ETH", `about ฿${baht(order.feeSatang)}`],
               ["wallet", "Total", `฿${baht(order.satang + order.feeSatang)}`],
               ["clock", "Price held for", <span key="t" className="tick">{expired ? "Run out" : clock(timeLeft)}</span>],
-              ["wallet", "Paying from", wallet.connected ? "Demo wallet" : "Not connected"],
+              ["wallet", "Paying from", wallet.connected ? "Practice wallet" : "Not connected"],
               ["qr", "QR", `Test QR, ${order.ref}`],
             ]} />
           </Details>
@@ -114,7 +114,7 @@ export default function DemoPay() {
             {wallet.connected && <TokenPicker usdcMicro={order.usdcMicro} usdcHave={have} />}
             <div role="alert">{problem && <Stopped title={problem.t} action={problem.a}>{problem.d}</Stopped>}</div>
             {!problem && <>
-              <p className="pay-line">Demo. The shop will not be paid.</p>
+              <p className="pay-line">The shop will not be paid.</p>
               {!expired && timeLeft < 20_000 && <p className="pay-line pay-low" role="timer">Price runs out in {clock(timeLeft)}</p>}
               {wallet.connected ? <button className="btn go wide" aria-busy={phase === "wallet"} onClick={() => setPhase("wallet")}>Pay ฿{baht(order.satang)} {phase === "wallet" ? <span className="spin" aria-hidden /> : <Icon name="go" />}</button>
                 : <button className="btn go wide" onClick={join}>Connect wallet</button>}
@@ -127,12 +127,12 @@ export default function DemoPay() {
   );
 
   const stopped = phase === "failed" || phase === "refunded";
-  const title = phase === "done" ? "Demo payment complete" : phase === "refunded" ? "Refunded" : phase === "failed" ? (left > 0 ? "Payout stopped" : "Refund ready") : "Paying Demo café";
+  const title = phase === "done" ? "Practice payment complete" : phase === "refunded" ? "Refunded" : phase === "failed" ? (left > 0 ? "Payout stopped" : "Refund ready") : "Paying Test café";
   let body: ReactNode;
   if (phase === "done") body = <>
     <Amount value={baht(order.satang)} />
     <p className="pay-status">{title}</p>
-    <p>To Demo café{order.paidAt && `, ${when(order.paidAt)}`}</p>
+    <p>To Test café{order.paidAt && `, ${when(order.paidAt)}`}</p>
     <Simulated />
     <p className="mono">{order.ref}</p>
     <div className="pay-actions">

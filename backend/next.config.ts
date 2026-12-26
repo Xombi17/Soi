@@ -35,7 +35,7 @@ const config: NextConfig = {
         source,
         headers: [
           { key: "Access-Control-Allow-Methods", value: "GET, POST, OPTIONS" },
-          { key: "Access-Control-Allow-Headers", value: "content-type" },
+          { key: "Access-Control-Allow-Headers", value: "content-type, x-evidence-expires-at, x-evidence-signature" },
           { key: "Vary", value: "Origin" },
         ],
       },

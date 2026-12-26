@@ -14,13 +14,16 @@ import {
   http,
   isAddress,
   isAddressEqual,
+  keccak256,
   parseAbi,
   parseEther,
   parseEventLogs,
   parseUnits,
+  stringToBytes,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { arbitrumSepolia } from "viem/chains";
+import { evidenceMessage } from "../../backend/lib/evidence-message.ts";
 
 const CHAIN_ID = arbitrumSepolia.id;
 export const USDC = "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d";
@@ -183,18 +186,18 @@ function createGuard(chain, contract, expected, ownSeller) {
 }
 
 async function runAgent(
-  { apiUrl, contract, chain, ownSeller, fetch, clock, readReport, log },
+  { apiUrl, contract, chain, ownSeller, fetch, clock, readReport, signMessage, log },
   state,
 ) {
   const sent = [];
   const expected = {};
   const send = createGuard(chain, contract, expected, ownSeller);
 
-  async function get(url, body) {
+  async function get(url, body, headers) {
     const res = await fetch(url, {
       ...(body && {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify(body),
       }),
       signal: AbortSignal.timeout(REQUEST_MS),
@@ -206,7 +209,8 @@ async function runAgent(
     }
     return res;
   }
-  const api = async (path, body) => (await get(`${apiUrl}/api/booking${path}`, body)).json();
+  const api = async (path, body, headers) =>
+    (await get(`${apiUrl}/api/booking${path}`, body, headers)).json();
 
   async function mined(label, role, tx) {
     state.step = label;
@@ -387,8 +391,19 @@ async function runAgent(
   }
 
   state.step = "evidence";
-  const { evidenceUri } = await api(`/${bookingId}/evidence`, {
-    text: claim(report, serviceTime, ownSeller),
+  const claimText = claim(report, serviceTime, ownSeller);
+  const expiresAt = Math.floor(clock.now() / 1000) + 120;
+  const message = evidenceMessage({
+    chainId: CHAIN_ID,
+    contract,
+    bookingId,
+    evidenceHash: keccak256(stringToBytes(claimText)),
+    expiresAt,
+  });
+  const signature = await signMessage({ message });
+  const { evidenceUri } = await api(`/${bookingId}/evidence`, { text: claimText }, {
+    "X-Evidence-Expires-At": String(expiresAt),
+    "X-Evidence-Signature": signature,
   });
   const url = URL.canParse(evidenceUri) ? new URL(evidenceUri) : undefined;
   if (url?.protocol !== "https:") stop("evidenceUri is not an https link");
@@ -523,7 +538,7 @@ export async function main({
     });
     const readReport = () => readFile(reportFile);
     await runAgent(
-      { apiUrl, contract, chain, ownSeller, fetch, clock, readReport, log },
+      { apiUrl, contract, chain, ownSeller, fetch, clock, readReport, signMessage: agent.signMessage, log },
       state,
     );
     return 0;

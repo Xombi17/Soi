@@ -6,8 +6,11 @@ import {
   encodeAbiParameters,
   encodeEventTopics,
   encodeFunctionData,
+  keccak256,
   parseEther,
   parseTransaction,
+  stringToBytes,
+  verifyMessage,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { describe, expect, it } from "vitest";
@@ -97,7 +100,25 @@ function world({
       return json({ status, ...(status === "disputed" && { disputeId }), txHashes: [] });
     }
     if (key === "POST /:id/seller") return json(answer());
-    if (key === "POST /:id/evidence") return json({ evidenceUri: URI });
+    if (key === "POST /:id/evidence") {
+      const headers = new Headers(init.headers);
+      const expiresAt = Number(headers.get("X-Evidence-Expires-At"));
+      expect(expiresAt).toBe(Math.floor(time / 1000) + 120);
+      const message = [
+        "Soi booking evidence authorization",
+        "Chain ID: 421614",
+        `Booking contract: ${CONTRACT}`,
+        `Booking ID: ${ID}`,
+        `Evidence hash: ${keccak256(stringToBytes(body.text))}`,
+        `Expires at: ${expiresAt}`,
+      ].join("\n");
+      expect(await verifyMessage({
+        address: agent,
+        message,
+        signature: headers.get("X-Evidence-Signature"),
+      })).toBe(true);
+      return json({ evidenceUri: URI });
+    }
     if (key === "GET /:id/evidence") return new Response(EVIDENCE_TEXT);
     if (key === "POST /:id/dispute") {
       return json({

@@ -330,8 +330,8 @@ export function Review({ scanned, onTestShop, onSent }: {
                 </div>
                 {!problem && !unavailable && (
                   <>
-                    {estimate && <p className="pay-line">Test USDC, no value. The THB payout is simulated.</p>}
-                    {!busy && needsAllowance && <p className="pay-line">Two steps: allow the USDC, then pay.</p>}
+                    {estimate && <p className="pay-line">Test USDC goes to the treasury. No baht is sent to the shop.</p>}
+                    {!busy && needsAllowance && <p className="pay-line">Two steps: first allow the USDC, then pay.</p>}
                     {quote && left >= MIN_PAY_SECONDS && left < 30 && <p className="pay-line pay-low" role="timer">Price runs out in {clock(left)}</p>}
                     {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
                       : busy === "allow" || (!busy && needsAllowance) ? <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => allow(quote)}>{busy ? <>Allowing USDC <span className="spin" aria-hidden /></> : <>Allow {usdc(allowanceFor(quote.tokenAmount))} USDC <Icon name="go" /></>}</button>

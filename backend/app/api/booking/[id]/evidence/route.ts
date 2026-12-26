@@ -1,9 +1,11 @@
 import { z } from "zod";
 
 import { addEvidence, apiBase, readEvidence } from "@/lib/booking";
+import { getChain } from "@/lib/chain";
 import { readJson, route } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { getBookingStore, getStore } from "@/lib/store";
+import { unixNow } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,11 @@ export const POST = route(async (req, { params }: Context) => {
   await rateLimit(getStore(), req, "evidence");
   const { id } = await params;
   const { text } = await readJson(req, Body, "NOT_ALLOWED");
-  return Response.json(await addEvidence(getBookingStore(), id, text, apiBase(req)));
+  const deps = { chain: getChain(), store: getBookingStore(), now: unixNow };
+  return Response.json(await addEvidence(deps, id, text, apiBase(req), {
+    expiresAt: req.headers.get("X-Evidence-Expires-At"),
+    signature: req.headers.get("X-Evidence-Signature"),
+  }));
 });
 
 // Not in spec 3.3: the URI is opaque to clients, and jurors have to be able to open it.

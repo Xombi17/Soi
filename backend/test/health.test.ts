@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/health/route";
 import { getChain } from "@/lib/chain";
 
+import { createFakeUpstash } from "./fake-upstash";
+
 const TREASURY = getAddress(`0x${"7a".repeat(20)}`);
 
 const OTHER_ADDRESS = getAddress(`0x${"9b".repeat(20)}`);
@@ -18,6 +20,9 @@ type Rpc = {
   operator?: Hex;
   signer?: Hex;
   reads?: "answer" | "silent" | "revert";
+  balance?: bigint | "silent" | "revert";
+  redisDown?: boolean;
+  redisSilent?: boolean;
   /** How long the chain id and code take to arrive. */
   slowMs?: number;
 };
@@ -31,6 +36,9 @@ function liveRpc({
   operator,
   signer,
   reads = "answer",
+  balance = 1n,
+  redisDown,
+  redisSilent,
   slowMs,
 }: Rpc = {}) {
   const operatorKey = generatePrivateKey();
@@ -41,13 +49,22 @@ function liveRpc({
   vi.stubEnv("OPTIMISM_RPC_URL", "http://rpc.invalid");
   vi.stubEnv("OPERATOR_KEY", operatorKey);
   vi.stubEnv("QUOTE_SIGNER_KEY", signerKey);
+  vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.invalid");
+  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "redis-test-token");
+  const redis = createFakeUpstash(() => 1000);
+  const operatorAddress = privateKeyToAccount(operatorKey).address;
   const getters: Record<Hex, Hex> = {
-    [toFunctionSelector("operator()")]: operator ?? privateKeyToAccount(operatorKey).address,
+    [toFunctionSelector("operator()")]: operator ?? operatorAddress,
     [toFunctionSelector("quoteSigner()")]: signer ?? privateKeyToAccount(signerKey).address,
   };
   const never = () => new Promise<Response>(() => {});
   const methods: string[] = [];
-  const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+  const fetch = vi.fn(async (url: string, init: RequestInit) => {
+    if (url.startsWith("https://redis.invalid")) {
+      if (redisDown) return Response.json({ error: "invalid redis-test-token" }, { status: 401 });
+      if (redisSilent) return never();
+      return redis.fetch(url, init);
+    }
     if (down) throw new TypeError("fetch failed");
     if (silent) return never();
     const { id, method, params } = JSON.parse(init.body as string);
@@ -63,12 +80,18 @@ function liveRpc({
       expect(holder).toBeDefined();
       return reply({ result: padHex(holder!, { size: 32 }) });
     }
+    if (method === "eth_getBalance") {
+      expect(getAddress(params[0])).toBe(operatorAddress);
+      if (balance === "silent") return never();
+      if (balance === "revert") return reply({ error: { code: 3, message: "execution reverted" } });
+      return reply({ result: toHex(balance) });
+    }
     if (slowMs) await new Promise((resolve) => setTimeout(resolve, slowMs));
     if (method === "eth_getCode") expect(getAddress(params[0])).toBe(TREASURY);
     return reply({ result: method === "eth_chainId" ? toHex(chainId) : code });
   });
   vi.stubGlobal("fetch", fetch);
-  return { fetch, methods, operatorKey, signerKey };
+  return { fetch, methods, operatorKey, signerKey, redis };
 }
 
 /** Catches the server's log, which is where the reason for a 503 goes. */
@@ -86,6 +109,7 @@ const notOk = { ok: false, chain: 10, contract: TREASURY, mode: "live" };
 describe("GET /api/health", () => {
   afterEach(() => {
     delete (globalThis as { ethcmLiveChain?: unknown }).ethcmLiveChain;
+    delete (globalThis as { ethcmStore?: unknown }).ethcmStore;
     vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -104,13 +128,50 @@ describe("GET /api/health", () => {
     });
   });
 
-  it("is ok when the chain, the code and both keys are right", async () => {
-    const { fetch, methods } = liveRpc();
+  it("is ok when the chain, contract, keys, operator balance and Redis are ready", async () => {
+    const { methods, redis } = liveRpc();
     const res = await GET();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, chain: 10, contract: TREASURY, mode: "live" });
-    expect(fetch).toHaveBeenCalledTimes(4);
     expect(methods.filter((m) => m === "eth_call")).toHaveLength(2);
+    expect(methods).toContain("eth_getBalance");
+    expect(redis.commands).toEqual([["get", `live:10:${TREASURY.toLowerCase()}:health:probe`]]);
+  });
+
+  it("is 503 when live Redis settings are missing", async () => {
+    const log = serverLog();
+    liveRpc();
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+    const res = await GET();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual(notOk);
+    expect(log()).toContain("live mode needs UPSTASH");
+  });
+
+  it("is 503 when Redis rejects the probe and omits the Redis error", async () => {
+    const log = serverLog();
+    liveRpc({ redisDown: true });
+    const res = await GET();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual(notOk);
+    expect(log()).toContain("could not read from the Quick Pay Redis store");
+    expect(log()).not.toContain("redis-test-token");
+  });
+
+  it("is 503 within 5 s when Redis does not answer", async () => {
+    const log = serverLog();
+    liveRpc({ redisSilent: true });
+    vi.useFakeTimers();
+    let res: Response | undefined;
+    const pending = GET().then((r) => {
+      res = r;
+    });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(res?.status).toBe(503);
+    await pending;
+    expect(await res!.json()).toEqual(notOk);
+    expect(log()).toContain("could not read from the Quick Pay Redis store");
   });
 
   it.each([
@@ -131,6 +192,7 @@ describe("GET /api/health", () => {
     ["down", { down: true }, "HTTP request failed"],
     ["silent", { silent: true }, "the RPC did not answer in time"],
     ["silent on the key reads", { reads: "silent" }, "the RPC did not answer in time"],
+    ["silent on the balance read", { balance: "silent" }, "the RPC did not answer in time"],
     // One 5 s limit for the whole check, not one per step.
     [
       "slow, then silent on the key reads",
@@ -169,6 +231,8 @@ describe("GET /api/health", () => {
       { reads: "revert" },
       "could not read the contract's operator and quoteSigner",
     ],
+    ["the operator has zero ETH", { balance: 0n }, "the operator has no ETH for gas"],
+    ["the balance read fails", { balance: "revert" }, "could not read the operator's ETH balance"],
   ] as const)("is 503 when %s", async (_, rpc, reason) => {
     const log = serverLog();
     const { operatorKey, signerKey } = liveRpc(rpc);

@@ -142,7 +142,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
       <p>{status === "refunded" ? `${price} is back in your wallet. The shop was never paid.`
         : status === "expired" ? (txHash ? "The payment was rejected on the network, so no USDC moved." : "Nothing was taken from your wallet.")
         : refund.status === CHAIN_STATUS.Settled ? "The payment is settled. Try again to get your receipt."
-        : refund.owed ? "The shop payout has not finished. The contract is holding your USDC."
+        : refund.owed ? "The test payout is pending. The contract still holds your test USDC."
         : "We could not finish checking this payment."}</p>
       {tx}
       <div className="pay-actions">

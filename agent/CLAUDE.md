@@ -5,7 +5,7 @@ Agent demo script. Spec 4.2, phase 5.
 Current facts only. Replace stale lines. Under 60 lines.
 
 ## Run and test
-- `n8n/tourist-concierge.ts`: Varad's Telegram bot as n8n workflow code. It looks up orders, bookings and terms, and prepares a dispute. Needs a Telegram credential and the API, app, chat id and webhook secret placeholders filled in inside n8n: never commit real values. Not run against our backend yet.
+- `n8n/tourist-concierge.ts`: Telegram workflow for order, booking and terms lookups. `/booking <bookingId>` shows the confirmed ruling and the USDC payouts when available. `/dispute <bookingId>` opens the app's dispute form for wallet authorization. Configure the Telegram credential, API URL, app URL, chat ID and webhook secret in n8n.
 - `src/agent.mjs`: the agent, rules in code. `pnpm --filter @ethcm/agent test` (no network). Run command in `README.md`. Piyush ran it once on testnet: dispute 265 (`05-02-SUMMARY.md`).
 
 ## Decisions
@@ -19,5 +19,5 @@ Current facts only. Replace stale lines. Under 60 lines.
 
 ## Traps
 In the n8n bot:
-- `/dispute` only prepares a dispute: the site is on demo data, so its button cannot sign a real one.
+- The dispute link requires the browser wallet-signing integration before rollout with the authorized evidence API.
 - The receipt webhook is never called: the backend does not send one.

@@ -31,7 +31,7 @@ export default function DemoBookings() {
               );
             })}
           </ul>
-          <Note>These are sample listings. This is a demo, so nothing is sent.</Note>
+          <Note>Sample listings only. No reservation is made.</Note>
           {bookings.length > 0 && <>
             <h2 className="bk-sub">Your bookings</h2>
             <ul className="bk-mine">

@@ -3,3 +3,6 @@ packages:
   - backend
   - shared/*
   - agent
+# pnpm stops on install scripts nobody has decided about. MetaMask Connect brings this one, and works without it.
+allowBuilds:
+  protobufjs: false

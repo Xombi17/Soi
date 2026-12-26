@@ -35,27 +35,27 @@ export default function DemoReceipt() {
   if (!order?.paidAt) return <Screen ground="blue"><Bar title="Receipt" back="/wallet" /><main><h1 className="sr">Receipt</h1></main></Screen>;
   return (
     <Screen ground="blue" className="receipt">
-      <Bar title="Demo receipt" back="/wallet" />
+      <Bar title="Receipt" back="/wallet" />
       <main>
         <article className="slip">
           <header><Logo /><span className="mono">{order.ref}</span></header>
-          <h1 className="slip-amount"><span className="sr">Demo receipt for </span>฿{baht(order.satang)}</h1>
+          <h1 className="slip-amount"><span className="sr">Receipt for </span>฿{baht(order.satang)}</h1>
           <p className="stamp"><b>SIMULATED:</b> no money was sent</p>
           <dl className="slip-rows">
-            <div><dt>To</dt><dd>Demo café</dd></div>
+            <div><dt>To</dt><dd>Test café</dd></div>
             <div><dt>Paid with</dt><dd>{payLabel(order.usdcMicro, order.paidWith ?? "USDC")}</dd></div>
             <div><dt>Time</dt><dd>{when(order.paidAt)}</dd></div>
           </dl>
           <Details>
             <dl className="slip-rows">
-              <div><dt>Status</dt><dd>Simulated</dd></div>
+              <div><dt>Status</dt><dd>No payout</dd></div>
               <div><dt>In USDC</dt><dd>{usdc(order.usdcMicro)}</dd></div>
               <div><dt>Rate</dt><dd>1 USDC = 32.40 THB</dd></div>
               <div><dt>Network</dt><dd>Optimism</dd></div>
               <div><dt>Network fee</dt><dd>about ฿{baht(order.feeSatang)}</dd></div>
             </dl>
           </Details>
-          <p className="slip-warn">Never show this as proof of payment.</p>
+          <p className="slip-warn">Do not use this as proof of payment.</p>
         </article>
         <CopyReference reference={order.ref} />
         <Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Done</Link>

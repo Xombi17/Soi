@@ -29,7 +29,7 @@ export default function DemoTopUp() {
     const t = setTimeout(() => {
       if (fail) return setPhase("failed");
       deposit(arrives, gas);
-      log({ icon: "plus", title: "Top up", note: `From ${source.split(" on ")[1]}, simulated`, micro: arrives });
+      log({ icon: "plus", title: "Top up", note: `Practice top-up from ${source.split(" on ")[1]}`, micro: arrives });
       if (order && !order.paidAt && (order.scenario === "usdc" || (order.scenario === "eth" && gas))) clearProblem();
       setPhase("arrived");
     }, 2600);
@@ -47,7 +47,7 @@ export default function DemoTopUp() {
         </section>
         <section className="split-body">
           {!wallet.connected ? (
-            <><p>Your money stays in your own wallet. We only ask before each payment.</p><button className="btn go wide" onClick={() => { connect(); toast("Wallet connected", "wallet"); }}>Connect wallet</button></>
+            <><p>Connect the practice wallet to add sample funds.</p><button className="btn go wide" onClick={() => { connect(); toast("Wallet connected", "wallet"); }}>Connect wallet</button></>
           ) : phase === "form" ? (
             <form onSubmit={(e) => { e.preventDefault(); if (valid) setPhase("moving"); }}>
               <div className="pair">
@@ -61,7 +61,7 @@ export default function DemoTopUp() {
               <Note icon="network"><span aria-live="polite">{valid ? <>You get about <b>{usdc(arrives)} USDC on Optimism</b>{gas && ", plus the ETH"}.</> : gas ? "Enter more than 2 USD to cover the ETH." : "Enter an amount."}</span></Note>
               <button className="btn go wide" disabled={!valid}>Add {cents ? `${usdc(micro)} USD` : ""} from {source.split(" on ")[1]} <Icon name="go" /></button>
               <details><summary>Why do I need ETH?</summary><p>Optimism charges a small fee for each payment, usually under one baht, and only accepts ETH for it. Topping up USDC alone does not give you any. If you already have ETH on Optimism, switch this off.</p></details>
-              <label className="demo-check"><input type="checkbox" checked={fail} onChange={(e) => setFail(e.target.checked)} /> Demo: make this top up fail</label>
+              <label className="demo-check"><input type="checkbox" checked={fail} onChange={(e) => setFail(e.target.checked)} /> Test a failed top-up</label>
             </form>
           ) : phase === "moving" ? (
             <div role="status" className="after"><h2>Moving {usdc(micro)} USD to Optimism</h2><p>This usually takes under a minute. You can keep using the app.</p><progress aria-label="Moving money" /></div>

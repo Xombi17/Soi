@@ -14,9 +14,9 @@ import "./map.css";
 
 export const metadata: Metadata = {
   title: { default: `${APP_NAME}: one wallet, two ways to travel`, template: `%s | ${APP_NAME}` },
-  description: "Scan a Thai QR or protect a booking, and pay in USDC. A demo: payouts to shops are simulated.",
+  description: "Scan a Thai QR or protect a booking with test USDC. No money is sent to shops.",
   metadataBase: new URL("https://ethchiangmai.vercel.app"),
-  openGraph: { type: "website", siteName: APP_NAME, description: "Testnet demo. Scan a Thai QR or protect a booking, and pay in test USDC. Payouts to shops are simulated." },
+  openGraph: { type: "website", siteName: APP_NAME, description: "Scan a Thai QR or protect a booking with test USDC. No money is sent to shops." },
   twitter: { card: "summary_large_image" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f8f5eb" };

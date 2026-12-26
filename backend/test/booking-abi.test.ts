@@ -54,10 +54,12 @@ describe("BOOKING_ABI", () => {
   });
 
   it("takes each field from its place", () => {
+    const payer = `0x${"6d".repeat(20)}` as const;
     const hash = `0x${"7e".repeat(32)}` as const;
     expect(
-      bookingFields([zeroAddress, zeroAddress, 1n, 2n, 3n, 4n, hash, 5n, 3n, 6]),
+      bookingFields([payer, zeroAddress, 1n, 2n, 3n, 4n, hash, 5n, 3n, 6]),
     ).toStrictEqual({
+      payer,
       seller: zeroAddress,
       amount: 1n,
       serviceTime: 2n,

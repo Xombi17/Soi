@@ -8,7 +8,7 @@ import { POST as postSettle } from "@/app/api/settle/route";
 import type { ChainClient, ChainOrderStatus, TreasuryClient } from "@/lib/chain";
 import { createMockChain } from "@/lib/chain/mock";
 import { ApiException } from "@/lib/errors";
-import { createQuote } from "@/lib/quote";
+import { createQuote, ORDER_TTL_SECONDS } from "@/lib/quote";
 import { orderStatus, type SettleDeps, settleOrder } from "@/lib/settle";
 import type { Store } from "@/lib/store";
 import { createMemoryStore } from "@/lib/store/memory";
@@ -24,10 +24,11 @@ const OTHER_TX: Hex = `0x${"cd".repeat(32)}`;
 
 const refHash = (ref: string) => keccak256(toHex(ref));
 
-async function setup() {
+async function setup({ persistentChain = false } = {}) {
   const clock = { t: 1_800_000_000 };
   const now = () => clock.t;
-  const chain = createMockChain({ now });
+  const chainTime = now();
+  const chain = createMockChain({ now: persistentChain ? () => chainTime : now });
   const store = createMemoryStore({ now });
   const deps: SettleDeps = { chain, store, now };
 
@@ -204,6 +205,69 @@ describe("settleOrder", () => {
 
     expect((await t.settle()).receipt?.ref).toBe("DEMO-0001");
     expect(t.mark).toHaveBeenCalledTimes(1);
+  });
+
+  it("resumes a verified live payment after quote expiry and a lost receipt lookup", async () => {
+    const t = await setup({ persistentChain: true });
+    const live: ChainClient = { ...t.chain, mode: "live" };
+    const interrupted = withTreasury(live, {
+      recordSettlement: async () => { throw crash(); },
+    });
+    await expect(t.settle({ chain: interrupted })).rejects.toThrow("crash");
+    expect(await t.status()).toBe("processing");
+    expect(await t.payout()).toEqual({ ref: "DEMO-0001", transRefHash: refHash("DEMO-0001") });
+    const processingTxKey = `order:${t.orderId}:processingTx`;
+    const processingTx = await t.store.get(processingTxKey);
+    expect(processingTx).toMatch(/^0x[0-9a-f]{64}$/);
+
+    t.clock.t += ORDER_TTL_SECONDS + 1;
+    expect(await t.store.get(`order:${t.orderId}`)).toBeNull();
+    expect(await t.store.get(processingTxKey)).toBe(processingTx);
+    expect(await orderStatus({ ...t.deps, chain: live }, t.orderId)).toEqual({
+      status: "processing",
+    });
+
+    const verifyPayment = vi.fn(async () => { throw crash(); });
+    const restarted = withTreasury(live, { verifyPayment });
+    await expect(t.settle({ chain: restarted }, OTHER_TX)).rejects.toMatchObject({
+      code: "TX_NOT_FOUND",
+    });
+    expect(t.record).not.toHaveBeenCalled();
+    const settled = await t.settle({ chain: restarted });
+    expect(settled).toMatchObject({
+      status: "settled",
+      receipt: { ref: "DEMO-0001", txHash: TX, thb: "100.00", rate: "33.80" },
+    });
+    expect(await orderStatus({ ...t.deps, chain: restarted }, t.orderId)).toEqual(settled);
+    expect(verifyPayment).not.toHaveBeenCalled();
+    expect(t.mark).toHaveBeenCalledTimes(1);
+    expect(t.record).toHaveBeenCalledTimes(1);
+    expect(await t.store.get("payout:seq")).toBe(1);
+  });
+
+  it("stops before chain writes if the verified record cannot be persisted", async () => {
+    const t = await setup();
+    const store: Store = {
+      ...t.store,
+      set: async (key, value, options) =>
+        key.endsWith(":verifiedPayment") ? false : t.store.set(key, value, options),
+    };
+    await expect(t.settle({ store })).rejects.toThrow("verified payment record was not stored");
+    expect(t.mark).not.toHaveBeenCalled();
+    expect(t.record).not.toHaveBeenCalled();
+    expect(await t.payout()).toBeNull();
+  });
+
+  it("reads receipts written using the legacy quote and payment hash keys", async () => {
+    const t = await setup();
+    const settled = await t.settle();
+    await t.store.set(`order:${t.orderId}:paymentTx`, TX, { ex: ORDER_TTL_SECONDS });
+    const legacy: Store = {
+      ...t.store,
+      get: async <T>(key: string) =>
+        key.endsWith(":verifiedPayment") ? null : t.store.get<T>(key),
+    };
+    expect(await orderStatus({ ...t.deps, store: legacy }, t.orderId)).toEqual(settled);
   });
 
   it("reuses the ref after a crash just after the payout write", async () => {

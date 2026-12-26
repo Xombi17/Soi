@@ -54,7 +54,7 @@ export default function DemoDetail() {
   const open = canReport(b, now);
   const disputed = b.status === "disputed";
 
-  const released = () => toast("Demo payment released");
+  const released = () => toast("Practice payment released");
 
   // The third entry confirms a money move that the screen alone would not announce.
   const controls: Control[] =
@@ -91,7 +91,7 @@ export default function DemoDetail() {
 
           {b.status === "offered" && (missed
             ? <><Stopped title="The seller did not answer">You can take your money back now.</Stopped>
-                <button className="btn go wide" onClick={() => { act(b.id, (x, t) => cancel(x, "payer", t)); toast("Demo refund is back in your wallet", "wallet"); }}>Cancel and get {price} back</button></>
+                <button className="btn go wide" onClick={() => { act(b.id, (x, t) => cancel(x, "payer", t)); toast("Refund added to your practice wallet", "wallet"); }}>Cancel and get {price} back</button></>
             : <Note icon="clock">Waiting for the seller to accept. If they do not answer in time, you can take your money back.</Note>)}
 
           {b.status === "accepted" && <>
@@ -104,7 +104,7 @@ export default function DemoDetail() {
           {disputed && <details className="bk-evidence"><summary>What you wrote</summary><p>{b.evidence}</p></details>}
 
           {paid && <div className="after">
-            <p>{paid.payer === 0n ? `The seller received ${price} in this demo.`
+            <p>{paid.payer === 0n ? `${price} went to the seller’s practice balance.`
               : paid.seller === 0n ? `${price} is back in your wallet.`
               : `${usdc(paid.payer)} USDC is back in your wallet and the seller received ${usdc(paid.seller)} USDC.`}</p>
             {b.status === "ruled" && <Link className="btn line wide" href={`/bookings/${b.id}/ruling`}>See the ruling <Icon name="out" /></Link>}
@@ -113,8 +113,8 @@ export default function DemoDetail() {
           </div>
 
           {controls.length > 0 && <details className="bk-demo">
-            <summary>Demo controls</summary>
-            <p>{disputed ? "Pick the ruling the court gives." : "Play the seller and move this booking's clock."}</p>
+            <summary>Practice controls</summary>
+            <p>{disputed ? "Choose a ruling." : "Try seller actions or advance the booking clock."}</p>
             <div>{controls.map(([label, change, done]) => <button key={label} type="button" onClick={() => { setDeclined(false); setPlayed((n) => n + 1); act(b.id, change); done?.(); }}>{label}</button>)}</div>
           </details>}
         </section>
@@ -122,8 +122,7 @@ export default function DemoDetail() {
       <WalletSheet open={asking && b.status === "accepted"} title={`Release ${price}?`} confirm="Release payment" decline="Decline"
         onConfirm={() => { setAsking(false); act(b.id, (x, t) => release(x, "payer", t)); released(); }}
         onDecline={() => { setAsking(false); setDeclined(true); }}>
-        <p>This pays the seller and cannot be undone. You will not be able to report a problem afterwards.</p>
-        <p>This stands in for your wallet app. Nothing is sent.</p>
+        <p>Release ends the booking and closes the dispute option. No money is sent.</p>
       </WalletSheet>
     </Screen>
   );
