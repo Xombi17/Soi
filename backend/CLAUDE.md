@@ -43,7 +43,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Contract addresses are fake (`0x11..11`, `0x22..22`), chain ids 10 and 42161. Over HTTP a booking always reads `none`: users send offer and accept from their wallets.
 
 ## Addresses and URLs
-Local: http://localhost:3001. Not deployed.
+Local: http://localhost:3001. Mock deploy: https://ethchiangmai-api.vercel.app (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
 
 ## Traps
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change.

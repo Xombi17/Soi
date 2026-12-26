@@ -56,4 +56,4 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `PUBLIC_API_URL` | origin of `req.url` | Base of `termsUri` and `evidenceUri`. `next start` puts `localhost` there, so set this if clients use another address. |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | The one origin CORS allows. Read at build time, so set it where the build runs. |
 
-Request and response types for the frontend: `@ethcm/api` (`shared/api`). Deploy is planned as its own Vercel project with root directory `backend`; not deployed yet.
+Request and response types for the frontend: `@ethcm/api` (`shared/api`). Deployed in mock mode at https://ethchiangmai-api.vercel.app (Vercel project `ethchiangmai-api`, root directory `backend`).
