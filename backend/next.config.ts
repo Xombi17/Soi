@@ -23,7 +23,7 @@ function frontendOrigins(): string[] {
 const exactly = (text: string) => `^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
 
 const config: NextConfig = {
-  transpilePackages: ["@ethcm/api", "@ethcm/qr"],
+  transpilePackages: ["@ethcm/api", "@ethcm/contracts", "@ethcm/qr"],
   // Otherwise `next dev` writes its own AGENTS.md into backend/, competing with the repo's rules.
   agentRules: false,
   experimental: { agentUpgrade: false },

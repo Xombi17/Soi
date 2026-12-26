@@ -171,6 +171,9 @@ importers:
       '@ethcm/api':
         specifier: workspace:*
         version: link:../shared/api
+      '@ethcm/contracts':
+        specifier: workspace:*
+        version: link:../shared/contracts
       '@ethcm/qr':
         specifier: workspace:*
         version: link:../shared/qr
