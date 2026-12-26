@@ -28,7 +28,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Success Criteria** (what must be TRUE):
   1. `backend/scripts/smoke.sh` passes on mock
 **Window**: 15:00-18:30
-**Plans**: TBD
+**Plans**: 2 (02-01, 02-02)
 
 ### Phase 3: Real Optimism client, settle sequence, Redis lock, deploy to Vercel
 **Goal**: Real Optimism client, settle sequence, Redis lock, deploy to Vercel
