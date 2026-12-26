@@ -6,6 +6,7 @@ import { Bar, Logo, Note, Screen } from "@/components/soi";
 import { Qr } from "@/components/qr";
 import { baht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
+import { payLabel } from "@/lib/tokens";
 
 const NOTE = "SIMULATED: no money was sent";
 
@@ -28,6 +29,7 @@ export default function Receipt() {
             <div><dt>Shop</dt><dd>Demo café</dd></div>
             <div><dt>Status</dt><dd>Simulated</dd></div>
             <div><dt>In USDC</dt><dd>{usdc(order.usdcMicro)}</dd></div>
+            <div><dt>Paid with</dt><dd>{payLabel(order.usdcMicro, order.paidWith ?? "USDC")}</dd></div>
             <div><dt>Rate</dt><dd>1 USDC = 32.40 THB</dd></div>
             <div><dt>Network fee</dt><dd>about ฿{baht(order.feeSatang)}</dd></div>
             <div><dt>Time</dt><dd>{time}</dd></div>
