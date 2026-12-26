@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { QuoteResponse } from "@ethcm/api";
-import { allowanceFor, checkPreview, checkQuote, payArgs, secondsLeft, showRate } from "./quote.ts";
+import { allowanceFor, checkPreview, checkQuote, payArgs, receiptFee, secondsLeft, showRate } from "./quote.ts";
 
 const payer = `0x${"Ab".repeat(20)}` as const;
 const now = 1_000_000_000;
@@ -16,6 +16,13 @@ const response = (over: Partial<QuoteResponse["quote"]> = {}): QuoteResponse => 
 });
 const check = (over?: Partial<QuoteResponse["quote"]>) =>
   checkQuote(response(over), { payer: payer.toLowerCase() as `0x${string}`, satang: 2000n, now });
+
+test("receipt fee uses the rounded difference and only displays for a matching total", () => {
+  const settled = { thb: "1.00", usdc: "0.029637", rate: "33.8766765" };
+  assert.equal(receiptFee(settled), "0.000118");
+  assert.equal(receiptFee({ ...settled, usdc: "0.029636" }), undefined);
+  assert.equal(receiptFee({ ...settled, rate: "0.00" }), undefined);
+});
 
 test("a good quote comes back with bigints", () => {
   const q = check();

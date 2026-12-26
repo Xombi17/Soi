@@ -13,5 +13,5 @@ function Offer({ to, short }: { to: "optimism" | "arbitrum"; short: bigint }) {
   const other = useWallet(to === "arbitrum" ? "quickpay" : "booking");
   // Room for Circle's fee on top of what is missing.
   if (other.usdc === undefined || other.usdc < short + MIN_AMOUNT) return null;
-  return <Link className="btn ink" href={`/top-up?to=${to}#move`}>Move USDC from {to === "arbitrum" ? "Optimism" : "Arbitrum"}</Link>;
+  return <Link className="btn ink" href={`/move?to=${to}`}>Move USDC from {to === "arbitrum" ? "Optimism" : "Arbitrum"}</Link>;
 }

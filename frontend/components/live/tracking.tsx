@@ -111,7 +111,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
   const at = done ? 3 : stage !== "confirming" || status !== "quoted" ? 2 : txHash ? 1 : 0;
 
   const stopped = status === "refunded" || status === "expired" || stuck;
-  const title = done ? "Test payment complete" : status === "refunded" ? "Refunded" : status === "expired" ? "Not paid" : stuck ? "Still waiting" : at === 0 ? "Check your wallet" : "Paying Demo shop";
+  const title = done ? "Payment confirmed on testnet" : status === "refunded" ? "Refunded" : status === "expired" ? "Not paid" : stuck ? "Still waiting" : at === 0 ? "Check your wallet" : "Paying test treasury";
   const line = at === 1 ? "Approved" : status === "processing" ? "Paying out in baht (simulated)" : "Money received";
   const tx = !done && txHash && <Details><ReferenceDetails rows={[["Payment transaction ID", txHash, txUrl(txHash)]]} /></Details>;
 
@@ -120,11 +120,12 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
     body = <>
       <Amount value={receipt.thb} />
       <p className="pay-status">{title}</p>
-      <p>To Demo shop, {when(payment.createdAt)}</p>
+      <p>To the test treasury, {when(payment.createdAt)}</p>
       <Simulated />
       <p className="mono">{receipt.ref}</p>
       <Details>
         <p className="pay-quiet">{receipt.usdc} test USDC on Optimism Sepolia.</p>
+        {payment.scannedPromptPay && <p className="pay-quiet">Scanned PromptPay {payment.scannedPromptPay}</p>}
         <ReferenceDetails rows={[
           ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
           ["Simulated payout reference", receipt.ref],
@@ -171,7 +172,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
     <Screen ground="blue" className="pay">
       <Bar title="Quick Pay" back="/wallet" here="scan" />
       <main>
-        <PayProgress ring={done ? "done" : stopped ? "stopped" : "working"} view={done || stopped ? title : at === 0 ? "ask" : "working"} say={title === "Paying Demo shop" ? line : title}>{body}</PayProgress>
+        <PayProgress ring={done ? "done" : stopped ? "stopped" : "working"} view={done || stopped ? title : at === 0 ? "ask" : "working"} say={title === "Paying test treasury" ? line : title}>{body}</PayProgress>
       </main>
     </Screen>
   );

@@ -5,16 +5,16 @@ import { BOOKING, QUICKPAY } from "@/lib/flags";
 import { exampleOrder } from "@/lib/live/demo";
 import { Demo } from "./live";
 
-export const metadata: Metadata = { title: "Live demo" };
+export const metadata: Metadata = { title: "Transactions and rulings" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ order?: string | string[] }> }) {
   const { order = exampleOrder } = await searchParams;
   const valid = typeof order === "string" && /^0x[0-9a-f]{64}$/i.test(order);
   return (
     <Screen>
-      <Bar title="Live demo" back="/wallet" />
+      <Bar title="Activity" back="/wallet" />
       {QUICKPAY !== "live" || BOOKING !== "live" ? (
-        <main><h1>Test networks are off</h1><Link href="/wallet">Open the demo wallet</Link></main>
+        <main><h1>Test networks are off</h1><Link href="/wallet">Open wallet</Link></main>
       ) : valid ? (
         <Demo id={order.toLowerCase() as `0x${string}`} />
       ) : (

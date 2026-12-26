@@ -1,6 +1,6 @@
 # 06-02 and 06-03 summary: seller agent, wording, demo order
 
-**Status:** built and reviewed on `phase6`. Not merged, not deployed. The seller agent has never sent a real accept.
+**Status:** merged (#66, #67) and deployed on 26 Dec with both switches off. The seller agent has never sent a real accept.
 
 ## Checked
 - 663 backend, 117 frontend, 50 agent, 40 QR and 12 contract-package tests; both typechecks; `smoke.sh` 26 of 26; frontend builds: demo, live with the bridge off (no bridge code inside), live with it on.

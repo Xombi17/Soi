@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { encodeEventTopics, pad, toFunctionSelector } from "viem";
-import { amountProblem, feeFor, MAX_AMOUNT, MIN_AMOUNT, parseUsdc } from "./amounts.ts";
+import { amountProblem, feeFor, MAX_AMOUNT, MIN_AMOUNT, parseUsdc, stillCovers } from "./amounts.ts";
 import { approveCall, BRIDGE_ABI, receiveCall, sendCall } from "./calls.ts";
 import { checkFee, checkStatus, fetchFee, fetchStatus, type CircleStatus } from "./circle.ts";
 import { findSend, MAX_CHUNKS } from "./recover.ts";
@@ -45,20 +45,28 @@ test("the fee adds headroom to Circle's cut and rounds up", () => {
   assert.equal(feeFor(1_000_000n, { minimumFee: 0, forward: 5n }), 5n);
 });
 
+test("a fee already shown holds through small moves, and not once it falls short", () => {
+  const shown = feeFor(1_000_000n, { minimumFee: 1.3, forward: 79_398n });
+  const now = (enough: bigint, forward: bigint) => ({ minimumFee: 1.3, enough, forward });
+  assert.equal(stillCovers(shown, 1_000_000n, now(77_057n, 79_900n)), true);
+  assert.equal(stillCovers(shown, 1_000_000n, now(79_398n, 82_000n)), true);
+  assert.equal(stillCovers(shown, 1_000_000n, now(79_399n, 82_000n)), false);
+});
+
 const fees = [
   { finalityThreshold: 1000, minimumFee: 1.3, forwardFee: { low: 1, med: 2, high: 79_398 } },
   { finalityThreshold: 2000, minimumFee: 0, forwardFee: { low: 1, med: 2, high: 3 } },
 ];
 
 test("Circle's fee answer is checked", () => {
-  assert.deepEqual(checkFee(fees), { minimumFee: 1.3, forward: 79_398n });
-  assert.deepEqual(checkFee([...fees].reverse()), { minimumFee: 1.3, forward: 79_398n });
+  assert.deepEqual(checkFee(fees), { minimumFee: 1.3, forward: 79_398n, enough: 2n });
+  assert.deepEqual(checkFee([...fees].reverse()), { minimumFee: 1.3, forward: 79_398n, enough: 2n });
   const changed = (change: object) => [{ ...fees[0], ...change }];
   for (const bad of [
     null, {}, "x", [], [null], [fees[1]],
     changed({ minimumFee: "1.3" }), changed({ minimumFee: -1 }), changed({ minimumFee: Number.NaN }), changed({ minimumFee: 1000 }),
     changed({ forwardFee: null }), changed({ forwardFee: { high: "5" } }), changed({ forwardFee: { high: 1.5 } }), changed({ forwardFee: { high: -1 } }),
-    changed({ forwardFee: { high: 1_000_001 } }),
+    changed({ forwardFee: { med: 1, high: 1_000_001 } }), changed({ forwardFee: { high: 5 } }), changed({ forwardFee: { med: 6, high: 5 } }),
   ]) assert.throws(() => checkFee(bad), JSON.stringify(bad));
 });
 

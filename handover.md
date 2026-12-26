@@ -57,10 +57,12 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
-- **Phase 6, branch `phase6`, not live.** Varad approved the `frontend/` edits.
+- **Receipt layout** The main receipt shows the testnet payment amount, parties, fee and time. Transaction details contains the IDs and payout check. Keep the THB simulation disclosure. New payments keep only the masked original PromptPay target on the scanning device. The QR and wallet providers do not verify account names in this flow.
+- **Phase 6 is live since 26 Dec, about 23:45 (PRs #66, #67, `defc1a9`), with the bridge and the seller agent switched off.** Varad approved the `frontend/` edits.
+  - On branch `varad`, not deployed: Move USDC has its own page, `/move`, and live `/top-up` is one short page of test funds.
   - Move USDC between Optimism Sepolia and Arbitrum Sepolia through Circle, hidden unless `NEXT_PUBLIC_BRIDGE=on`. Do not call it working until one real transfer has arrived. Spec row 9 ("Bridge removed") then needs an update everyone agrees to.
   - A seller agent, `POST /api/booking/:id/seller`: checks a booking by fixed rules and accepts it. Off without `SELLER_AGENT_KEY`. Not yet run on the real chain.
-  - **Shreysh:** your PR 55 is merged into `phase6`; tests and builds pass. Please look at `/live` in Chrome. "Jurors" became "a Kleros court" in your screens, because one AI juror cast every vote in our four disputes. `/demo` now starts with the agent's dispute.
+  - **Shreysh:** your PR 55 is merged and live through #66, so #55 can be closed. Please look at `/live` in Chrome. "Jurors" became "a Kleros court" in your screens, because one AI juror cast every vote in our four disputes. `/demo` now starts with the agent's dispute.
   - **Piyush:** please fix `docs/SUBMISSION.md` (lines 12, 37, 73) and `docs/DEMO_SCRIPT.md`: the website is live on testnets, not in demo mode. The root `README.md` says the same in its first table and under "Simulated". No contract change is needed.
 - **Demo transaction details** Checkout and receipt show copyable blockchain IDs and the simulated reference, with the reference also shown in wallet history. The live demo now opens the laptop's `DEMO-0004` order by default. Verified Kleros ruling transactions on Arbitrum Sepolia: 261 paid the seller 1 test USDC, 262 refunded 0.10, and 265 refunded 1.
 - **Checkout confirmation** Review keeps the original PromptPay decode after switching to the demo shop. The paid screen shows the simulated reference. The live receipt loads the matching payout record and links to the settlement transaction and separate sandbox slip check. The laptop payment `DEMO-0004` matched its on-chain hash and the sample slip verified for ฿1.

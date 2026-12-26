@@ -29,6 +29,7 @@ import { Unfinished } from "./unfinished";
 const MIN_ETH = parseEther("0.0001");
 const LAG_MS = 10_000;
 const ALLOWANCE_WAIT_MS = 60_000;
+const targetLabels = { phone: "Phone", nationalId: "National ID", ewallet: "E-wallet" } as const;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type Price = { key: string; quote?: CheckedQuote; error?: ApiFailureCode };
@@ -51,6 +52,8 @@ export function Review({ scanned, onTestShop, onSent }: {
   const testShop = scanned.payload === demoPayload(fixed);
   const originalPayload = testShop ? scanned.originalPayload : undefined;
   const [decoded] = useState(() => originalPayload ? parsePromptPay(originalPayload) : qr);
+  const scannedPromptPay = decoded.ok && (!testShop || originalPayload)
+    ? `${targetLabels[decoded.target.type]} ${decoded.maskedId}` : undefined;
   const [satang, setSatang] = useState(fixed ?? scanned.satang);
   const [revealed, setRevealed] = useState(false);
   const phone = decoded.ok && revealed && thaiPhone(decoded.target);
@@ -164,7 +167,7 @@ export function Review({ scanned, onTestShop, onSent }: {
     }
     if (!mounted.current || secondsLeft(q.expiry, Date.now()) < MIN_PAY_SECONDS) return;
 
-    savePayment({ orderId: q.orderId, payer: q.payer, satang: q.thbSatang, usdc: q.tokenAmount, rate: q.rate.thbPerUsdc, maskedId: q.maskedId, expiry: q.expiry, createdAt: Date.now(), status: "quoted" });
+    savePayment({ orderId: q.orderId, payer: q.payer, satang: q.thbSatang, usdc: q.tokenAmount, rate: q.rate.thbPerUsdc, maskedId: q.maskedId, scannedPromptPay, expiry: q.expiry, createdAt: Date.now(), status: "quoted" });
     // From here the payment may be sent: a reload has to find it, not offer to pay again.
     clearScanned();
     setAsked(q.orderId);
@@ -233,19 +236,17 @@ export function Review({ scanned, onTestShop, onSent }: {
   const needsAllowance = !!quote && allowance.data !== undefined && allowance.data < quote.tokenAmount
     && !(approved && approved.payer === quote.payer && approved.amount >= quote.tokenAmount);
 
-  const kind = qr.ok ? { phone: "Phone", nationalId: "National ID", ewallet: "E-wallet" }[qr.target.type] : "";
-  const who = {
-    icon: "qr" as const, name: testShop ? "Demo shop" : "PromptPay recipient",
-    sub: originalPayload ? "The scanned recipient receives nothing" : qr.ok ? `${kind} ${qr.maskedId}` : undefined,
+    const who = {
+    icon: "qr" as const, name: testShop ? "Test treasury" : "PromptPay recipient",
+    sub: originalPayload ? "The scanned recipient receives nothing" : testShop ? "Test USDC only" : scannedPromptPay,
   };
   const facts = decoded.ok && (
     <div className={styles.details}>
-      <b>{originalPayload ? "Original scanned PromptPay QR" : testShop ? "Demo shop QR" : "Scanned PromptPay QR"}</b>
+      <b>{originalPayload ? "Original scanned PromptPay QR" : testShop ? "Test QR" : "Scanned PromptPay QR"}</b>
       <p>{decoded.dynamic ? "Dynamic" : "Static"} QR · Thailand · THB (764) · CRC verified</p>
       <p>{decoded.amountSatang === null ? "No preset amount. Amount entered separately in baht." : `Preset amount ฿${baht(decoded.amountSatang)}`}</p>
-      {!testShop && estimate && <p>The demo API accepted this QR for a THB estimate.</p>}
-      {originalPayload && <p>{{ phone: "Phone", nationalId: "National ID", ewallet: "E-wallet" }[decoded.target.type]} {decoded.maskedId} · Recipient name unverified</p>}
-      <p>{testShop ? "Test USDC goes to the demo treasury." : "Recipient name unverified."}{originalPayload && " The scanned recipient receives nothing."}</p>
+      {originalPayload && <p>{scannedPromptPay}</p>}
+      {scannedPromptPay && <p>Recipient name unavailable from this QR.</p>}
       <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
         {revealed ? "Hide ID and payload" : "Show ID and payload"}
       </button>
@@ -316,10 +317,10 @@ export function Review({ scanned, onTestShop, onSent }: {
                     <Note>Test payments are limited to 5 USDC. Choose a smaller amount.</Note>
                     {fixed !== null && <Link className="btn go wide" href="/test-qr">Make a smaller test QR</Link>}
                   </> : testShop ? (
-                    <Note>The demo shop is unavailable. No money was sent.</Note>
+                    <Note>The test treasury is unavailable. No payment was made.</Note>
                   ) : <>
-                    <p className="pay-line">The scanned recipient receives nothing. Test USDC goes to the demo treasury.</p>
-                    <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use test shop · ฿{baht(satang)}</button>
+                    <p className="pay-line">The scanned recipient receives nothing. Test USDC goes to the test treasury.</p>
+                    <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use test treasury · ฿{baht(satang)}</button>
                   </>}
                   <Link className="btn line wide" href="/scan">Scan another QR</Link>
                 </>}
@@ -329,7 +330,7 @@ export function Review({ scanned, onTestShop, onSent }: {
                 </div>
                 {!problem && !unavailable && (
                   <>
-                    {estimate && <p className="pay-line">Test USDC, no value. The shop will not be paid.</p>}
+                    {estimate && <p className="pay-line">Test USDC, no value. The THB payout is simulated.</p>}
                     {!busy && needsAllowance && <p className="pay-line">Two steps: allow the USDC, then pay.</p>}
                     {quote && left >= MIN_PAY_SECONDS && left < 30 && <p className="pay-line pay-low" role="timer">Price runs out in {clock(left)}</p>}
                     {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>

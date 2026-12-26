@@ -1,0 +1,228 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main, mergedTest]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  VERCEL_CLI_VERSION: 67.0.0
+  VERCEL_ORG_ID: team_GG46gAHo8Gwk0EPi731p9kmv
+  VERCEL_BACKEND_PROJECT_ID: prj_KehcaoE3SvTTDdNIvTdlaejOsy8f
+  VERCEL_FRONTEND_PROJECT_ID: prj_OGbrmAtpjlplImvIBOWcnUnbDcFg
+  API_URL: https://ethchiangmai-api.vercel.app
+  WEB_URL: https://ethchiangmai.vercel.app
+
+jobs:
+  shared-and-agent:
+    name: Shared packages & agent
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck @ethcm/api
+        run: pnpm --filter @ethcm/api typecheck
+
+      - name: Typecheck and test @ethcm/contracts
+        run: |
+          pnpm --filter @ethcm/contracts typecheck
+          pnpm --filter @ethcm/contracts test
+
+      - name: Test @ethcm/qr
+        run: pnpm --filter @ethcm/qr test
+
+      - name: Test @ethcm/agent
+        run: pnpm --filter @ethcm/agent test
+
+  backend:
+    name: Backend checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --filter @ethcm/backend typecheck
+
+      - name: Unit tests
+        run: pnpm --filter @ethcm/backend test
+
+      - name: Build
+        run: pnpm --filter @ethcm/backend build
+
+      - name: Smoke test (mock mode)
+        run: bash backend/scripts/smoke.sh
+
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: |
+          pnpm --filter frontend exec next typegen
+          pnpm --filter frontend typecheck
+
+      - name: Unit tests
+        run: pnpm --filter frontend test
+
+      - name: Build (mock mode)
+        run: pnpm --filter frontend build
+
+      - name: Build (live mode)
+        env:
+          NEXT_PUBLIC_QUICKPAY: live
+          NEXT_PUBLIC_BOOKING: live
+          NEXT_PUBLIC_API_URL: ${{ env.API_URL }}
+        run: |
+          rm -rf frontend/.next
+          pnpm --filter frontend build
+
+  deploy-backend:
+    name: Deploy backend to Vercel
+    needs: [shared-and-agent, backend, frontend]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-backend
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check VERCEL_TOKEN secret
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "${VERCEL_TOKEN:-}" ]; then
+            echo "::error::Missing VERCEL_TOKEN GitHub Actions secret (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+
+      - name: Install Vercel CLI
+        run: npm install -g "vercel@${VERCEL_CLI_VERSION}"
+
+      # Remove .git so Vercel Hobby accepts commits authored by any repo collaborator,
+      # and build remotely on Vercel so sensitive production env vars (e.g. FRONTEND_ORIGIN) are available.
+      - name: Deploy backend
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          rm -rf .git
+          vercel deploy --prod --yes \
+            --scope "$VERCEL_ORG_ID" \
+            --project "$VERCEL_BACKEND_PROJECT_ID" \
+            --archive=tgz \
+            --meta "ciCommitSha=${GITHUB_SHA}" \
+            --meta "ciRef=${GITHUB_REF_NAME}"
+
+      - name: Verify backend health
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            body=$(curl -fsS --max-time 15 "${API_URL}/api/health" 2>/dev/null || true)
+            if [ -n "$body" ] && jq -e '.ok == true' <<<"$body" >/dev/null 2>&1; then
+              echo "Backend healthy: $body"
+              exit 0
+            fi
+            echo "Attempt ${attempt}/6 not ready yet; waiting 10s..."
+            sleep 10
+          done
+          echo "::error::Backend health check failed at ${API_URL}/api/health"
+          exit 1
+
+  deploy-frontend:
+    name: Deploy frontend to Vercel
+    needs: [shared-and-agent, backend, frontend]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-frontend
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check VERCEL_TOKEN secret
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "${VERCEL_TOKEN:-}" ]; then
+            echo "::error::Missing VERCEL_TOKEN GitHub Actions secret (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+
+      - name: Install Vercel CLI
+        run: npm install -g "vercel@${VERCEL_CLI_VERSION}"
+
+      # Remove .git so Vercel Hobby accepts commits authored by any repo collaborator,
+      # and build remotely on Vercel with production NEXT_PUBLIC_* settings.
+      - name: Deploy frontend
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          rm -rf .git
+          vercel deploy --prod --yes \
+            --scope "$VERCEL_ORG_ID" \
+            --project "$VERCEL_FRONTEND_PROJECT_ID" \
+            --archive=tgz \
+            --meta "ciCommitSha=${GITHUB_SHA}" \
+            --meta "ciRef=${GITHUB_REF_NAME}"
+
+      - name: Verify frontend responds
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "${WEB_URL}/" 2>/dev/null || echo 000)
+            if [ "$status" = "200" ]; then
+              echo "Frontend returned HTTP 200"
+              exit 0
+            fi
+            echo "Attempt ${attempt}/6 returned HTTP ${status}; waiting 10s..."
+            sleep 10
+          done
+          echo "::error::Frontend health check failed at ${WEB_URL}/"
+          exit 1

@@ -46,6 +46,9 @@ html:has([data-ground="ink"]) { --map-road: #1e1e1a; --map-water: #1a1d22; --map
 .note:not([data-loud]), .timer, .pick > div, .activity i, .shop i { box-shadow: inset 0 0 0 1px var(--line); }
 .slip-foot .note:not([data-loud]) { box-shadow: none; }
 
+/* On the money pages only the streets stay: landmarks would compete with the numbers. */
+html:has(.screen.move, .screen.funds) .map-marks { display: none; }
+
 /* A narrow screen is all text, so the place names stay off it. */
 @media (max-width: 55.99rem) { .map { --map-name: transparent; } .map-sheet { transform: scale(0.6); } }
 @media (min-width: 56rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) { .map[data-route] .map-route { display: block; } }

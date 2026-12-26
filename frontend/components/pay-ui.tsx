@@ -20,8 +20,8 @@ export const Amount = ({ value }: { value: string }) => (
   <div className="pay-amount"><h1 style={{ "--n": value.length + 1 } as CSSProperties}><span className="sr">{value} Thai baht</span><span aria-hidden>฿{value}</span></h1></div>
 );
 
-export const Details = ({ children }: { children: ReactNode }) => (
-  <details className="pay-details">
+export const Details = ({ children, onToggle }: { children: ReactNode; onToggle?(open: boolean): void }) => (
+  <details className="pay-details" onToggle={onToggle && ((e) => onToggle(e.currentTarget.open))}>
     <summary>Details<svg viewBox="0 0 24 24" aria-hidden><path d="M6 9l6 6 6-6" /></svg></summary>
     <div>{children}</div>
   </details>
