@@ -18,7 +18,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Fail with `ApiException(code, message)` and return `errorResponse(e)` (`lib/errors.ts`). Unknown errors are sent as a generic CHAIN_ERROR 500.
 - Unknown errors and CHAIN_ERROR `ApiException`s are logged: name, message, stack and causes, URLs replaced by `[url]`. Put the underlying error in `cause`. Never log a raw error object.
 - QR parsing is `@ethcm/qr` (read `shared/qr/CLAUDE.md`), wrapped by `parseQr` in `lib/qr.ts`, which turns a refusal into BAD_QR. Never put the payload or proxy id in a message or log. `createQuote` trims the payload once, so parsing and `qrCommitment` read the same bytes.
-- CORS is set in `next.config.ts` for `/api/:path*`.
+- CORS is set in `next.config.ts` for `/api/:path*`. `FRONTEND_ORIGIN` is a comma-separated list (default `http://localhost:3000`): a listed Origin is sent back, any other gets no allow-origin header. The deploy needs `https://ethchiangmai.vercel.app,http://localhost:3000`.
 - Routes: wrap in `route()` and parse bodies with `readJson(req, zodSchema, code)` (`lib/http.ts`). There is no BAD_REQUEST code: quote answers BAD_QR, settle TX_NOT_FOUND, booking routes NOT_ALLOWED.
 - State goes through `getStore()` (`lib/store`): Upstash Redis when both `UPSTASH_REDIS_REST_*` are set, else memory (`mock` only). Upstash database `ethchiangmai`, ap-southeast-1, eviction off.
 - Redis keys start `<mode>:<chainId>:<treasury contract>:`. Values are JSON; the client has `automaticDeserialization: false`, keep it so.
