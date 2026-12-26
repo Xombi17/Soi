@@ -13,6 +13,7 @@ From the repo root:
 - Every screen runs on in-memory demo data in `lib/store.tsx`. No backend, wallet or chain call exists yet.
 - Failure states are chosen on `/test-qr` ("What should happen").
 - Look: Soi Studio design. Tokens in `styles/tokens.css`, shared pieces in `components/soi.tsx`, pictures in `art/`. A screen picks its ground with `<Screen ground="paper|blue|ink">`.
+- Pictures go only through `components/picture.tsx` (`Picture`, or `Art`), with a true `sizes`. With `proxy.ts` this deters copying; it cannot prevent it.
 - The site lies on a street map: art in `components/map-art.tsx`, the fixed layer in `components/map.tsx` (one table of places for the landing tour and one for app routes, pointer lens, route), faint colours per ground in `app/map.css`. Landing sections pick their place with `data-place`. Landmarks and route dots that would sit under words are left out, measured at run time.
 - Both headers (`.site-bar`, `.bar`) are the same floating card pill. The landing page ends with `art/street.webp` on its own ground colour, `#fbe9db`.
 - Motion: timings, page transitions and `[data-reveal]` are in `styles/motion.css`, helpers in `components/motion.tsx`, screen details in `styles/app-motion.css`. Animate transform and opacity only, and check with reduced motion on. Links going back pass `transitionTypes={["back"]}`.
