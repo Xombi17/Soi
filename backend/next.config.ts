@@ -5,6 +5,9 @@ const frontendOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:3000";
 
 const config: NextConfig = {
   transpilePackages: ["@ethcm/api"],
+  // Otherwise `next dev` writes its own AGENTS.md into backend/, competing with the repo's rules.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {
