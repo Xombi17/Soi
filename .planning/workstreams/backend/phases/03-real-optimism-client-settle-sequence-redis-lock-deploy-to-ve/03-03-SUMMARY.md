@@ -28,6 +28,14 @@ Varad ran `backend/scripts/pay-testnet.mjs` against a local live-mode server wit
 Checked on chain apart from the script: order status 3 (settled), one of each event for this order although settle was called twice, both settlement txs sent by the team operator. Live health passed with the real keys before the payment.
 
 ## Not verified
-- Quick Pay on the deployed API: it is still on mock.
 - A payment from the app.
 - A real restart in mid-Processing (tests only, plan 05-01).
+
+## Through the deployed API, about 18:05 to 18:15
+
+| Ref | Order | Payment | Settled |
+|---|---|---|---|
+| `DEMO-0002` | `0xb311f07d16f540252a05a94e53c42f2b77ce89c313ecb34642812e42dc2e0dfb` | `0xdcfa4ca569462a2d1b1f640bacd8a96832fb1167fc02d7a4a71fefb4cd25836a` | `0x7199c2ce1ae6a3758359e65721d013c8a7d80102af4c2fbe3c91a3caed020d9d` |
+| `DEMO-0003` | `0xa84167bf25baf4662af4ef711a7a83d8f8fe2897f805cdeab7399052c1cbfc29` | `0xd6dd0f77578d90e4d4041b86bfe05bcfd1596e803e4565e8f9d4f9a7b3d552fb` | `0x149932ecd05c49e8910b9fcf25f5917022276773d5db774dc354de9791dd9523` |
+
+`DEMO-0002` needed a second settle call: the RPC nodes were out of step. Fixed in `4f2d765` and `b5b97b9`; `DEMO-0003` settled on the first call after that. One payment does not show that a stale node was met again; the tests simulate that.
