@@ -12,6 +12,7 @@ import { MapCrop } from "@/components/map-art";
 import { Drift, Reveal, SmoothScroll } from "@/components/motion";
 import { Picture } from "@/components/picture";
 import { Art, Dot, Icon, Logo, PageMotion, Track } from "@/components/soi";
+import { StreetRoute } from "@/components/street-route";
 import { WalletHero } from "@/components/wallet-open";
 import "./landing.css";
 import "./bits.css";
@@ -114,8 +115,15 @@ export default function Landing() {
           </section>
 
           <section className="last">
-            <Reveal className="last-words"><h2>Your first coffee is on the demo<Dot /></h2><Link className="btn go" href="/wallet">Open your wallet <Icon name="out" /></Link></Reveal>
-            <Drift className="last-art" by={28}><Reveal><Picture src={street} sizes="(min-width: 56rem) min(60vw, 1100px), 100vw" /></Reveal></Drift>
+            <div className="last-words">
+              <h2><span>Next stop</span> Chiang Mai</h2>
+              <p>Pay for coffee or book a cooking class with demo funds.</p>
+              <Link className="btn" href="/wallet">Open demo wallet <Icon name="out" /></Link>
+            </div>
+            <div className="last-art">
+              <Picture src={street} sizes="(min-width: 56rem) min(58.8vw, 1100px), min(94vw, 495px)" />
+              <StreetRoute />
+            </div>
           </section>
         </main>
         <footer className="site-foot">
