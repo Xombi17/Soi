@@ -1,99 +1,124 @@
-"use client";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
-import { Intro } from "@/components/intro";
-import { Stairs } from "@/components/light";
-import { decode, Scanner, type CameraProblem } from "@/components/scanner";
-import { baht, MAX_SATANG } from "@/lib/money";
-import { useStore, type ReadResult } from "@/lib/store";
+import classArt from "@/art/class.webp";
+import cup from "@/art/cup.webp";
+import lock from "@/art/lock-cut.webp";
+import passes from "@/art/passes.webp";
+import { Bits } from "@/components/bits";
+import { HowTabs } from "@/components/how";
+import { Facts, PriceTry, Questions, SiteBar } from "@/components/landing";
+import { Drift, Reveal, SmoothScroll } from "@/components/motion";
+import { Art, Dot, Icon, Logo, PageMotion, Track } from "@/components/soi";
+import { WalletHero } from "@/components/wallet-open";
+import "./landing.css";
+import "./bits.css";
+import "./how.css";
 
-const PROBLEMS: Record<Exclude<ReadResult, "ok"> | CameraProblem | "no-code", [string, string]> = {
-  unsupported: ["This QR is not supported", "It is not a Thai baht payment code. Nothing was sent. Try another one."],
-  "not-listed": ["This shop is not in the demo", "Paying a real shop's QR would not reach them, so we stopped here. Use a test QR."],
-  "too-much": [`Demo payments stop at ${baht(MAX_SATANG, true)} THB`, "Make a test QR with a smaller amount."],
-  "no-code": ["No QR in that picture", "Crop closer to the code, or use a sharper picture."],
-  denied: ["Your camera is blocked", "Allow it for this site in your browser settings, or upload a picture."],
-  missing: ["No camera found", "Upload a picture of the QR, or paste its text."],
-};
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-export default function Scan() {
-  const { read } = useStore();
-  const router = useRouter();
-  const file = useRef<HTMLInputElement>(null);
-  const sheet = useRef<HTMLDialogElement>(null);
-  const [live, setLive] = useState(false);
-  const [problem, setProblem] = useState<keyof typeof PROBLEMS | null>(null);
-
-  const use = (text: string) => {
-    const r = read(text);
-    if (r === "ok") return router.push("/pay");
-    setProblem(r);
-    setLive(false);
-  };
-  const upload = async (f?: File) => {
-    if (!f) return;
-    setProblem(null);
-    try {
-      const img = await createImageBitmap(f);
-      const text = await decode(img, img.width, img.height);
-      img.close();
-      if (text) use(text); else setProblem("no-code");
-    } catch { setProblem("no-code"); }
-  };
-  const paste = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    sheet.current?.close();
-    use(String(new FormData(e.currentTarget).get("text") ?? ""));
-  };
-
+export default function Landing() {
   return (
-    <main className="scan" data-live={live || undefined}>
-      {live ? (
-        <>
-          <Scanner onRead={use} onProblem={(p) => { setProblem(p); setLive(false); }} />
-          <button className="btn line scan-close" onClick={() => setLive(false)}>Close camera</button>
-        </>
-      ) : (
-        <>
-          <Stairs side="left" /><Stairs side="right" />
-          <section className="hero">
-            <h1>Scan a Thai <span>QR <svg viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden><path fillRule="evenodd" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2z" fill="currentColor" /></svg></span> pay with USDC</h1>
-            <p>You see the price in baht and pay from your own wallet.</p>
-            <div className="hero-act">
-              <button className="btn go" onClick={() => { setProblem(null); setLive(true); }}>{problem === "denied" || problem === "missing" ? "Try the camera again" : "Open camera"}</button>
-              <p className="rate"><b>1 USDC = 32.40 THB</b> Demo rate</p>
+    <PageMotion>
+      <div className="site" id="top">
+        <SmoothScroll />
+        <SiteBar />
+        <main>
+          <WalletHero>
+            <div className="hero-words">
+              <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
+              <p>Scan a Thai QR or protect a booking, with the token you already hold.</p>
+              <div className="hero-act">
+                <Link className="btn go" href="/wallet">Try the demo <Icon name="out" /></Link>
+                <a className="btn line" href="#how">How it works</a>
+              </div>
+              <p className="mono">Shop payouts are simulated.</p>
             </div>
-            <div role="alert">{problem && <div className="stopped"><h2>{PROBLEMS[problem][0]}</h2><p>{PROBLEMS[problem][1]}</p></div>}</div>
+          </WalletHero>
+
+          <section className="band local">
+            <Reveal><h2>Made for travellers. Spend like a local<Dot /></h2></Reveal>
+            <Bits />
           </section>
-          <nav className="cards" aria-label="Other ways to pay">
-            <button className="card" onClick={() => file.current?.click()}>
-              <svg viewBox="0 0 8 8" aria-hidden shapeRendering="crispEdges"><path fillRule="evenodd" d="M0 0h8v8H0zM1 1v6h6V1zM5 2h1v1H5zM2 4h1v1h1V4h1v1h1v1H2z" /></svg>
-              <span><b>Upload a picture</b>Read a QR you already saved.</span>
-            </button>
-            <div className="slot-card">
-              <Link className="card" href="/test-qr">
-                <svg viewBox="0 0 8 8" aria-hidden shapeRendering="crispEdges"><path d="M0 0h3v3H0zM5 0h3v3H5zM0 5h3v3H0zM4 4h1v1H4zM6 4h2v1H6zM5 5h1v2H5zM7 6h1v2H7zM4 7h1v1H4z" /></svg>
-                <span><b>Make a test QR</b>No shop nearby? Start here.</span>
-              </Link>
+
+          <section className="band how" id="how">
+            <Reveal><h2>How it works<Dot /></h2></Reveal>
+            <HowTabs />
+          </section>
+
+          <section className="band any">
+            <Reveal>
+              <h2>Any token in. Baht on the bill<Dot /></h2>
+              <p>You should not have to hold the right coin to buy a coffee. Try it with what is in your wallet.</p>
+            </Reveal>
+            <Reveal><PriceTry /></Reveal>
+          </section>
+
+          <section className="way" id="quick-pay">
+            <Drift className="way-art" by={90}><Art src={cup} /></Drift>
+            <Reveal>
+              <h2>Pay like a local<Dot /></h2>
+              <p>Point your camera at a PromptPay QR, see the price in baht and in your token, and confirm. If the price runs out while you order, you get a new one before anything is sent.</p>
+              <p>In this demo the shop is not paid, and every receipt says so.</p>
+              <Link className="btn ink" href="/scan">Scan to pay <Icon name="go" /></Link>
+            </Reveal>
+          </section>
+
+          <section className="booking" id="protected-booking">
+            <div className="booking-in">
+              <Reveal>
+                <h2>Book without the worry<Dot /></h2>
+                <p>A cooking class, a temple tour, a scooter for the day. Your money is held in a contract until it happens, and the seller is paid after.</p>
+                <Link className="btn paper" href="/bookings">Book with protection <Icon name="go" /></Link>
+              </Reveal>
+              <Drift className="booking-art" by={70}><Art src={lock} /></Drift>
+              <Reveal className="booking-track">
+                <Track steps={[
+                  { title: "You book", note: "The contract holds the money, not the seller.", state: "done" },
+                  { title: "It happens", note: "You release the payment, or it goes through 24 hours after the start.", state: "done" },
+                  { title: "Or it does not", note: "Report it within those 24 hours. Independent Kleros jurors decide who gets the money. Reporting has a court fee in ETH, and you pay it even if you win.", state: "stopped" },
+                ]} />
+              </Reveal>
             </div>
-            <button className="card" onClick={() => sheet.current?.showModal()}>
-              <svg viewBox="0 0 8 8" aria-hidden shapeRendering="crispEdges"><path d="M0 0h8v2H0zM0 3h6v2H0zM0 6h4v2H0z" /></svg>
-              <span><b>Paste QR text</b>If you copied the code itself.</span>
-            </button>
-          </nav>
-        </>
-      )}
-      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
-      <dialog ref={sheet} className="sheet" aria-labelledby="paste">
-        <form onSubmit={paste}>
-          <h2 id="paste">Paste QR text</h2>
-          <label className="field"><span>QR text</span><input name="text" autoComplete="off" required /></label>
-          <button className="btn go">Read code</button>
-          <button type="button" className="btn line" onClick={() => sheet.current?.close()}>Cancel</button>
-        </form>
-      </dialog>
-      <Intro />
-    </main>
+          </section>
+
+          <section className="band hosts">
+            <Reveal><h2>Good for the other side, too<Dot /></h2></Reveal>
+            <div className="hosts-two">
+              <Reveal>
+                <Drift by={36}><Art src={passes} /></Drift>
+                <h3>Shops</h3>
+                <p>Nothing new at the counter. The shop keeps its QR and is meant to receive ordinary baht, without touching a token.</p>
+              </Reveal>
+              <Reveal>
+                <Drift by={36}><Art src={classArt} /></Drift>
+                <h3>Hosts and guides</h3>
+                <p>The money is already set aside before the day starts. If a guest reports a problem, the jurors hear the host as well.</p>
+              </Reveal>
+            </div>
+          </section>
+
+          <section className="band honest">
+            <Reveal><h2>What works today<Dot /></h2><p>This was built for ETHChiangMai 2026. We would rather show you the edges than hide them.</p></Reveal>
+            <Reveal className="honest-two">
+              <Facts title="Working in the demo" icon="check" items={["Reading Thai QR codes from a camera or a picture", "Prices in baht and four tokens", "Every way a payment can stop, and how to get out of it", "Bookings, reports and all three rulings"]} />
+              <Facts title="Simulated" icon="info" items={["The wallet and its balances", "Swaps, top ups and network fees", "Payouts to shops and sellers", "The jurors' decision, which you choose yourself"]} />
+            </Reveal>
+          </section>
+
+          <section className="band questions" id="questions">
+            <Reveal><h2><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
+            <Reveal><Questions /></Reveal>
+          </section>
+
+          <section className="last">
+            <Reveal><h2>Your first coffee is on the demo<Dot /></h2><Link className="btn paper" href="/wallet">Open your wallet <Icon name="out" /></Link></Reveal>
+          </section>
+        </main>
+        <footer className="site-foot">
+          <div><Logo /><p>Made for ETHChiangMai 2026. This is a prototype, not a licensed payment service. No money reaches a shop.</p></div>
+          <nav aria-label="Demo"><Link href="/wallet">Wallet</Link><Link href="/scan">Scan to pay</Link><Link href="/bookings">Bookings</Link><Link href="/test-qr">Make a test QR</Link></nav>
+        </footer>
+      </div>
+    </PageMotion>
   );
 }

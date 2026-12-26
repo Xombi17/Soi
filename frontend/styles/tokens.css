@@ -1,31 +1,26 @@
-/* Shared look for the app and the website. Import this file in both; change values only here. */
-@property --beam { syntax: "<color>"; inherits: true; initial-value: #00df81; }
+/* The one source for look and feel. The website and the app both import this file. */
 :root {
-  /* Palette: the light is green, the room is black */
-  --ground: #000;
-  --text: #f1f7f6;     /* anti-flash white */
-  --quiet: #97b0aa;    /* secondary text */
-  --go: #00df81;       /* caribbean green: light, money moving */
-  --deep: #03624c;     /* bangladesh green: light in shadow */
-  --halt: #ff7a3d;     /* something stopped */
-  --beam: var(--go);   /* colour of the light in the room; turns to --halt on a failure */
+  --paper: #f8f5eb;      /* the ground */
+  --card: #fffdf7;       /* slips, inputs */
+  --sand: #ece4d3;       /* icon tiles, quiet panels */
+  --ink: #171714;
+  --quiet: #5d5a51;      /* secondary text on paper */
+  --line: #cfc7b6;
+  --cobalt: #2348ee;     /* main action, processing and receipt ground */
+  --cobalt-deep: #14299a;
+  --persimmon: #ff692c;  /* warnings, always with ink on top */
+  --ember: #c23a08;      /* persimmon dark enough for text on paper */
+  --violet: #bc79ff;     /* landing stage only */
 
-  --glass: linear-gradient(180deg, rgb(241 247 246 / 0.11), rgb(241 247 246 / 0.04));
-  --hairline: rgb(170 203 196 / 0.2);
-
-  /* Type: Host Grotesk, with Anuphan for Thai and the baht sign */
-  --font: var(--font-host), var(--font-thai), system-ui, sans-serif;
+  --sans: var(--font-sans), var(--font-thai), system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, monospace;
   --t-s: 0.875rem;
   --t-m: 1.0625rem;
-  --t-l: 1.3125rem;
-  --t-xl: clamp(2.75rem, 11.5vw, 5.25rem);
+  --t-l: 1.375rem;
+  --t-h: clamp(2.75rem, 12vw, 4.75rem);
+  --t-hero: clamp(3.5rem, 15.2vw, 8.25rem);
 
-  /* Space and shape */
-  --s1: 0.5rem; --s2: 0.75rem; --s3: 1rem; --s4: 1.5rem; --s5: 2rem; --s6: 3rem;
-  --edge: clamp(1.25rem, 5vw, 4rem);
-  --tap: 3.5rem;
-  --round: 1rem;
-
-  /* Motion */
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --s1: 0.5rem; --s2: 0.75rem; --s3: 1rem; --s4: 1.5rem; --s5: 2.25rem; --s6: 4rem;
+  --edge: clamp(1.25rem, 4vw, 4rem);
+  --round: 1.125rem;
 }

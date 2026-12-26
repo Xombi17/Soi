@@ -1,0 +1,106 @@
+/* How it works: the phone stays put while four chapters scroll past it. */
+.how-flow { --stage: 46svh; --u: min(0.9375rem, calc((var(--stage) - 0.75rem) / 23)); --node: 1.75rem; --gutter: 2.75rem; min-width: 0; }
+
+/* Narrow: a paper stage under the header, with the top of the phone in it. */
+.how-stage { position: sticky; top: var(--bar); z-index: 2; height: var(--stage); margin-inline: calc(-1 * var(--edge)); display: flex; justify-content: center; align-items: flex-end; background: var(--paper); border-bottom: 1.5px solid var(--ink); overflow: clip; }
+.how-phone { flex: none; font-size: var(--u); width: 19em; height: calc(var(--stage) - 0.75rem); padding: 0.6em 0.6em 0; border-radius: 2.75em 2.75em 0 0; background: var(--ink); }
+.how-screens { position: relative; height: 100%; border-radius: 2.15em 2.15em 0 0; overflow: clip; }
+
+/* Chapters */
+.how-chapters { position: relative; }
+.how-rail { position: absolute; z-index: 0; left: calc(var(--node) / 2 - 1px); top: var(--rail-top, 8rem); height: var(--rail, calc(100% - 16rem)); width: 2px; background: var(--line); }
+.how-rail i { display: block; height: 100%; background: var(--persimmon); transform: scaleY(var(--fill, 0)); transform-origin: top; }
+.how-step { display: grid; align-content: center; min-height: var(--stage); padding: var(--s4) 0 var(--s4) var(--gutter); scroll-margin-top: calc(var(--stage) - 1rem); }
+.how-words { position: relative; display: grid; gap: var(--s2); }
+.how-words > * { transition: opacity 300ms; }
+.how-flow[data-live] .how-step:not([data-active]) .how-words > :not(.how-node) { opacity: 0.35; }
+.how-node { position: absolute; z-index: 1; left: calc(-1 * var(--gutter)); top: 0; display: grid; place-items: center; width: var(--node); height: var(--node); border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); font: 800 0.9375rem/1 var(--sans); text-decoration: none; transition: background-color var(--hover), border-color var(--hover), scale var(--press) var(--ease); }
+.how-node::after { content: ""; position: absolute; inset: -0.625rem; }
+.how-node:focus-visible { border-radius: 50%; }
+.how-node:active { scale: 0.92; }
+[data-reached] .how-node { background: var(--persimmon); border-color: var(--persimmon); }
+.how-tab { font-weight: 800; font-size: 1.125rem; line-height: var(--node); letter-spacing: -0.02em; color: var(--ember); }
+.how-words h3 { font-size: clamp(1.625rem, 4vw, 3.25rem); letter-spacing: -0.05em; }
+.how-words ol { display: grid; gap: var(--s3); margin-top: var(--s1); }
+.how-words ol li { max-width: 30rem; }
+.how-words li b { font-size: 1.0625rem; letter-spacing: -0.025em; line-height: 1.3; }
+.how-words li p { margin-top: 0.25rem; }
+
+/* Screens push like an app's: the next comes from below, the last one steps back. */
+.how-screen { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 0.6em; padding: 1.8em 1.2em 1em; border-radius: inherit; background: var(--paper); font-size: 0.9375em; line-height: 1.35; transition: transform 450ms var(--ease), opacity 450ms var(--ease); }
+.how-screen[data-state="before"] { transform: translateY(101%); }
+.how-screen[data-state="after"] { transform: translateY(-6%) scale(0.92); opacity: 0; }
+.how-screen[data-dark] { background: #26261f; color: #fff; }
+.how-screen h3 { font-size: 2em; letter-spacing: -0.05em; }
+.how-screen > .btn:last-child, .how-swap { margin-top: auto; }
+.how-screen .btn { min-height: 2.75em; padding: 0.5em 1.1em; gap: 0.5em; font-size: 1em; line-height: 1.2; }
+.how-screen .btn .icon { width: 1.25em; height: 1.25em; }
+.how-screen .rows > div { padding: 0.5em 0; gap: 0.5em; }
+.how-screen .rows dt { gap: 0.5em; font-weight: 500; }
+.how-screen .rows dt .icon { width: 1.15em; height: 1.15em; }
+.how-screen .note { gap: 0.6em; padding: 0.6em 0.8em; border-radius: 1em; }
+.how-screen .note .icon { width: 1.4em; height: 1.4em; }
+.how-screen .tk-coin, .how-screen .tk-coin[data-long] { width: 2.6em; height: 2.6em; font-size: 0.75em; }
+.how-token { display: flex; align-items: center; gap: 0.75em; padding: 0.35em 0; border-top: 1px solid var(--line); }
+.how-swap { display: grid; }
+.how-swap > * { grid-area: 1 / 1; }
+/* The finished state is the resting one, so it is what shows without motion. */
+.how-swap > .how-press { opacity: 0; }
+.how-screen .how-done { background: var(--ink); color: #fff; }
+.how-field { display: grid; padding: 0.4em 0.875em; border: 1.5px solid; border-radius: 0.875em; background: var(--card); }
+.how-field span { font-size: 0.8125em; color: var(--quiet); }
+.how-field b i { display: inline-block; font-style: normal; }
+.how-route { display: flex; align-items: center; gap: 0.5em; font-weight: 700; }
+.how-route > i { position: relative; flex: 1; height: 2em; background: linear-gradient(var(--line) 0 0) center / 100% 2px no-repeat; }
+/* One coin narrower than the track, so 100% lands it at the far end. */
+.how-travel { position: absolute; inset: 0 1.95em 0 0; display: flex; align-items: center; transform: translateX(100%); }
+.how-price { font-size: 3.25em; font-weight: 800; letter-spacing: -0.06em; line-height: 1; }
+.how-finder { position: relative; flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; margin-block: 0.5em 0.75em; }
+.how-finder > .icon { width: min(7em, 55%); height: min(7em, 55%); stroke-width: 1; }
+.how-finder > .how-corners { border-color: var(--persimmon); }
+.how-sweep { position: absolute; inset: 8% 8% 12%; opacity: 0; pointer-events: none; }
+.how-sweep::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 4px; background: var(--persimmon); }
+.how-ticket { position: absolute; bottom: 0.75em; padding: 0.3em 1em; border-radius: 0.75em; background: var(--paper); color: var(--ink); font-size: 1.5em; font-weight: 800; letter-spacing: -0.04em; }
+
+/* Each screen's story, told while it is current and seen. Leaving it resets it. */
+[data-play] [data-state="now"] .how-token { animation: how-drop 420ms var(--d) var(--spring) backwards; }
+[data-play] [data-state="now"] .how-up { animation: how-up 380ms var(--d) var(--ease) backwards; }
+[data-play] [data-state="now"] .how-type { animation: how-pop 320ms var(--d) var(--spring) backwards; }
+[data-play] [data-state="now"] .how-travel { animation: how-travel 800ms var(--d) var(--ease) backwards; }
+[data-play] [data-state="now"] .how-press { animation: how-press 600ms var(--d) var(--ease) backwards; }
+[data-play] [data-state="now"] .how-done { animation: how-pop 320ms var(--d) var(--spring) backwards; }
+[data-play] [data-state="now"] .rows > div { animation: how-up 380ms var(--ease) backwards; animation-delay: 450ms; }
+[data-play] [data-state="now"] .rows > div:nth-child(2) { animation-delay: 600ms; }
+[data-play] [data-state="now"] .rows > div:nth-child(3) { animation-delay: 750ms; }
+[data-play] [data-state="now"] .how-corners { animation: how-snap 320ms 300ms var(--spring) backwards, how-lock 200ms 1.7s backwards; }
+[data-play] [data-state="now"] .how-sweep { animation: how-sweep 1.1s 600ms ease-in-out both; }
+[data-play] [data-state="now"] .how-ticket { animation: how-pop 380ms 1.85s var(--spring) backwards; }
+@keyframes how-drop { from { opacity: 0; transform: translateY(-1.25em); } }
+@keyframes how-up { from { opacity: 0; transform: translateY(0.75em); } }
+@keyframes how-pop { from { opacity: 0; transform: translateY(0.75em) scale(0.85); } }
+@keyframes how-travel { from { transform: none; } }
+@keyframes how-press { 0% { opacity: 1; transform: none; } 40% { opacity: 1; transform: scale(0.96); } 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes how-snap { from { opacity: 0; transform: scale(1.18); } }
+@keyframes how-lock { from { border-color: #fff; } }
+@keyframes how-sweep { 0% { opacity: 0; transform: none; } 10%, 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(100%); } }
+
+@media (min-width: 56rem) {
+  .how-flow { --u: min(1rem, calc((100svh - var(--bar) - 3rem) / 35)); --ph: calc(var(--u) * 35); --node: 2.25rem; --gutter: 4rem; display: grid; grid-template-columns: 1.2fr 1fr; column-gap: var(--s6); }
+  .how-stage { grid-area: 1 / 2; align-self: start; top: calc(var(--bar) + (100svh - var(--bar) - var(--ph) - 1rem) / 2); height: calc(var(--ph) + 1rem); margin: 0; align-items: center; background: none; border: 0; overflow: visible; }
+  .how-phone { width: 20em; height: 35em; padding: 0.625em; border-radius: 2.75em; transform: perspective(70em) rotateY(calc((var(--p, 0.5) - 0.5) * 8deg)); }
+  .how-screens { border-radius: 2.125em; }
+  .how-screen { padding: 2.4em 1.33em 1.33em; gap: 0.875em; }
+  .how-token { padding: 0.55em 0; }
+  .how-chapters { grid-area: 1 / 1; }
+  /* The phone starts level with the title, not under it. */
+  .how > div:first-child { position: relative; z-index: 1; }
+  .how-flow { margin-top: -9rem; }
+  .how-step:first-child { --h: 74svh; }
+  .how-step { --h: 78svh; min-height: var(--h); scroll-margin-top: calc((100svh - var(--bar) - var(--h)) / 2); }
+  /* As tall as the stage, so the last chapter and the phone leave together. */
+  .how-step:last-child { --h: calc(var(--ph) + 1rem); }
+  .how-words li b { font-size: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .how-phone { transform: none; }
+}
