@@ -17,12 +17,12 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Money on the wire is a decimal string, never a float.
 - Fail with `ApiException(code, message)` and return `errorResponse(e)` (`lib/errors.ts`). Unknown errors are sent as a generic CHAIN_ERROR 500.
 - Unknown errors and CHAIN_ERROR `ApiException`s are logged: name, message, stack and causes, URLs replaced by `[url]`. Put the underlying error in `cause`. Never log a raw error object.
-- QR parsing is a STUB in `lib/qr.ts` (`parseQr`). Swap in `@ethcm/qr` there when Shreysh's parser is merged.
+- QR parsing is `@ethcm/qr` (read `shared/qr/CLAUDE.md`), wrapped by `parseQr` in `lib/qr.ts`, which turns a refusal into BAD_QR. Never put the payload or proxy id in a message or log. `createQuote` trims the payload once, so parsing and `qrCommitment` read the same bytes.
 - CORS is set in `next.config.ts` for `/api/:path*`.
 - Routes: wrap in `route()` and parse bodies with `readJson(req, zodSchema, code)` (`lib/http.ts`). There is no BAD_REQUEST code: quote answers BAD_QR, settle TX_NOT_FOUND, booking routes NOT_ALLOWED.
 - State goes through `getStore()` (`lib/store`): Upstash Redis when both `UPSTASH_REDIS_REST_*` are set, else memory (`mock` only). Upstash database `ethchiangmai`, ap-southeast-1, eviction off.
 - Redis keys start `<mode>:<chainId>:<treasury contract>:`. Values are JSON; the client has `automaticDeserialization: false`, keep it so.
-- The Redis client retries, so a SET NX can succeed and still answer false: read back where that matters (settle lock).
+- The Redis client retries, so a SET NX can succeed and still answer false: read back where that matters (settle lock, mock transitions).
 - Rate limit (`lib/rate-limit.ts`), per address per minute: quote 20, booking 10, evidence 10, then BUSY 429. Address is the first `x-forwarded-for`, hashed; none means one shared bucket.
 - `VERCEL_ENV=production` with `CHAIN_MODE` unset throws. Settle has `maxDuration` 120 s, below the 150 s lock: keep it so.
 - `ALLOWED_QR_OR_WALLETS`: comma-separated PromptPay proxy ids (as in tag 29) and 0x sellers. Empty allows nothing.
@@ -36,20 +36,20 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 
 ## Mock chain
 - The first `verifyPayment` for an order counts as its payment (no wallet). A repeat must match it.
-- A zero tx hash (`0x00..00`) always gives TX_NOT_FOUND: use it to drive failure screens.
-- One tx hash cannot pay two orders.
-- `setBooking(id, booking)` exists on the mock type only, not on `ChainClient`; `getChain()` returns `ChainClient`.
-- Contract addresses are fake (`0x11..11`, `0x22..22`). Chain ids 10 and 42161.
-- Over HTTP a booking always reads `none`: users send offer and accept from their wallets.
+- A zero tx hash (`0x00..00`) always gives TX_NOT_FOUND: use it to drive failure screens. One tx hash cannot pay two orders.
+- State is in the `Store` given to `createMockChain({ store })`: `getStore` under `getChain()`, else private memory. Keys `mockchain:*`, 7 days (bookings 90).
+- Order status is which keys exist (order record, `:processing`, `:settled`), each SET NX once. Do not add a stored status field: a lost second write would strand the order.
+- Async `setBooking(id, booking)` exists on the mock type only, not on `ChainClient`; `getChain()` returns `ChainClient`.
+- Contract addresses are fake (`0x11..11`, `0x22..22`), chain ids 10 and 42161. Over HTTP a booking always reads `none`: users send offer and accept from their wallets.
 
 ## Addresses and URLs
-Local: http://localhost:3001. Not deployed.
+Local: http://localhost:3001. Mock deploy: https://ethchiangmai-api.vercel.app (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
 
 ## Traps
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change.
 - Live health checks the RPC chain and that the address has code, not the operator's role or gas, nor Redis. The log says why it failed.
 - Live has never run against a deployed contract. `lib/chain/treasury-abi.ts` copies spec 3.1 until `@ethcm/contracts` exists.
-- Mock chain state lives in one process even with Redis: a restart loses it and Vercel instances do not share it.
+- Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it.
 - With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
 - `x-forwarded-for` is trusted: Vercel sets it, but behind another host a client can dodge the rate limit.
 - Tests use `test/fake-upstash.ts` (no network). Route tests that POST often need their own `x-forwarded-for`.

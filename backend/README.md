@@ -1,6 +1,6 @@
 # backend
 
-API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism; it is not tested against a deployed contract yet, and booking status and dispute are not live. State is in Upstash Redis when it is configured, else in memory, where a restart loses it.
+API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism; it is not tested against a deployed contract yet, and booking status and dispute are not live. State, the mock chain's orders included, is in Upstash Redis when it is configured, else in memory, where a restart loses it and instances do not share it.
 
 ## Run
 
@@ -56,4 +56,4 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `PUBLIC_API_URL` | origin of `req.url` | Base of `termsUri` and `evidenceUri`. `next start` puts `localhost` there, so set this if clients use another address. |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | The one origin CORS allows. Read at build time, so set it where the build runs. |
 
-Request and response types for the frontend: `@ethcm/api` (`shared/api`). Deploy is planned as its own Vercel project with root directory `backend`; not deployed yet.
+Request and response types for the frontend: `@ethcm/api` (`shared/api`). Deployed in mock mode at https://ethchiangmai-api.vercel.app (Vercel project `ethchiangmai-api`, root directory `backend`).

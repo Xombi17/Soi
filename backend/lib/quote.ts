@@ -85,7 +85,9 @@ export async function createQuote(
   { chain, store, rate: getRate, now }: QuoteDeps,
   { qrPayload, thbAmount, payer }: QuoteRequest,
 ): Promise<QuoteResponse> {
-  const qr = parseQr(qrPayload);
+  // The parser trims, so the commitment must cover the trimmed string too.
+  const payload = qrPayload.trim();
+  const qr = parseQr(payload);
   if (!isAllowedProxy(qr.proxyId)) {
     throw new ApiException("NOT_ALLOWED", "this QR is not on the demo allowlist");
   }
@@ -99,7 +101,7 @@ export async function createQuote(
 
   const orderId = toHex(randomBytes(32));
   const salt = toHex(randomBytes(32));
-  const qrCommitment = keccak256(concat([salt, toHex(stringToBytes(qrPayload))]));
+  const qrCommitment = keccak256(concat([salt, toHex(stringToBytes(payload))]));
   const expiry = BigInt(now() + QUOTE_TTL_SECONDS);
 
   const signature = await quoteSigner(chain.mode).signTypedData({
