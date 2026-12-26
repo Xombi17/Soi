@@ -1,6 +1,6 @@
 # backend
 
-API-only Next.js app for section 3.3 of the spec. Every route runs on a mock chain: no wallet, contract or funds. State is in memory until Redis arrives in phase 3, so a restart loses it.
+API-only Next.js app for section 3.3 of the spec. Every route runs on a mock chain: no wallet, contract or funds. State is in Upstash Redis when it is configured, else in memory, where a restart loses it.
 
 ## Run
 
@@ -15,6 +15,7 @@ pnpm --filter @ethcm/backend build
 pnpm --filter @ethcm/backend start      # serves the build on port 3001
 backend/scripts/smoke.sh                # after build: checks every route on its own server
 backend/scripts/smoke.sh http://localhost:3001   # or a running mock server that allows the demo values
+cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redis: ok or FAIL
 ```
 
 ## Routes
@@ -31,6 +32,8 @@ backend/scripts/smoke.sh http://localhost:3001   # or a running mock server that
 
 Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400.
 
+Limits per client address per minute: quote 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
+
 ## Demo QR and seller
 
 Both are fake. The QR names proxy id `0066000000000` and has no amount, so send `thbAmount`.
@@ -46,9 +49,10 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 
 | Name | Default | Note |
 | --- | --- | --- |
-| `CHAIN_MODE` | `mock` | `mock` or `live`. `live` is not implemented: health answers 503. |
+| `CHAIN_MODE` | `mock` | `mock` or `live`. Must be set in a Vercel production deployment. `live` is not implemented: health answers 503. |
 | `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. Empty: every quote is NOT_ALLOWED. |
 | `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | empty | Both: state is in Redis. Neither: memory, in `mock` only. One alone is an error. |
 | `PUBLIC_API_URL` | origin of `req.url` | Base of `termsUri` and `evidenceUri`. `next start` puts `localhost` there, so set this if clients use another address. |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | The one origin CORS allows. Read at build time, so set it where the build runs. |
 
