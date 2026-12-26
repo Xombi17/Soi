@@ -15,7 +15,7 @@ import { describeError } from "@/lib/errors";
 
 import { BOOKING_ABI, bookingFields } from "./booking-abi";
 import { chainError, contractAddress, required, rpcUrl } from "./settings";
-import type { BookingClient, ChainBooking } from "./types";
+import type { BookingClient, ChainBooking, ChainOffer } from "./types";
 
 const CHAINS: readonly Chain[] = [arbitrum, arbitrumSepolia];
 const KLEROS_CORE: Record<number, Hex> = {
@@ -102,15 +102,41 @@ export function createLiveBooking({ transport }: { transport?: Transport } = {})
     }
   }
 
+  function statusOf(index: number) {
+    const status = BOOKING_STATUSES[index];
+    if (!status) throw chainError("the contract returned an unknown booking status");
+    return status;
+  }
+
   return {
     chainId: chain.id,
     contract,
 
+    async getOffer(id): Promise<ChainOffer> {
+      await confirmChain();
+      const [fields, block] = await Promise.all([
+        readBooking(id),
+        reader.getBlock().catch((e: unknown) => {
+          throw chainError("could not read the chain's time", e);
+        }),
+      ]);
+      const { seller, amount, serviceTime, acceptDeadline, complaintWindow, termsHash } = fields;
+      return {
+        status: statusOf(fields.status),
+        seller,
+        amount,
+        serviceTime,
+        acceptDeadline,
+        complaintWindow,
+        termsHash,
+        chainTime: block.timestamp,
+      };
+    },
+
     async getBooking(id): Promise<ChainBooking> {
       await confirmChain();
       const [fields, txHashes] = await Promise.all([readBooking(id), readTxHashes(id)]);
-      const status = BOOKING_STATUSES[fields.status];
-      if (!status) throw chainError("the contract returned an unknown booking status");
+      const status = statusOf(fields.status);
       const ruled = status === "ruled";
       if (ruled && fields.ruling > 3n) throw chainError("the contract returned an unknown ruling");
       return {

@@ -53,17 +53,28 @@ describe("BOOKING_ABI", () => {
     ]);
   });
 
-  it("takes termsHash, disputeId, ruling and status from their places", () => {
+  it("takes each field from its place", () => {
     const hash = `0x${"7e".repeat(32)}` as const;
     expect(
       bookingFields([zeroAddress, zeroAddress, 1n, 2n, 3n, 4n, hash, 5n, 3n, 6]),
-    ).toStrictEqual({ termsHash: hash, disputeId: 5n, ruling: 3n, status: 6 });
+    ).toStrictEqual({
+      seller: zeroAddress,
+      amount: 1n,
+      serviceTime: 2n,
+      acceptDeadline: 3n,
+      complaintWindow: 4n,
+      termsHash: hash,
+      disputeId: 5n,
+      ruling: 3n,
+      status: 6,
+    });
   });
 
   it("calls dispute(bytes32,string) and filters on the status event's topic", () => {
     const dispute = getAbiItem({ abi: BOOKING_ABI, name: "dispute" });
     const changed = getAbiItem({ abi: BOOKING_ABI, name: "BookingStatusChanged" });
     expect(toFunctionSelector(dispute)).toBe("0x84146b9d");
+    expect(toFunctionSelector(getAbiItem({ abi: BOOKING_ABI, name: "accept" }))).toBe("0xe4725ba1");
     expect(toEventSelector(changed)).toBe(
       "0x41531607ec9cfe2e3d7c53d2ff045850f0753985cf625c899e955706f2ab28a5",
     );
