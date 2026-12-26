@@ -10,7 +10,7 @@ created: 2026-12-26
 **Status:** Phase 2 complete, ready to plan phase 3
 **Current Phase:** 3
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Landing page: sticky "How it works" phone, interactive feature boxes, new FAQ
+**Last Activity Description:** Landing page: pinned "How it works", interactive feature boxes, new FAQ
 
 ## Progress
 
