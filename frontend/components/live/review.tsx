@@ -7,6 +7,8 @@ import { formatUnits, parseEther } from "viem";
 import { usePublicClient, useReadContract, useWriteContract } from "wagmi";
 import cup from "@/art/cup.webp";
 import { Art, Bar, Icon, Note, Rows, Screen, Stopped } from "@/components/soi";
+import { MAX_USDC_MICRO } from "@/lib/config";
+import { demoPayload } from "@/lib/qr";
 import { TREASURY_ABI, USDC_ABI } from "@/lib/live/abi";
 import { ApiFailure, request as apiRequest, requestQuote, type ApiFailureCode } from "@/lib/live/api";
 import { CHAIN_ID, TREASURY_ADDRESS, USDC_ADDRESS } from "@/lib/live/chain";
@@ -30,7 +32,11 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 type Price = { key: string; quote?: CheckedQuote; error?: ApiFailureCode };
 type Problem = { title: string; body: ReactNode; action?: ReactNode };
 
-export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId: Hex) => void }) {
+export function Review({ scanned, onTestShop, onSent }: {
+  scanned: Scanned;
+  onTestShop: (satang: bigint) => void;
+  onSent: (orderId: Hex) => void;
+}) {
   const wallet = useWallet();
   const { address, rightChain } = wallet;
   const client = usePublicClient({ chainId: CHAIN_ID });
@@ -39,6 +45,7 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
   // The amount in the QR, or the one typed for a QR that has none.
   const [qr] = useState(() => parsePromptPay(scanned.payload));
   const fixed = qr.ok ? qr.amountSatang : null;
+  const testShop = scanned.payload === demoPayload(fixed);
   const [satang, setSatang] = useState(fixed ?? scanned.satang);
   const [revealed, setRevealed] = useState(false);
   const phone = qr.ok && revealed && thaiPhone(qr.target);
@@ -70,7 +77,7 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
   const key = estimate?.eligible && address && rightChain && satang !== null ? `${address}|${satang}|${attempt}` : undefined;
   const current = price && price.key === key ? price : undefined;
   const quote = current?.quote;
-  const previewOnly = estimate && (!estimate.eligible || current?.error === "NOT_ALLOWED" || current?.error === "OVER_CAP");
+  const unavailable = estimate && (!estimate.eligible || current?.error === "NOT_ALLOWED" || current?.error === "OVER_CAP");
 
   // Holds the request so an effect that runs twice asks once: the API counts every quote.
   const request = useRef<{ key: string; answer: Promise<Price> }>(undefined);
@@ -197,12 +204,12 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
   if (satang === null) problem = undefined;
   else if (!estimate) {
     if (preview.isError) problem = {
-      title: "Preview unavailable", body: "Check your connection or scan another PromptPay QR.",
+      title: "Rate unavailable", body: "Check your connection or scan another PromptPay QR.",
       action: <><button className="btn ink" onClick={() => preview.refetch()}>Try again</button>{scanAgain}</>,
     };
     else waiting = "Getting the exchange rate";
   }
-  else if (previewOnly) problem = undefined;
+  else if (unavailable) problem = undefined;
   else if (!wallet.ready) waiting = "Checking your wallet";
   else if (!address) problem = { title: "Connect your wallet", body: "Connect to request a testnet quote for this QR. The price may change.", action: <ConnectButton className="btn ink" /> };
   else if (!rightChain) problem = { title: "Wrong network", body: "This payment uses Optimism Sepolia, a test network. Nothing was sent.", action: <button className="btn ink" onClick={async () => { setFailure(undefined); if (!(await wallet.switchChain())) setFailure("The network did not change. Switch to Optimism Sepolia in your wallet."); }}>Switch network</button> };
@@ -226,7 +233,7 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
       <Bar title="Review" back="/scan" here="scan" />
       <main>
         <section className="split-lead">
-          <div className="shop"><i aria-hidden><Icon name="qr" /></i><p><b>PromptPay recipient</b>
+          <div className="shop"><i aria-hidden><Icon name="qr" /></i><p><b>{testShop ? "Demo shop" : "PromptPay recipient"}</b>
             {qr.ok && <span>{{ phone: "Phone", nationalId: "National ID", ewallet: "E-wallet" }[qr.target.type]} {qr.maskedId}</span>}
           </p></div>
           <div className="price">
@@ -238,7 +245,7 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
             <div className={styles.details}>
               <b>{qr.dynamic ? "Dynamic" : "Static"} QR · Thailand · THB (764)</b>
               <p>{fixed === null ? "No preset amount" : `Preset amount ฿${baht(fixed)}`} · CRC verified</p>
-              <p>Recipient name unverified. Preview any supported QR without a wallet.</p>
+              <p>{testShop ? "Test USDC goes to the demo treasury." : "Recipient name unverified."}</p>
               <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
                 {revealed ? "Hide ID and payload" : "Show ID and payload"}
               </button>
@@ -258,22 +265,29 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
             <form onSubmit={enter} noValidate>
               <label className="field big"><span>Amount in baht</span><input inputMode="decimal" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
               <p role="alert">{failure}</p>
-              <button className="btn go wide">Preview payment <Icon name="go" /></button>
+              <button className="btn go wide">Review payment <Icon name="go" /></button>
             </form>
           ) : (
             <>
               {!quote && estimate ? (
                 <>
-                  <h2>Payment preview</h2>
+                  <h2>Payment details</h2>
                   <Rows rows={[
                     ["rate", estimate.rate.source === "fallback" ? "Fallback rate" : "Market rate", `1 USDC = ${showRate(estimate.rate.thbPerUsdc)} THB`],
                     ["wallet", "Before fee", `${formatUnits(estimate.total - estimate.fee, 6)} USDC`],
                     ["fee", "Fee (0.4%)", `${formatUnits(estimate.fee, 6)} USDC`],
                     ["wallet", "Estimated total", `${formatUnits(estimate.total, 6)} USDC`],
                   ]} />
-                  {previewOnly && <>
-                    <Note><b>Preview only.</b> No money was sent. Testnet payments are limited to team QR codes up to 5 USDC.</Note>
-                    <Link className="btn go wide" href="/test-qr">Try a test payment <Icon name="go" /></Link>
+                  {unavailable && <>
+                    {estimate.total > MAX_USDC_MICRO || current?.error === "OVER_CAP" ? <>
+                      <Note>Test payments are limited to 5 USDC. Choose a smaller amount.</Note>
+                      {fixed !== null && <Link className="btn go wide" href="/test-qr">Make a smaller test QR</Link>}
+                    </> : testShop ? (
+                      <Note>The demo shop is unavailable. No money was sent.</Note>
+                    ) : <>
+                      <p>Test USDC goes to the demo treasury. The scanned recipient receives nothing.</p>
+                      <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use test shop · ฿{baht(satang)}</button>
+                    </>}
                     <Link className="btn line wide" href="/scan">Scan another QR</Link>
                   </>}
                 </>
@@ -290,7 +304,7 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
                 {problem && <Stopped title={problem.title} action={problem.action}>{problem.body}</Stopped>}
                 {failure && !busy && <p className="note" data-loud><Icon name="alert" /><span>{failure}</span></p>}
               </div>
-              {!problem && !previewOnly && (
+              {!problem && !unavailable && (
                 <>
                   {quote && <Note loud><b>The shop will not be paid.</b> This sends test USDC, which has no value.</Note>}
                   {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
