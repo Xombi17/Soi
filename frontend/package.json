@@ -13,6 +13,7 @@
     "@ethcm/api": "workspace:*",
     "@ethcm/contracts": "workspace:*",
     "@ethcm/qr": "workspace:*",
+    "@metamask/connect-evm": "^2.1.1",
     "@tanstack/react-query": "^5.108.9",
     "@walletconnect/ethereum-provider": "2.21.8",
     "firebase": "^13.5.1",
