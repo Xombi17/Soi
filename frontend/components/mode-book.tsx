@@ -57,7 +57,7 @@ export function ModeBook() {
   const [was, setWas] = useState(-1);
   const [step, setStep] = useState(0);
   const [seen, setSeen] = useState(false);
-  const [ref] = useScene(500, () => setSeen(true));
+  const [ref] = useScene(500, () => setSeen(true), () => setSeen(false));
   const id = IDS[at];
   const item = ITEMS[id];
   const pick = (i: number) => { if (i !== at) { setWas(at); setAt(i); } };

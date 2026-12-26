@@ -31,7 +31,7 @@ export default function Landing() {
         <SiteBar />
         <main>
           <WalletHero>
-            <div className="hero-words">
+            <Reveal className="hero-words">
               <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
               <p>Scan a Thai QR or protect a booking, and pay in USDC.</p>
               <div className="hero-act">
@@ -39,7 +39,7 @@ export default function Landing() {
                 <a className="btn line" href="#how">How it works</a>
               </div>
               <p className="mono">Shop payouts are simulated.</p>
-            </div>
+            </Reveal>
           </WalletHero>
 
           <section className="band local" id="features" data-place="local">
