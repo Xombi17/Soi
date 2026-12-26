@@ -27,7 +27,7 @@ Edit only your own section, to avoid merge conflicts.
 - **Last updated:** 26 Dec, 15:12
 - **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in; 428 backend tests pass. Types are in `@ethcm/api`.
 - **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. CORS allows `http://localhost:3000` only: tell Varad the frontend's URL when it is deployed.
-- **Next steps:** Testnet payment (needs Piyush's contract and test ETH), then mainnet.
+- **Next steps:** Live booking client (plan 04-01, no blockers), testnet payment (needs Piyush's contract and test ETH), then mainnet.
 - **Blockers / notes:**
   - **Shreysh, you can use now:** the deployed mock backend above, or `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.
     - Money is a decimal string everywhere, never a number.
@@ -42,6 +42,10 @@ Edit only your own section, to avoid merge conflicts.
     - Selectors I call: `orders` `0x9c3f1e90`, `markProcessing` `0xf6bb1691`, `recordSettlement` `0x4407c2f6`. `orders()` returns (payer, tokenAmount, refundableAt, processingAt, status) and status is None 0, Paid 1, Processing 2, Settled 3, Refunded 4.
     - Send back: a pull request with `shared/contracts` (`@ethcm/contracts`: ABI, `addresses.json`, EIP-712 types), the address and the deploy tx.
     - Then `ProtectedBooking` on Arbitrum Sepolia: USDC `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d`, court 8, 3 jurors, `extraData` from `abi.encode`. I call `dispute(bytes32,string)`, selector `0x84146b9d`.
+  - **Piyush, answers to your research questions** (both change section 3, so Shreysh must agree too):
+    - Events: yes, I need them, and a getter. Spec 3.2 gives me no way to read a booking. Please add `bookings(bytes32) view returns (address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status)` and `event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)`, emitted on every status change.
+    - `extraData`: I agree with your 3-word form, dispute kit 1. I checked by RPC that kit 1 is supported in court 8 and court 34; the fee is 0.00081 ETH either way.
+  - **Everyone, Kleros timing (read by RPC):** court 8 on Sepolia takes up to 2 h 15 min, so file the demo dispute by 04:00. Court 34 on Arbitrum One has a 36 h appeal period: a dispute filed there cannot have a final ruling before the 08:00 deadline. Ask the sponsor whether an open dispute is enough.
   - **To agree, spec section 3:**
     1. There is no error code for a malformed request. I return the closest existing code with HTTP 400, and suggest adding `BAD_REQUEST`.
     2. `GET` on `/api/booking/:id/evidence` is new, so jurors can open the evidence link.
