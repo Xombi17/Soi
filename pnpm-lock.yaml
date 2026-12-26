@@ -197,6 +197,8 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
 
+  shared/qr: {}
+
 packages:
 
   '@emnapi/runtime@1.11.3':
