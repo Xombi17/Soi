@@ -19,7 +19,7 @@ created: 2026-12-26
 
 ## Session Continuity
 
-**Stopped At:** phase 4 done. Open: dispute 262 (Piyush's) reads ruling 2, not final, in its appeal period at about 20:05; then the agent's testnet run (05-02 task 3, `05-02-SUMMARY.md`). Team view: `.planning/CHECKLIST.md`
+**Stopped At:** phase 4 done. Dispute 262 ruled 2 at 20:36: payer refunded. Piyush ran the agent on testnet: dispute 265, filed 20:17 (`origin/piyush`), ruling open; check it and close 05-02. Team view: `.planning/CHECKLIST.md`
 **Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
 **Decided 26 Dec, 19:10 (Varad):** the website stays on demo data, no real testnet payments from the app for now. Piyush runs everything on chain: give him the commands, not Varad. First one: `booking-testnet.mjs refund`, a third dispute meant to show a refund (260 ruled 0 and executed; 261 voted 1).
