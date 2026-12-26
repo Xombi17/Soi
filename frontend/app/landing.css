@@ -125,11 +125,35 @@ html.lenis { scroll-behavior: auto; }
 .asked .asked-more { padding-block: 1.75rem; border-top: 1px solid var(--line); font-weight: 600; }
 @media (forced-colors: active) { .asked em { color: inherit; background: none; } }
 
-/* The ground is the picture's own, so it has no edge. A rounded top slides it over the page. */
-.last { background: #fbe9db; border-radius: 2.5rem 2.5rem 0 0; padding: 4rem var(--edge) var(--s3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); overflow: clip; }
-.last-words { display: grid; gap: var(--s4); justify-items: start; }
-.last-art { margin-inline: calc(-1 * var(--edge)); width: auto; }
-.last-art img { display: block; width: 100%; max-width: 68.75rem; height: auto; margin-inline: auto; mask: linear-gradient(90deg, #0000, #000 5% 95%, #0000), linear-gradient(#0000, #000 5% 95%, #0000); mask-composite: intersect; }
+/* Keep the wallet action nearest the footer, clear of the floating bar on phones. */
+.last { background: #050e32; color: var(--paper); border-radius: 2.5rem 2.5rem 0 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 0.5rem; padding: 1.125rem var(--edge) 2rem; overflow: clip; }
+.last-words { width: 100%; text-align: center; }
+.last h2 { font-size: min(13vw, 4.125rem); line-height: 0.94; letter-spacing: -0.063em; max-width: none; }
+.last h2 span { display: block; font: 600 0.8125rem var(--mono); text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 0.4375rem; }
+.last p { max-width: 19em; margin: 0.75rem auto 1.1875rem; line-height: 1.34; letter-spacing: -0.025em; text-wrap: balance; }
+.last .btn { width: 100%; max-width: 31rem; background: var(--persimmon); color: var(--ink); font-size: 1.125rem; scroll-margin-block-start: var(--bar); }
+.last .btn:focus-visible { outline-color: var(--paper); }
+.last-art { position: relative; flex: none; width: min(94vw, 30.9375rem); }
+.last-art img { display: block; width: 100%; height: auto; mask: linear-gradient(90deg, #0000, #000 7% 94%, #0000), linear-gradient(#0000, #000 6% 95%, #0000); mask-composite: intersect; }
+.last-route { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .last .btn .icon { transition-duration: 140ms; }
+  .last .btn:focus-visible > .icon { translate: 4px -4px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .last .btn:hover > .icon { translate: 4px -4px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .last .btn:hover > .icon { translate: none; }
+}
+@media (max-width: 55.99rem) and (max-height: 43rem) {
+  .last { padding-bottom: 1.1875rem; }
+  .last h2 { font-size: 2.25rem; }
+  .last h2 span { font-size: 0.6875rem; margin-bottom: 0.1875rem; }
+  .last p { font-size: 0.9375rem; line-height: 1.2; margin-block: 0.5rem 0.75rem; }
+  .last .btn { min-height: 3.125rem; font-size: 1.0625rem; }
+}
+
 .site-foot { background: var(--ink); color: var(--paper); padding: var(--s6) var(--edge) var(--s5); display: grid; gap: var(--s5); }
 .site-foot p { max-width: 34rem; margin-top: var(--s3); }
 .site-foot nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s4); }
@@ -178,9 +202,13 @@ html.lenis { scroll-behavior: auto; }
   .questions { grid-template-columns: 3fr 7fr; gap: var(--s6); padding-bottom: 9rem; }
   .questions > div:first-child { position: sticky; top: calc(var(--bar) + 3rem); align-self: start; }
   .questions h2 { font-size: min(11vw, 10.5rem); }
-  .last { border-radius: 4rem 4rem 0 0; grid-template-columns: minmax(0, 1fr) min(60vw, 68.75rem); align-items: center; gap: var(--s4); padding-block: 3rem var(--s2); }
-  .last-art { margin-left: 0; align-self: end; }
-  .last .btn { min-height: 4rem; padding-inline: 2rem; font-size: 1.25rem; }
+  .last { flex-direction: row; min-height: clamp(25.625rem, 100svh - 19.25rem, 49vw); border-radius: 4rem 4rem 0 0; gap: 0; padding: 0; }
+  .last-words { flex: 0 0 45%; text-align: left; padding: 2rem 0 2rem var(--edge); z-index: 1; }
+  .last h2 { font-size: clamp(3.75rem, min(7.45vw, 11svh), 8rem); }
+  .last h2 span { font: inherit; letter-spacing: inherit; text-transform: none; margin: 0; }
+  .last p { font-size: clamp(1.125rem, 1.6vw, 1.5rem); margin: 1.4375rem 0 1.875rem; max-width: 20em; }
+  .last .btn { width: auto; min-height: 4rem; padding-inline: 2rem; font-size: 1.25rem; gap: 1rem; }
+  .last-art { width: clamp(32rem, 150svh - 30rem, min(58.8vw, 68.75rem)); margin-inline: auto; left: -1%; }
   .site-foot { grid-template-columns: 1fr auto; align-items: end; }
 }
 @media (prefers-reduced-motion: reduce) {
