@@ -39,6 +39,7 @@ const NONE = 0;
 const PAID = 1;
 const PROCESSING = 2;
 const SETTLED = 3;
+const REFUNDED = 4;
 
 const PAYMENT: ExpectedPayment = {
   orderId: `0x${"11".repeat(32)}`,
@@ -77,6 +78,8 @@ function fakeRpc() {
     refusals: [] as string[],
     mine: "success" as "success" | "reverted" | "never",
     lag: 0,
+    /** Statuses the next order reads get from nodes that are behind. undefined is up to date. */
+    staleOrders: [] as (number | undefined)[],
   };
 
   function order(id: Hex): Order {
@@ -139,7 +142,8 @@ function fakeRpc() {
     const { functionName, args } = decodeFunctionData({ abi: TREASURY_ABI, data });
     const found = order(args![0] as Hex);
     if (functionName === "orders") {
-      const status = found.lag > 0 ? found.before : found.status;
+      const stale = state.staleOrders.shift();
+      const status = stale ?? (found.lag > 0 ? found.before : found.status);
       if (found.lag > 0) found.lag--;
       return {
         result: encodeFunctionResult({
@@ -411,6 +415,58 @@ describe("getOrder", () => {
   });
 });
 
+describe("a node that is behind", () => {
+  const status = async (t: ReturnType<typeof setup>, id = PAYMENT.orderId) =>
+    (await drive(t.treasury.getOrder(id))).status;
+
+  it("cannot take an order back to an earlier status", async () => {
+    const t = setup();
+    t.pay(PAYMENT);
+    expect(await status(t)).toBe("paid");
+    t.state.staleOrders = [NONE];
+    expect(await status(t)).toBe("paid");
+
+    t.order(PAYMENT.orderId).status = SETTLED;
+    expect(await status(t)).toBe("settled");
+    t.state.staleOrders = [PROCESSING];
+    expect(await status(t)).toBe("settled");
+  });
+
+  it("cannot hide a refund", async () => {
+    const t = setup();
+    Object.assign(t.order(PAYMENT.orderId), { status: PROCESSING });
+    expect(await status(t)).toBe("processing");
+    t.order(PAYMENT.orderId).status = REFUNDED;
+    expect(await status(t)).toBe("refunded");
+    t.state.staleOrders = [PROCESSING];
+    expect(await status(t)).toBe("refunded");
+  });
+
+  it("is believed again after 60 s without the later status, as after a reorg", async () => {
+    const t = setup();
+    t.pay(PAYMENT);
+    expect(await status(t)).toBe("paid");
+    t.order(PAYMENT.orderId).status = NONE;
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(await status(t)).toBe("paid");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(await status(t)).toBe("none");
+  });
+
+  it("remembers only the latest 1000 orders", async () => {
+    const t = setup();
+    const ids = Array.from({ length: 1_001 }, (_, i) => toHex(i + 1, { size: 32 }));
+    for (const id of ids) {
+      t.order(id).status = PAID;
+      await t.treasury.getOrder(id);
+    }
+    for (const id of ids) t.order(id).status = NONE;
+
+    expect((await t.treasury.getOrder(ids[1]!)).status).toBe("paid");
+    expect((await t.treasury.getOrder(ids[0]!)).status).toBe("none");
+  });
+});
+
 describe("operator writes", () => {
   const REF_HASH: Hex = `0x${"55".repeat(32)}`;
 
@@ -546,7 +602,7 @@ describe("settleOrder on the live client", () => {
       tokenAmount: BigInt(quote.tokenAmount),
     };
     const settle = () => drive(settleOrder(deps, { orderId: quote.orderId, txHash: PAY_TX }));
-    return { ...t, clock, payment, settle };
+    return { ...t, deps, clock, payment, settle };
   }
 
   it("takes a paid order to settled, sending each tx once", async () => {
@@ -564,6 +620,96 @@ describe("settleOrder on the live client", () => {
     expect(t.state.sent[1]!.args).toEqual([t.payment.orderId, res.receipt!.transRefHash]);
     expect(await t.settle()).toEqual(res);
     expect(t.state.sent).toHaveLength(2);
+  });
+
+  const sentNames = (t: Awaited<ReturnType<typeof quoted>>) => t.state.sent.map((tx) => tx.name);
+  const BOTH = ["markProcessing", "recordSettlement"];
+
+  it("settles in one call when the reads after the receipt are stale", async () => {
+    const t = await quoted();
+    t.pay(t.payment);
+    t.state.staleOrders = [NONE, NONE, NONE];
+
+    expect(await t.settle()).toMatchObject({ status: "settled", receipt: { ref: "DEMO-0001" } });
+    expect(sentNames(t)).toEqual(BOTH);
+  });
+
+  it("does not go back to none when a later node is behind", async () => {
+    const t = await quoted();
+    t.pay(t.payment);
+    t.state.staleOrders = [NONE, undefined, NONE, NONE];
+
+    expect(await t.settle()).toMatchObject({ status: "settled" });
+    expect(sentNames(t)).toEqual(BOTH);
+  });
+
+  it("gives up after 10 s if the order is still none, sending nothing", async () => {
+    const t = await quoted();
+    t.pay(t.payment);
+    t.order(t.payment.orderId).status = NONE;
+
+    let failure: unknown;
+    settleOrder(t.deps, { orderId: t.payment.orderId, txHash: PAY_TX }).catch((e: unknown) => {
+      failure = e;
+    });
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(failure).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(failure).toMatchObject({
+      code: "CHAIN_ERROR",
+      message: "the payment is not on the contract yet",
+    });
+    expect(t.state.sent).toHaveLength(0);
+  });
+
+  it("keeps waiting for 10 s, repeating a read that fails", async () => {
+    const t = await quoted();
+    t.pay(t.payment);
+    const order = t.order(t.payment.orderId);
+    order.status = NONE;
+
+    let done = false;
+    const result = t.treasury.verifyPayment(PAY_TX, t.payment).finally(() => {
+      done = true;
+    });
+    result.catch(() => {});
+    await vi.advanceTimersByTimeAsync(4_000);
+    t.state.failing.add("eth_call");
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(done).toBe(false);
+    t.state.failing.delete("eth_call");
+    order.status = PAID;
+    await expect(drive(result)).resolves.toBeUndefined();
+  });
+
+  it("stops waiting as soon as the order shows a refund", async () => {
+    const t = await quoted();
+    t.pay(t.payment);
+    t.order(t.payment.orderId).status = NONE;
+
+    let res: unknown;
+    const result = settleOrder(t.deps, { orderId: t.payment.orderId, txHash: PAY_TX });
+    result.then(
+      (r) => (res = r),
+      (e: unknown) => (res = e),
+    );
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(res).toBeUndefined();
+    t.order(t.payment.orderId).status = REFUNDED;
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(res).toEqual({ status: "refunded" });
+    expect(t.state.sent).toHaveLength(0);
+  });
+
+  it("answers the same to a repeat that reaches nodes which are behind", async () => {
+    const t = await quoted();
+    t.pay(t.payment);
+    const res = await t.settle();
+    t.state.staleOrders = [PROCESSING, PAID, NONE, PROCESSING];
+
+    expect(await t.settle()).toEqual(res);
+    expect(sentNames(t)).toEqual(BOTH);
   });
 
   it("does not call an order expired while the RPC is down", async () => {

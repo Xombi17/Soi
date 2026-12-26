@@ -30,6 +30,17 @@ const STATUSES: readonly ChainOrderStatus[] = [
   "settled",
   "refunded",
 ];
+/** An order only moves up these, so a lower one than already read comes from a node behind. */
+const RANK: Record<ChainOrderStatus, number> = {
+  none: 0,
+  paid: 1,
+  processing: 2,
+  settled: 3,
+  refunded: 3,
+};
+// Forgotten in time so that a reorg, which can move an order back, is believed in the end.
+const SEEN_MS = 60_000;
+const SEEN_ORDERS = 1_000;
 
 const PAYMENT_WAIT_MS = 20_000;
 const MINE_WAIT_MS = 30_000;
@@ -104,6 +115,23 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
     }
   }
 
+  const seen = new Map<string, { order: ChainOrder; until: number }>();
+
+  function newest(orderId: Hex, order: ChainOrder): ChainOrder {
+    const key = orderId.toLowerCase();
+    const last = seen.get(key);
+    if (last && Date.now() < last.until && RANK[order.status] < RANK[last.order.status]) {
+      return last.order;
+    }
+    // Deleted first so that the map's order stays oldest first.
+    seen.delete(key);
+    if (order.status !== "none") {
+      seen.set(key, { order, until: Date.now() + SEEN_MS });
+      if (seen.size > SEEN_ORDERS) seen.delete(seen.keys().next().value!);
+    }
+    return order;
+  }
+
   async function verifyPayment(txHash: Hex, expected: ExpectedPayment): Promise<void> {
     const receipt = await paymentReceipt(txHash);
     if (receipt.status !== "success") notFound();
@@ -123,6 +151,13 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
         args.tokenAmount === expected.tokenAmount,
     );
     if (!paid) notFound();
+
+    // The receipt and the next read can come from different nodes.
+    await untilVisible(
+      expected.orderId,
+      (status) => status !== "none",
+      "the payment is not on the contract yet",
+    );
   }
 
   async function getOrder(orderId: Hex): Promise<ChainOrder> {
@@ -141,13 +176,13 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
     const [payer, tokenAmount, refundableAt, processingAt, index] = order;
     const status = STATUSES[index];
     if (!status) throw chainError("the contract returned an unknown order status");
-    return {
+    return newest(orderId, {
       payer,
       tokenAmount,
       refundableAt: Number(refundableAt),
       processingAt: Number(processingAt),
       status,
-    };
+    });
   }
 
   // The pending nonce is read again on each attempt: two orders settling at once would
@@ -168,19 +203,21 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
   }
 
   // A load-balanced RPC can answer the next read from a node that has not seen the block yet.
-  async function untilVisible(orderId: Hex, status: ChainOrderStatus): Promise<void> {
+  async function untilVisible(
+    orderId: Hex,
+    visible: (status: ChainOrderStatus) => boolean,
+    late: string,
+  ): Promise<void> {
     const deadline = Date.now() + VISIBLE_WAIT_MS;
     let failure: unknown;
     for (;;) {
       try {
-        if ((await getOrder(orderId)).status === status) return;
+        if (visible((await getOrder(orderId)).status)) return;
       } catch (e) {
         // The tx is already mined, so a failed read is worth repeating.
         failure = e;
       }
-      if (Date.now() >= deadline) {
-        throw chainError("the tx was mined but the new order status is not visible", failure);
-      }
+      if (Date.now() >= deadline) throw chainError(late, failure);
       await sleep(VISIBLE_POLL_MS);
     }
   }
@@ -202,7 +239,11 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
       if (receipt.status !== "success") {
         throw chainError(`${name} reverted`, new Error(`reverted tx ${hash}`));
       }
-      await untilVisible(orderId, reached);
+      await untilVisible(
+        orderId,
+        (status) => status === reached,
+        "the tx was mined but the new order status is not visible",
+      );
       return hash;
     } catch (e) {
       if (e instanceof ApiException) throw e;
