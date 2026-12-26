@@ -389,7 +389,7 @@ describe("wallet", () => {
       key,
       chainId: 421614,
       contract: CONTRACT,
-      url: "http://rpc.invalid",
+      url: "https://rpc.invalid",
       transport: custom({ request: node.request }, { retryCount: 0 }),
     });
 
@@ -438,7 +438,7 @@ describe("wallet", () => {
 
   it.each([42161, 1])("is not built for chain %i", (chainId) => {
     expect(() =>
-      createSellerWallet({ key, chainId, contract: CONTRACT, url: "http://rpc.invalid" }),
+      createSellerWallet({ key, chainId, contract: CONTRACT, url: "https://rpc.invalid" }),
     ).toThrow("421614");
   });
 
@@ -455,14 +455,14 @@ describe("wallet", () => {
         key: `${key}00`,
         chainId: 421614,
         contract: CONTRACT,
-        url: "http://rpc.invalid",
+        url: "https://rpc.invalid",
       }),
     ).toThrow(/^SELLER_AGENT_KEY is not a valid private key$/);
   });
 });
 
 describe("routes", () => {
-  const RPC = "http://rpc.invalid";
+  const RPC = "https://rpc.invalid";
   let node: ReturnType<typeof fakeNode>;
   let ip = 0;
 

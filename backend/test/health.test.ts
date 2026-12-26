@@ -46,7 +46,7 @@ function liveRpc({
   vi.stubEnv("CHAIN_MODE", "live");
   vi.stubEnv("TREASURY_ADDRESS", TREASURY);
   vi.stubEnv("TREASURY_CHAIN_ID", undefined);
-  vi.stubEnv("OPTIMISM_RPC_URL", "http://rpc.invalid");
+  vi.stubEnv("OPTIMISM_RPC_URL", "https://rpc.invalid");
   vi.stubEnv("OPERATOR_KEY", operatorKey);
   vi.stubEnv("QUOTE_SIGNER_KEY", signerKey);
   vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.invalid");

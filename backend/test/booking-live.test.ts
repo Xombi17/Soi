@@ -34,7 +34,7 @@ import { evidenceMessage } from "@/lib/evidence-message";
 import { bookingReply } from "../../agent/test/tourist-concierge.fixture.mjs";
 import { createFakeUpstash } from "./fake-upstash";
 
-const RPC = "http://rpc.invalid";
+const RPC = "https://rpc.invalid";
 const BOOKING = getAddress(`0x${"b0".repeat(20)}`);
 const SELLER = "0x000000000000000000000000000000000000dEaD";
 const TERMS_HASH: Hex = `0x${"7e".repeat(32)}`;
@@ -692,7 +692,8 @@ describe("settings", () => {
     ["BOOKING_CHAIN_ID", "1", chainId],
     ["BOOKING_ADDRESS", "0xnope", contract],
     ["BOOKING_ADDRESS", zeroAddress, contract],
-    ["ARBITRUM_RPC_URL", "wss://secret.invalid", "ARBITRUM_RPC_URL is not an http(s) URL"],
+    ["ARBITRUM_RPC_URL", "wss://secret.invalid", "ARBITRUM_RPC_URL must be an https:// URL (http:// is allowed only for localhost)"],
+    ["ARBITRUM_RPC_URL", "http://rpc.invalid", "ARBITRUM_RPC_URL must be an https:// URL (http:// is allowed only for localhost)"],
     ["BOOKING_FROM_BLOCK", "0", fromBlock],
     ["BOOKING_FROM_BLOCK", "-1", fromBlock],
     ["BOOKING_FROM_BLOCK", "1.5", fromBlock],
