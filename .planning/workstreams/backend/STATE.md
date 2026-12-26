@@ -10,7 +10,9 @@ created: 2026-12-26
 **Status:** All five phases done on testnet; phase 5 verified (`05-UAT.md`, 6 of 6)
 **Current Phase:** 5
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Added /api/quote/preview and wallet-free estimates on /pay. PRs #58 and #59 merged. API and frontend deployed from 413938e. Both typechecks and builds passed with 617 backend tests, 66 frontend tests and 24 smoke checks. Production passed the external preview, approved test payment up to wallet connection, over-cap and checksum checks. Signed quotes still require the allowlist.
+**Last Activity Description:** Replaced the external QR notice with an explicit switch to the team test shop. Verified the same ฿20.35 after reload and the 5 USDC limit locally. No API or allowlist changes.
+
+**Unsigned estimates:** Added /api/quote/preview and wallet-free estimates on /pay. PRs #58 and #59 merged. API and frontend deployed from 413938e. Both typechecks and builds passed with 617 backend tests, 66 frontend tests and 24 smoke checks. Production passed the external preview, approved test payment up to wallet connection, over-cap and checksum checks. Signed quotes still require the allowlist.
 
 **QR release:** PRs #56 and #57 merged. Frontend deployed from 2df4f12. Production Paste text, privacy toggle, team QR manual entry and separate sandbox verification passed. All 65 frontend tests passed. Tested a static phone QR from an image. Added masked review details and opt-in payload display. Typecheck, live build and 15 frontend test files passed. The deployed API correctly refused a non-team recipient. No new allowlist entries.
 
