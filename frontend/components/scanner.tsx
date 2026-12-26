@@ -47,10 +47,6 @@ export function Scanner({ onRead, onProblem }: { onRead: (text: string) => void;
   }, []);
 
   return (
-    <div className="camera">
-      <video ref={video} playsInline muted aria-label="Camera view" />
-      <div className="camera-window" aria-hidden />
-      <p className="camera-hint">Hold the QR inside the square</p>
-    </div>
+    <video ref={video} playsInline muted aria-label="Camera view" />
   );
 }

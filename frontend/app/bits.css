@@ -1,0 +1,158 @@
+.bits { --mint: #7be0b0; display: grid; gap: var(--s2); }
+.bits article { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: end; gap: 0.5rem; min-width: 0; padding: 1.5rem; min-height: 13rem; border-radius: var(--round); background: var(--sand); }
+/* Picture at the top, words at the bottom. */
+.bits article:not([data-bit="scan"]) { grid-template-rows: 1fr auto auto; align-content: stretch; }
+.bits article:not([data-live]) * { animation-play-state: paused !important; }
+.bit-words > p { margin-top: 0.5rem; }
+.bits button { display: grid; justify-items: start; gap: 0.5rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bits button:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 0.5rem; }
+.bit-pic { display: grid; justify-items: start; align-content: start; gap: 0.5rem; min-width: 0; margin-bottom: 0.75rem; }
+.bit-chip, .bit-hint { display: inline-block; padding: 0.25rem 0.75rem; border: 2px solid currentColor; border-radius: 99rem; font-size: 0.8125rem; font-weight: 800; line-height: 1.3; }
+
+/* 1. The code on the counter */
+.bits [data-bit="scan"] { background: var(--cobalt); color: #fff; }
+.bit-field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.bits .bit-qr { position: relative; width: min(100%, 15rem); padding: 1.25rem 1.25rem 0; justify-self: center; align-self: center; justify-items: center; gap: 0.75rem; order: -1; }
+.bit-card { position: relative; display: block; width: 100%; }
+.bit-card svg { display: block; width: 100%; aspect-ratio: 1; background: #fff; border-radius: 0.75rem; fill: var(--ink); }
+.bits .finder-corners { inset: -0.875rem; --c: 2.5rem; }
+.bits .scan-line { position: absolute; left: -0.5rem; right: -0.5rem; top: 50%; height: 5px; border-radius: 5px; background: var(--persimmon); opacity: 0; animation: none; }
+.bit-card[data-run] rect { animation: bit-wave 700ms var(--ease); }
+.bit-card[data-run] .finder-corners { animation: bit-snap 500ms var(--spring); }
+.bits .bit-card[data-run] .scan-line { animation: bit-sweep 1.3s ease-in-out; }
+.bit-ticket { position: absolute; right: 0; bottom: 2.25rem; display: grid; padding: 0.5rem 1.25rem; border-radius: 0.375rem; background: var(--persimmon); color: var(--ink); font-size: 1.75rem; font-weight: 900; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; mask: radial-gradient(circle at 0 50%, #0000 0.4rem, #000 0.43rem) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 0.4rem, #000 0.43rem) 100% 0 / 51% 100% no-repeat; opacity: 0; transform: translateY(-1.5rem) rotate(4deg) scale(0.5); transition: opacity 180ms, transform 420ms var(--spring); }
+.bit-ticket small { font-size: 0.75rem; font-weight: 700; letter-spacing: 0; }
+.bit-qr[data-on] .bit-ticket { opacity: 1; transform: rotate(-7deg); transition-delay: 650ms; }
+
+/* 2. Coins */
+.bits [data-bit="token"] { transition: color 200ms 120ms; }
+.bits [data-pick="ETH"], .bits [data-pick="USDC"] { color: #fff; }
+.bit-flood { position: absolute; inset: 0; z-index: -1; }
+.bit-flood[data-coin="ETH"] { background: var(--ink); }
+.bit-flood[data-coin="DAI"] { background: var(--persimmon); }
+.bit-flood[data-coin="USDT"] { background: var(--violet); }
+.bit-flood[data-coin="USDC"] { background: var(--cobalt); }
+.bit-flood[data-grow] { animation: bit-flood 550ms var(--ease) both; }
+.bit-rings { position: absolute; z-index: -1; top: -5rem; right: -5rem; width: 17rem; height: 17rem; fill: none; stroke: currentColor; stroke-width: 1; opacity: 0.11; pointer-events: none; }
+.bit-pic:has(.bit-coins) { container-type: inline-size; justify-items: stretch; }
+.bit-coins { display: grid; grid-template-columns: repeat(2, 3rem); gap: 0.5rem; margin: 0; padding: 0.25rem; border: 0; min-width: 0; }
+.bit-coins label { position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; cursor: pointer; transition: transform var(--sheet) var(--spring); }
+.bit-coins input { position: absolute; opacity: 0; pointer-events: none; }
+.bits .bit-coins .tk-coin { width: 3rem; height: 3rem; font-size: 1rem; box-shadow: 0 0 0 3px var(--paper); }
+.bit-coins label:has(:focus-visible) { outline: 3px solid currentColor; outline-offset: 5px; }
+.bits .bit-coins label:has(:checked) { z-index: 1; transform: translateY(-0.25rem) scale(1.12); }
+.bit-coins label:has(:checked) .tk-coin { animation: bit-flip 500ms var(--ease); }
+@container (min-width: 13rem) {
+  .bit-coins { display: flex; gap: 0; }
+  .bit-coins label + label { margin-left: -0.5rem; }
+}
+.bit-coins[data-fan] label { animation: bit-fan 1s var(--ease); }
+.bit-coins label:nth-of-type(1) { --fx: -0.1rem; --fr: -10deg; }
+.bit-coins label:nth-of-type(2) { --fx: 0.3rem; --fr: -3deg; }
+.bit-coins label:nth-of-type(3) { --fx: 0.7rem; --fr: 4deg; }
+.bit-coins label:nth-of-type(4) { --fx: 1.1rem; --fr: 11deg; }
+.bit-rate { min-height: 2.75rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.bit-rate small { display: block; font-size: 0.8125rem; font-weight: 600; }
+
+/* 3. Held for two minutes: a punched ticket */
+.bits [data-bit="hold"] { background: var(--persimmon); mask: radial-gradient(circle at 0 50%, #0000 0.4rem, #000 0.43rem) 0 0 / 51% 1.5rem repeat-y, radial-gradient(circle at 100% 50%, #0000 0.4rem, #000 0.43rem) 100% 0 / 51% 1.5rem repeat-y; }
+.bit-dial { position: absolute; z-index: -1; top: -3.5rem; right: -6rem; width: 15rem; height: 15rem; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+.bit-dial line { opacity: 0.3; transition: opacity 300ms; }
+.bit-dial line[data-gone] { opacity: 0.07; }
+.bit-dial[data-run] line { animation: bit-tick 300ms var(--d) backwards; }
+.bit-time { display: flex; overflow: hidden; font-size: 4.5rem; font-weight: 800; letter-spacing: -0.06em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.bit-time span { display: block; }
+.bit-time[data-run] span { animation: bit-roll 350ms var(--ease); }
+.bit-clock:active .bit-chip, .bit-trip:active .bit-chip { transform: scale(0.95); }
+
+/* 4. Your wallet */
+.bits [data-bit="own"] { background: var(--violet); color: var(--ink); }
+.bit-keys { position: absolute; inset: 0; z-index: -1; opacity: 0.14; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='%23171714'%3E%3Cg id='k'%3E%3Ccircle cx='12' cy='9' r='5'/%3E%3Cpath d='M10 12h4l2 9H8z'/%3E%3C/g%3E%3Cuse href='%23k' x='24' y='24'/%3E%3C/svg%3E"); mask: linear-gradient(#000 35%, #0000 68%); }
+.bits .bit-wallet { justify-items: center; justify-self: start; grid-template-columns: auto; }
+.bit-wallet svg { width: 6.5rem; height: 5.75rem; overflow: visible; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.bit-wallet svg * { transition: fill var(--drop), transform 380ms var(--spring); }
+.w-back { fill: var(--cobalt-deep); }
+.w-card { fill: var(--card); }
+.w-front { fill: var(--cobalt); }
+/* The strap folds away over the top edge: it shrinks in front while its other side grows behind the card. */
+.w-strap, .w-lid { fill: var(--persimmon); transform-box: fill-box; }
+.w-strap { transform-origin: top; }
+.w-lid { transform-origin: bottom; transform: scaleY(0); }
+.w-ribs { fill: none; stroke-width: 2.5; opacity: 0.35; }
+.w-snap { fill: var(--card); }
+.bit-wallet[aria-pressed="true"] .w-back { fill: var(--ink); }
+.bit-wallet[aria-pressed="true"] .w-front { fill: var(--mint); }
+.bit-wallet[aria-pressed="true"] .w-card { fill: var(--persimmon); transform: translateY(-1.5rem); }
+.bit-wallet[aria-pressed="true"] .w-strap { transform: scaleY(0); }
+.bit-wallet[aria-pressed="true"] .w-lid { transform: none; }
+.bit-wallet[aria-pressed="true"] .w-snap { fill: var(--persimmon); }
+.bit-wallet[data-peek] .w-strap { animation: bit-strap 1.4s var(--ease); }
+.bit-wallet[data-peek] .w-lid { animation: bit-lid 1.4s var(--ease); }
+.bit-wallet[data-peek] .w-card { animation: bit-card 1.4s var(--ease); }
+.bit-ask { display: grid; justify-items: center; gap: 0.125rem; font-size: 0.8125rem; font-weight: 800; }
+.bit-flip { display: grid; perspective: 20rem; }
+.bit-flip b { grid-area: 1 / 1; padding: 0.25rem 0.75rem; border-radius: 99rem; background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); text-align: center; white-space: nowrap; backface-visibility: hidden; transition: transform 420ms var(--ease), opacity 420ms; }
+.bit-flip b + b { background: var(--mint); transform: rotateX(-180deg); opacity: 0; }
+.bit-wallet[aria-pressed="true"] .bit-flip b { transform: rotateX(180deg); opacity: 0; }
+.bit-wallet[aria-pressed="true"] .bit-flip b + b { transform: none; opacity: 1; }
+
+/* 5. The way back */
+.bits [data-bit="back"] { background: var(--ink); color: var(--paper); }
+.bit-road { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; fill: none; stroke: var(--paper); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 3 24; opacity: 0.09; pointer-events: none; }
+.bit-scene { position: relative; display: block; zoom: 1.3; width: 144px; height: 92px; }
+.bit-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.t-road { stroke: var(--paper); stroke-width: 3; stroke-dasharray: 2 8; opacity: 0.6; }
+.t-shop { fill: var(--ink); stroke: var(--paper); stroke-width: 3; }
+.t-stop { transform-box: fill-box; transform-origin: center; }
+.t-stop circle { fill: var(--persimmon); }
+.t-stop path { stroke: var(--ink); stroke-width: 3; }
+.bit-money { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--mint); color: var(--ink); font: 900 0.875rem/1 var(--sans); box-shadow: 0 0 0 3px var(--ink); offset-rotate: 0deg; offset-distance: 0%; }
+.bit-scene[data-run] .bit-money { animation: bit-trip 2.6s ease-in-out both; }
+.bit-scene[data-run] .t-stop { animation: bit-stop 2.6s var(--ease) both; }
+
+@media (hover: hover) {
+  [data-bit="token"]:hover .bit-coins label:not(:has(:checked)) { transform: translateX(var(--fx)) rotate(var(--fr)); }
+  [data-bit="token"]:hover .bit-coins label:not(:has(:checked)):hover { transform: translateX(var(--fx)) translateY(-0.375rem); }
+  .bit-wallet:not([aria-pressed="true"]):hover .w-strap { transform: scaleY(0); }
+  .bit-wallet:not([aria-pressed="true"]):hover .w-lid { transform: none; }
+  .bit-wallet:not([aria-pressed="true"]):hover .w-card { transform: translateY(-1.25rem); }
+  .bit-clock:hover .bit-chip { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .bit-trip:hover .bit-chip { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+  .bit-qr:hover .bit-hint { background: #fff; color: var(--cobalt); }
+}
+
+@keyframes bit-wave { 35% { fill: var(--persimmon); } 65% { fill: var(--violet); } 85% { fill: var(--cobalt); } }
+@keyframes bit-snap { 0% { transform: scale(1.12); } 55% { transform: scale(0.95); } }
+@keyframes bit-sweep { 0% { opacity: 1; transform: translateY(0); } 30% { transform: translateY(-6rem); } 75% { opacity: 1; transform: translateY(6rem); } 100% { opacity: 0; transform: translateY(0); } }
+@keyframes bit-flood { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(150% at var(--x) var(--y)); } }
+@keyframes bit-flip { from { transform: rotateY(-180deg); } }
+@keyframes bit-fan { 45% { transform: translateX(var(--fx)) rotate(var(--fr)); } }
+@keyframes bit-tick { from { opacity: 0; } }
+@keyframes bit-roll { from { transform: translateY(-70%); opacity: 0; } }
+@keyframes bit-strap { 30%, 70% { transform: scaleY(0); } }
+@keyframes bit-lid { 30%, 70% { transform: none; } }
+@keyframes bit-card { 30%, 70% { transform: translateY(-1.25rem); } }
+@keyframes bit-trip {
+  0% { offset-distance: 0%; background-color: var(--persimmon); }
+  38% { offset-distance: 46%; }
+  56% { offset-distance: 46%; }
+  90% { background-color: var(--persimmon); }
+  100% { offset-distance: 100%; background-color: var(--mint); }
+}
+@keyframes bit-stop { 0%, 34% { opacity: 0; transform: scale(0.3); } 42% { opacity: 1; transform: scale(1.3); } 50%, 100% { opacity: 1; transform: none; } }
+
+@media (min-width: 40rem) {
+  .bits { grid-template-columns: 1fr 1fr; }
+  .bits [data-bit="scan"] { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: end; }
+  .bits .bit-qr { order: 0; width: 17rem; }
+}
+@media (min-width: 56rem) {
+  .bits { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+  .bits [data-bit="scan"] { grid-column: span 2; grid-row: span 2; grid-template-columns: 1fr; align-content: space-between; }
+  .bits .bit-qr { order: -1; justify-self: start; width: 19rem; }
+  [data-bit="scan"] h3 { font-size: 2.5rem; letter-spacing: -0.05em; }
+  [data-bit="scan"] p { max-width: 26rem; }
+  .bits article { min-height: 17rem; }
+  .bit-time { font-size: min(4.5rem, 5.5vw); }
+}
+@media (forced-colors: active) { .bit-field, .bit-rings, .bit-dial, .bit-keys, .bit-road, .bit-flood { display: none; } }
