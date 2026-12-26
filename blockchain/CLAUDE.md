@@ -17,7 +17,7 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `@ethcm/contracts`: `addresses.json` (with deployBlock/templateId), generated `abi/PromptPayTreasury.json` + `abi/ProtectedBooking.json`, EIP-712 helpers, 12 tests.
 - Mainnet is out of scope for now; not deployed.
 - `extraData` 3-word encoding agreed by all three (Shreysh commit `338fb1f`); merged via PR #22 (`docs/SPEC.md` §0 row 7 and §3.2).
-- PR #13 and docs PRs #22/#23 merged; flow GUI and ruling docs are on `piyush`.
+- PR #13, docs PRs #22/#23, flow GUI PR #28 and PR #39 merged; flow GUI and ruling docs are on `piyush`. Demo script `docs/DEMO_SCRIPT.md` and submission draft `docs/SUBMISSION.md` added.
 
 ## Deployments
 
@@ -42,8 +42,8 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `rule()` only callable by arbitrator; never reverts on valid rulings 0–3; duplicate call is idempotent so Kleros is never blocked.
 - `dispute()` does not submit evidence (backend does via Kleros EvidenceModule).
 - `foundry.toml` has fs_permissions read `./script/templates` for the deploy script; `forge install` tracks `lib/forge-std` as a submodule.
-- Flow check GUI: `blockchain/flow-gui/` static blueprint monitor; serve with `python3 -m http.server 4173 --bind 127.0.0.1` and open `/blockchain/flow-gui/`. Read-only RPC, no wallet, no build deps; auto-refresh 10s.
+- Flow check GUI: `blockchain/flow-gui/` read-only two-screen transit-map monitor; serve with `python3 -m http.server 4173 --bind 127.0.0.1` and open `/blockchain/flow-gui/`. Read-only RPC, no wallet, no build deps; auto-refresh 10s; chunked logs + backup RPC.
 - Keys only in `blockchain/.env` (gitignored, mode 600); Forge loads it automatically for scripts. Never print or commit it.
 - Team treasury is live; don't change quoteSigner/operator/processingTimeout without telling Varad (current team keys 0x0B0D…79Bf / 0xf949…A670, 600s). Payer wallet 0x86C2…aFe1 is shared with Varad—coordinate before sending.
-- Docs PRs #22 (SPEC 3.2 + 3-word extraData) and #23 (README contracts section) merged at 18:58 +07; flow GUI is on the `piyush` branch.
+- Docs PRs #22 (SPEC 3.2 + 3-word extraData) and #23 (README contracts section) merged at 18:58 +07; flow GUI PR #39 (`flow-gui-polish`) merged to `piyush`; demo/submission docs added.
 - Never hand-edit `shared/contracts/abi/*.json`; regenerate with `sync-abi.mjs`.
