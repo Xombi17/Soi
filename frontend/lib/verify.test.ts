@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ENTRANCES, isEntrance, nextAfter, outcomeFor, outcomeOf, readOutcome, sharpness, TRAVELLERS, type TravellerId } from "./verify.ts";
+import { ENTRANCES, isEntrance, nextAfter, outcomeFor, outcomeOf, readOutcome, sharpness, stayEnded, TRAVELLERS, type TravellerId } from "./verify.ts";
 
 test("every demo choice ends in a known outcome", () => {
   for (const id of Object.keys(TRAVELLERS) as TravellerId[]) assert.ok(readOutcome(outcomeOf(id)));
@@ -10,6 +10,15 @@ test("a stay that has ended beats the demo choice, and today still counts", () =
   assert.equal(outcomeFor("approved", "2026-12-26", "2026-12-27"), "expired");
   assert.equal(outcomeFor("approved", "2026-12-27", "2026-12-27"), "approved");
   assert.equal(outcomeFor("pending", "2027-01-01", "2026-12-27"), "pending");
+});
+test("a stay has ended only before today, a two-digit year included", () => {
+  assert.equal(stayEnded("2026-12-26", "2026-12-27"), true);
+  assert.equal(stayEnded("2026-12-27", "2026-12-27"), false);
+  assert.equal(stayEnded("2026-12-28", "2026-12-27"), false);
+  assert.equal(stayEnded("0027-06-30", "2026-12-27"), true);
+});
+test("the demo can still end a good stay as expired", () => {
+  assert.equal(outcomeFor("expired", "2027-06-30", "2026-12-27"), "expired");
 });
 test("a flat picture has no sharpness and hard edges have a lot", () => {
   assert.equal(sharpness(new Array(100).fill(128), 10, 10), 0);
