@@ -17,6 +17,7 @@ From the repo root:
 - Protected Booking rules and demo data are in `lib/bookings.ts`, with tests. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
 - `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
 - Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.
+- Pay with any token is simulated: fixed demo prices in `lib/tokens.ts`, swapped to USDC as part of paying. The contracts only take USDC, so refunds and rulings come back as USDC.
 - Receipt references are `DEMO-0001`, counted in memory until the backend issues them.
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
 
