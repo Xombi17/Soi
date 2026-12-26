@@ -59,46 +59,8 @@ html.lenis { scroll-behavior: auto; }
 
 /* Sections */
 .band { padding: 6rem var(--edge) 0; display: grid; gap: var(--s5); }
-.band > div > h2 + p, .way p, .booking p { max-width: 36rem; }
+.band > div > h2 + p { max-width: 36rem; }
 .band > div > h2 + p { margin-top: var(--s3); font-size: 1.1875rem; }
-
-/* Any token */
-.any > div:first-child { align-self: center; }
-.try { display: grid; gap: var(--s4); padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: calc(var(--round) * 1.5); background: var(--card); box-shadow: inset 0 0 0 1.5px var(--ink); }
-.pick { border: 0; padding: 0; min-width: 0; }
-.pick legend { padding: 0; margin-bottom: 0.5rem; font-weight: 600; }
-.pick > div { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 0.25rem; border-radius: 99rem; background: var(--sand); }
-.pick > div::before { content: ""; position: absolute; z-index: -1; inset: 0.25rem auto 0.25rem 0.25rem; width: calc((100% - 0.5rem) / var(--n)); border-radius: 99rem; background: var(--ink); transform: translateX(calc(var(--at) * 100%)); transition: transform var(--sheet) var(--ease); }
-.pick label { display: grid; place-items: center; min-height: 2.75rem; font-weight: 700; letter-spacing: -0.02em; cursor: pointer; }
-.pick span { transition: color var(--hover); }
-.pick label:has(:checked) span { color: #fff; }
-.pick label:has(:focus-visible) { outline: 3px solid var(--cobalt); outline-offset: 2px; border-radius: 99rem; }
-.pick input { position: absolute; opacity: 0; pointer-events: none; }
-.try-answer { display: grid; gap: 0.5rem; }
-.try-amount { display: flex; align-items: center; gap: 0.75rem; font-size: clamp(2.25rem, 8.5vw, 4rem); font-weight: 800; letter-spacing: -0.055em; line-height: 1.05; white-space: nowrap; font-variant-numeric: tabular-nums; }
-
-/* Two products */
-.way { padding: 7rem var(--edge) 6rem; display: grid; gap: var(--s4); align-items: center; }
-.way .art { width: min(60%, 14rem); }
-.way > div:last-child, .booking-in > div:first-child { display: grid; gap: var(--s3); justify-items: start; }
-.way .btn, .booking .btn { margin-top: var(--s2); }
-.booking { background: var(--cobalt); color: #fff; padding: 5rem var(--edge); overflow: clip; }
-.booking-in { display: grid; gap: var(--s5); }
-.booking-art { position: relative; display: grid; place-items: center; aspect-ratio: 1.12; }
-.booking-art::before { content: ""; position: absolute; inset: 0; background: linear-gradient(130deg, var(--violet), #f979ab 47%, #ff602e 80%); clip-path: polygon(27% 0, 100% 0, 100% 72%, 72% 100%, 0 100%, 0 28%); }
-.booking-art > div { position: relative; width: 100%; display: grid; justify-items: center; }
-.booking-art .art { width: min(46%, 17rem); }
-.booking .track { --mark: #fff; --on-mark: var(--cobalt); max-width: 34rem; }
-.booking :focus-visible { outline-color: #fff; }
-
-.hosts-two, .honest-two { display: grid; gap: var(--s5); }
-.hosts-two .art { width: 100%; max-width: 22rem; }
-.hosts-two > div { display: grid; gap: 0.5rem; align-content: end; }
-.hosts-two h3 { font-size: 2rem; margin-top: var(--s3); }
-.hosts-two p { max-width: 30rem; }
-.facts h3 { padding-bottom: 0.875rem; border-bottom: 1.5px solid; }
-.facts li { display: flex; gap: 0.75rem; padding: 0.875rem 0; border-bottom: 1px solid var(--line); }
-.facts .icon { color: var(--cobalt); }
 
 /* Questions: one big title, heavy questions, one coloured word each, on grainy paper. */
 .questions { position: relative; isolation: isolate; padding-bottom: 7rem; }
@@ -173,9 +135,6 @@ html.lenis { scroll-behavior: auto; }
   .site-bar > .btn { padding-inline: 0.875rem; font-size: 0.9375rem; }
   .site-bar > .btn .icon { display: none; }
 }
-@media (min-width: 40rem) {
-  .hosts-two, .honest-two { grid-template-columns: 1fr 1fr; gap: var(--s6); }
-}
 @media (min-width: 56rem) {
   .site { --bar: 5.25rem; }
   .site-bar { --gap: 0.875rem; }
@@ -193,12 +152,6 @@ html.lenis { scroll-behavior: auto; }
   .ways a { min-height: clamp(4.5rem, 13svh, 7rem); }
   .ways a + a { border-top: 0; border-left: 1.5px solid rgb(255 255 255 / 0.4); }
   .band { padding-top: 7.5rem; gap: 3.5rem; }
-  .any { grid-template-columns: 1fr 1.15fr; gap: var(--s6); }
-  .way { grid-template-columns: 1fr 1.4fr; gap: var(--s6); padding-block: 10rem 9rem; }
-  .way .art { width: min(70%, 20rem); margin: 0 auto; }
-  .booking { padding-block: 8rem; }
-  .booking-in { grid-template-columns: 1.3fr 1fr; align-items: center; gap: 4rem var(--s6); }
-  .booking-art { grid-area: 1 / 2 / 3; }
   .questions { grid-template-columns: 3fr 7fr; gap: var(--s6); padding-bottom: 9rem; }
   .questions > div:first-child { position: sticky; top: calc(var(--bar) + 3rem); align-self: start; }
   .questions h2 { font-size: min(11vw, 10.5rem); }
