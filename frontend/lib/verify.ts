@@ -19,8 +19,11 @@ export type Outcome = "approved" | "pending" | "expired" | "mismatch";
 /** What the check ends in. A passport without a chip takes the other way round, and still passes. */
 export const outcomeOf = (id: TravellerId): Outcome => (id === "nochip" ? "approved" : id);
 
+/** Both YYYY-MM-DD. A stay that ends today is still good. */
+export const stayEnded = (until: string, today: string) => until < today;
+
 /** The date the person gave counts before anything the demo controls chose. Both dates are YYYY-MM-DD. */
-export const outcomeFor = (choice: TravellerId, until: string, today: string): Outcome => (until < today ? "expired" : outcomeOf(choice));
+export const outcomeFor = (choice: TravellerId, until: string, today: string): Outcome => (stayEnded(until, today) ? "expired" : outcomeOf(choice));
 
 /** A photo smaller than this on its short side is too small to read a page from. */
 export const MIN_SIDE = 600;
