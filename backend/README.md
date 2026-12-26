@@ -1,7 +1,37 @@
 # backend
 
-Serverless API (Next.js API routes on Vercel): `quote`, `settle` and `order`. See section 5 of the spec.
+API-only Next.js app for the routes of section 3.3 of the spec. Today it serves `GET /api/health` on a mock chain; the other routes are not built yet.
 
-Its own Vercel project with root directory `backend`. It must allow requests (CORS) from the frontend's URL only.
+## Run
 
-Not scaffolded yet.
+From the repo root:
+
+```bash
+pnpm install
+pnpm --filter @ethcm/backend dev        # http://localhost:3001
+curl http://localhost:3001/api/health
+```
+
+```bash
+pnpm --filter @ethcm/backend typecheck
+pnpm --filter @ethcm/backend test
+pnpm --filter @ethcm/backend build
+pnpm --filter @ethcm/backend start      # serves the build on port 3001
+```
+
+## Settings
+
+Put real values in `backend/.env.local` (ignored by git). `.env.example` lists every name; this much is read so far:
+
+| Name | Default | Note |
+| --- | --- | --- |
+| `CHAIN_MODE` | `mock` | `mock` or `live`. `live` is not implemented: health answers 503. |
+| `FRONTEND_ORIGIN` | `http://localhost:3000` | The one origin CORS allows. Read at build time, so set it where the build runs. |
+
+## Frontend
+
+Request and response types: `@ethcm/api` (`shared/api`).
+
+## Deploy
+
+Planned as its own Vercel project with root directory `backend`. Not deployed yet.
