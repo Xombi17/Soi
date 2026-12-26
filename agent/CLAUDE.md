@@ -10,6 +10,7 @@ Current facts only. Replace stale lines. Under 60 lines.
 
 ## Decisions
 - Rules, no AI model (Varad, 26 Dec). Call it an autonomous agent, never an AI model.
+- With `TEST_SELLER_KEY` unset the seller agent behind the API accepts (`SELLER_ADDRESS` names it). With it set the run accepts itself. The evidence text says which.
 - Every send goes through `createGuard`. Add a new call there, with its argument check, or it is refused.
 - The report is checked before spending and read again after the service time. It disputes only once chain time is 60 s past the service time.
 

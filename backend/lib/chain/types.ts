@@ -39,10 +39,24 @@ export type ChainBooking = {
   txHashes: Hex[];
 };
 
+/** The booking as the contract holds it, all zero for status none. */
+export type ChainOffer = {
+  status: BookingStatus;
+  seller: Hex;
+  amount: bigint;
+  serviceTime: bigint;
+  acceptDeadline: bigint;
+  complaintWindow: bigint;
+  termsHash: Hex;
+  /** Time of the latest block, unix seconds. */
+  chainTime: bigint;
+};
+
 export interface BookingClient {
   readonly chainId: number;
   readonly contract: Hex;
   getBooking(id: Hex): Promise<ChainBooking>;
+  getOffer(id: Hex): Promise<ChainOffer>;
   arbitrationCost(extraData: Hex): Promise<bigint>;
 }
 

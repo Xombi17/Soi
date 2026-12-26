@@ -12,11 +12,13 @@ It books through our API, pays 1 test USDC into the booking contract, waits unti
 
 `Notes:` in a report never affects the decision. Every transaction passes one guard: chain 421614, three known contracts, 1 USDC and 0.002 ETH of value per run (gas comes on top).
 
-For the demo, the seller's accept is sent by the same run with `TEST_SELLER_KEY`, and the evidence says so.
+## Who accepts
+
+With `TEST_SELLER_KEY` unset, the run holds no seller key. It asks the API's seller agent (`POST /api/booking/:id/seller`, see `backend/README.md`) and waits until the chain says accepted. It asks once before spending, to check that the seller agent is on and is `SELLER_ADDRESS`, and it stops with the reasons when refused. With `TEST_SELLER_KEY` set, the same run sends the accept itself. The dispute's evidence says which of the two happened.
 
 ## Run
 
-Copy `.env.example` to `agent/.env` and fill it in. The seller must be on the API's allowlist. From the repo root:
+Copy `.env.example` to `agent/.env` and fill it in, with `SELLER_ADDRESS` or `TEST_SELLER_KEY`. The seller must be on the API's allowlist. From the repo root:
 
 ```bash
 pnpm --filter @ethcm/agent test                                        # no network
@@ -24,6 +26,6 @@ node --env-file=agent/.env agent/src/agent.mjs agent/reports/failed.txt     # fi
 node --env-file=agent/.env agent/src/agent.mjs agent/reports/delivered.txt  # releases the money
 ```
 
-A run takes about 5 to 6 minutes. After a dispute, send the seller's own statement at once with the command it prints (add `--env-file=agent/.env`): the evidence period is 15 minutes.
+A run takes about 5 to 6 minutes. After a dispute, the seller's own statement has to be sent at once, within the 15 minute evidence period. With `TEST_SELLER_KEY` set the run prints the command (add `--env-file=agent/.env`).
 
 `n8n/tourist-concierge.ts` is a separate Telegram bot; see `CLAUDE.md`.
