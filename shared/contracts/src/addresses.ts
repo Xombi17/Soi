@@ -18,6 +18,7 @@ export interface KlerosAddresses {
 export interface NetworkAddresses {
   chainId: number;
   usdc: Address;
+  tusd?: Address;
   kleros?: KlerosAddresses;
   contracts: Record<string, ContractAddress>;
 }

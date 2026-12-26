@@ -5,8 +5,8 @@ Foundry project for PromptPay PayFi + Protected Booking (SPEC 3.1, 3.2, 4.1).
 ## Run and test
 
 ```bash
-cd blockchain && forge build && forge test && forge fmt --check   # 55 tests
-cd shared/contracts && npm run typecheck && npm test              # 12 tests
+cd blockchain && forge build && forge test && forge fmt --check   # 64 tests
+cd shared/contracts && npm run typecheck && npm test              # 13 tests
 node shared/contracts/scripts/sync-abi.mjs --check
 ```
 
@@ -14,7 +14,8 @@ node shared/contracts/scripts/sync-abi.mjs --check
 
 - `PromptPayTreasury` implemented/tested (SPEC 3.1, 27 tests): EIP-712 quotes, optional permit with allowance fallback, refund rules, operator/owner functions, pause.
 - `ProtectedBooking` implemented/tested/deployed (28 tests): agreed getter/event, 3-word `extraData` (kit 1), template registered in constructor, rule never reverts for rulings 0–3 and is idempotent after Ruled.
-- `@ethcm/contracts`: `addresses.json` (with deployBlock/templateId), generated `abi/PromptPayTreasury.json` + `abi/ProtectedBooking.json`, EIP-712 helpers, 12 tests.
+- `@ethcm/contracts`: `addresses.json` (with deployBlock/templateId and `tusd`), generated ABIs for `PromptPayTreasury`, `ProtectedBooking`, `TestUSD`, `EthToTusdSwap`, EIP-712 helpers, 13 tests.
+- **tUSD bridge demo stack on OP Sepolia (parallel to live USDC flow):** `TestUSD` `0x4c14629dAfF3CBd8968F42c574eDb278986CFB96` (6-dec tUSD), `EthToTusdSwap` `0xA7a1aD526859d81B8C0507a9ef408d0fA6466859` (`swap()` at owner-set `tusdPerEth` 1577e6, no fee), `PromptPayTreasuryTusd` `0x023cb527983155E6cC88E36063FDFEef32Ced9e3` (team quoteSigner/operator; tUSD token). Smoke: 0.0002 ETH → 0.3154 tUSD (tx `0xf8e5…993f`). Live API/frontend still point at the old Circle-USDC treasury; frontend/backend cutover + Portal Bridge test pending.
 - Mainnet is out of scope for now; not deployed.
 - `extraData` 3-word encoding agreed by all three (Shreysh commit `338fb1f`); merged via PR #22 (`docs/SPEC.md` §0 row 7 and §3.2).
 - PR #13, docs PRs #22/#23, flow GUI PR #28 and PR #39 merged; flow GUI and ruling docs are on `piyush`. Demo script `docs/DEMO_SCRIPT.md` and submission draft `docs/SUBMISSION.md` added.
