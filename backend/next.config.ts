@@ -26,6 +26,7 @@ const config: NextConfig = {
   transpilePackages: ["@ethcm/api", "@ethcm/contracts", "@ethcm/qr"],
   // Otherwise `next dev` writes its own AGENTS.md into backend/, competing with the repo's rules.
   agentRules: false,
+  poweredByHeader: false,
   experimental: { agentUpgrade: false },
   // Read at build time, not per request: FRONTEND_ORIGIN must be set in the build environment.
   async headers() {
@@ -40,6 +41,10 @@ const config: NextConfig = {
             value: "authorization, content-type, x-evidence-expires-at, x-evidence-signature",
           },
           { key: "Vary", value: "Origin" },
+          // Nothing here is a page: a browser must not guess a type, load from it or frame it.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" },
+          { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
       // A response can name only one origin, so each allowed one has its own rule.

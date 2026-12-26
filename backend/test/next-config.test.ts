@@ -38,10 +38,17 @@ const ALWAYS = {
   "Access-Control-Allow-Headers":
     "authorization, content-type, x-evidence-expires-at, x-evidence-signature",
   Vary: "Origin",
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+  "Referrer-Policy": "no-referrer",
 };
 const allowed = (origin: string) => ({ ...ALWAYS, "Access-Control-Allow-Origin": origin });
 
 afterEach(() => vi.unstubAllEnvs());
+
+it("does not name the framework", () => {
+  expect(config.poweredByHeader).toBe(false);
+});
 
 describe("CORS headers", () => {
   const BOTH = `${DEPLOYED},${LOCAL}`;
