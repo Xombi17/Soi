@@ -21,11 +21,17 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Shreysh
 
-- **Last updated:** 26 Dec 2026, landing page sections
-- **Done:** `@ethcm/qr` parser (40 tests). Every screen on demo data, in the Soi Studio look: landing page with a wallet that opens on scroll, a phone that changes screen through "How it works" and interactive feature boxes, wallet, scan, pay, failure and refund, receipt, test QR, top up, and the five Protected Booking screens. Route map in `frontend/ROUTES.md`.
+- **Last updated:** 26 Dec 2026, protected and sharper pictures
+- **Done:** `@ethcm/qr` parser (40 tests). Every screen on demo data, in the Soi Studio look: landing page with a wallet that opens on scroll, a pinned "How it works" that changes text and phone screen as you scroll and interactive feature boxes, a street map of Chiang Mai behind every page, a floating navigation bar, wallet, scan, pay, failure and refund, receipt, test QR, top up, and the five Protected Booking screens. Route map in `frontend/ROUTES.md`.
 - **In progress:** nothing.
 - **Next steps:** Phase 3: WalletConnect and the real pay flow, starting on the mock backend at https://ethchiangmai-api.vercel.app (its CORS allows `http://localhost:3000` only). Feature flags are not read by the code yet.
 - **Blockers / notes:**
+  - **Piyush, Varad: agreed, 26 Dec, on the three changes to spec 3.2** (`ProtectedBooking`):
+    - `bookings(bytes32) returns (address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status)`
+    - `event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)`, on every status change.
+    - `extraData = abi.encode(uint256(courtId), uint256(minJurors), uint256(1))`: 3 words, never packed.
+    - Still to do: `docs/SPEC.md` (section 0 row 7 and section 3.2) and `backend/lib/booking.ts` on `varad` show 2 words. Check `status` before `disputeId` or `ruling`: 0 can be a real value there.
+    - The frontend will send the evidence as a second transaction after `dispute`, in phase 3.
   - Pay with any token (USDC, USDT, DAI, ETH) is simulated in the app, at fixed demo prices. The contracts still only take USDC (spec section 3 is unchanged), so a real swap to USDC before paying has to be built, or the picker and the landing page wording removed. We need to decide who does it.
   - The parser is tested on 6 published library payloads. Nobody has tried a photographed shop code or the camera on a phone yet.
   - To decide: spec v4 dropped the bridge, but the app still has a mock Top Up screen. Also, Quick Pay needs USDC on Optimism and bookings need it on Arbitrum; the demo shows one balance for both.
@@ -33,11 +39,13 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
-- **Last updated:** 26 Dec, 16:55
-- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in. Plans 04-01 and 04-03, deployed in mock mode: live booking client with its own `BOOKING_MODE` switch, links that outlive a contract redeploy, evidence that includes the terms, a dispute tx only for the stored terms, and CORS for a list of origins. 538 backend tests pass. Live booking has only run against a fake RPC. Types are in `@ethcm/api`.
+- **Last updated:** 26 Dec, 17:50
+- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in. Plans 04-01 and 04-03, deployed in mock mode: live booking client with its own `BOOKING_MODE` switch, links that outlive a contract redeploy, evidence that includes the terms, a dispute tx only for the stored terms, and CORS for a list of origins. Plan 05-01: in live mode `/api/health` answers 503 when the operator or quote signer key is not the contract's, and a server restarted in mid-Processing finishes the order with one payout. Plan 04-02 task 1: our booking client is held to the deployed `ProtectedBooking` ABI, `extraData` is 3 words, and your smoke booking reads `released` with its three tx hashes. 557 backend tests pass. The deployed API now has booking live on Arbitrum Sepolia; Quick Pay there is still on mock. One booking went through it to a real testnet dispute: 261 in Kleros court 8, filed 17:46, evidence attached, no ruling yet. Types are in `@ethcm/api`.
 - **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. The frontend is deployed at https://ethchiangmai.vercel.app from `main` at `8f6fce7`, on demo data, with `NEXT_PUBLIC_API_URL` set but not read by any code yet. The deployed API accepts browser calls from both `https://ethchiangmai.vercel.app` and `http://localhost:3000`.
-- **Next steps:** Varad runs the testnet payment (`backend/README.md`, "Testnet payment"). Then the testnet booking (plan 04-02), which needs `ProtectedBooking`, then mainnet.
+- **Next steps:** a testnet payment settled through our backend at 17:50 (order `0xf318a3c05d717dc0c5f06e560adac88548cf23cbfa157f6527540fab9d286675`, `DEMO-0001`). Next: Quick Pay on testnet on the deployed API, once Varad approves, and the ruling of dispute 261.
 - **Blockers / notes:**
+  - **Everyone:** all three branches are merged to `main` (pull requests 13 to 16, about 17:57). Run `git fetch origin && git merge origin/main` before you go on. All JS tests and the 55 Solidity tests pass on it.
+  - **Everyone:** testnet only for now; mainnet is out of scope until the demo (Varad, 26 Dec).
   - **Everyone:** what is done, what to do now and what to decide is in `.planning/CHECKLIST.md`. I also updated your `ROADMAP.md`, at Varad's request; your `STATE.md` is untouched.
   - **Shreysh, you can use now:** the deployed mock backend above, or `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.
     - Money is a decimal string everywhere, never a number.
@@ -45,8 +53,10 @@ Edit only your own section, to avoid merge conflicts.
     - `rate.thbPerUsdc` and `receipt.rate` are the market rate before the 0.4% spread; label them that way.
     - Quote, booking and evidence can answer HTTP 429 with code `BUSY` (20, 10 and 10 requests per minute): show "try again in a minute".
     - After `QUOTE_EXPIRED` from settle, still offer a retry: the server can lag behind the chain.
-  - **Piyush, thank you:** the treasury on Optimism Sepolia matches our backend (checked on chain), and `@ethcm/contracts` is in use. I keep a typed copy of the treasury ABI, because a JSON import loses viem's types; a test holds it to yours. Next I need:
-    - Then `ProtectedBooking` on Arbitrum Sepolia: USDC `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d`, court 8, 3 jurors, `extraData` from `abi.encode`. I call `dispute(bytes32,string)`, selector `0x84146b9d`.
+    - After a lost connection, call settle again with the same `orderId` and `txHash`: it resumes and pays out once. If it answers `paid` or `processing`, call again; a crashed server's lock ends within 150 s.
+  - **Piyush, thank you:** the treasury on Optimism Sepolia matches our backend (checked on chain), and `@ethcm/contracts` is in use. I keep a typed copy of the treasury ABI, because a JSON import loses viem's types; a test holds it to yours. Next:
+    - Your refund tests changed the signer and operator on the shared treasury. They are back, our health check passes. Please do not change them again without telling us: every payment in the app would fail meanwhile.
+    - `ProtectedBooking`: thank you. Your branch at `9b05a4c` is merged into `varad`, all JS tests pass, and the deployed contract reads back as you describe. `forge test`: 55 of 55 pass here too.
   - **Piyush, answers to your research questions** (both change section 3, so Shreysh must agree too):
     - Events: yes, I need them, and a getter. Spec 3.2 gives me no way to read a booking. Please add `bookings(bytes32) view returns (address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status)` and `event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)`, emitted on every status change.
     - `extraData`: I agree with your 3-word form, dispute kit 1. I checked by RPC that kit 1 is supported in court 8 and court 34; the fee is 0.00081 ETH either way.
@@ -61,15 +71,18 @@ Edit only your own section, to avoid merge conflicts.
     3. Send `submitEvidence(uint256 disputeId, string text)`, value 0, from the payer's wallet on the chain of `tx.chainId`, to the Kleros EvidenceModule: `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397` on 421614 (Sepolia), `0x48e052B4A6dC4F30e90930F1CeaAFd83b3981EB3` on 42161 (One). Send it at once: the evidence period is 15 minutes in court 8, 10 in court 34. It is public and permanent: demo data only.
   - **Shreysh, also:**
     - Poll the booking status about every 15 s.
-    - Booking links made on the deployed mock before 16:37 answer 404.
+    - `disputeId` and `ruling` can be 0, and both are valid: go by `status`, and test for `undefined`, not for truth. A refund by ruling reads `ruled` with ruling 2; `refunded` only follows `cancel`.
+    - Give `serviceTime` enough lead: the seller must accept before it.
+    - A disputed booking to build the screens on: `GET /api/booking/0x2f269ab924cd90e28ad27e45bc97b234de36b799e755f8f9550c3b5f984fc756`. It turns `ruled` when court 8 decides.
+    - Booking on the deployed API is live on Arbitrum Sepolia since about 17:45: `offer` and `accept` need real testnet transactions, and earlier booking links answer 404. Only allowlisted sellers work: `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795` is the test seller. To use another, ask Varad.
     - The dispute route answers `NOT_ALLOWED` when the offer did not carry our `termsHash`.
     - The evidence `description` now holds the payer's claim and the terms, in Markdown.
-  - **Piyush:** your `dispute()` need not submit evidence, our side does. I still need your yes on the `bookings` getter, the `BookingStatusChanged` event and the 3-word `extraData`.
+  - **Piyush:** your `dispute()` need not submit evidence, our side does.
   - **To agree, spec section 3:**
     1. There is no error code for a malformed request. I return the closest existing code with HTTP 400, and suggest adding `BAD_REQUEST`.
     2. `GET` on `/api/booking/:id/evidence` is new, so jurors can open the evidence link.
     3. Anyone who knows a booking id can fill its 20 evidence slots and block the payer's dispute through the API. A fix needs a payer signature. A dispute sent straight to the contract still works.
-    4. Piyush and Shreysh, please say yes or no: a backend flag `BOOKING_MODE=mock|live`, default `CHAIN_MODE`, so booking can go live before Quick Pay. The spec changes after your yes, in its own pull request.
+    4. Piyush said yes; Shreysh, please say yes or no: a backend flag `BOOKING_MODE=mock|live`, default `CHAIN_MODE`, so booking can go live before Quick Pay. The spec changes after your yes, in its own pull request.
 
 ## Merge testing (mergedTest)
 

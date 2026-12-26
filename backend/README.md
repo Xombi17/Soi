@@ -1,6 +1,6 @@
 # backend
 
-API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism ([Testnet payment](#testnet-payment)), and `BOOKING_MODE=live` the booking contract on Arbitrum ([Live booking](#live-booking)). No payment has been run through this server on a real chain yet, and the booking contract is not deployed. State, the mock chain's orders included, is in Upstash Redis when it is configured, else in memory, where a restart loses it and instances do not share it. Either live mode needs Redis.
+API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism ([Testnet payment](#testnet-payment)), and `BOOKING_MODE=live` the booking contract on Arbitrum ([Live booking](#live-booking)). One payment has settled through it on Optimism Sepolia (testnet, simulated payout). The booking contract is deployed on Arbitrum Sepolia only. State, the mock chain's orders included, is in Upstash Redis when it is configured, else in memory, where a restart loses it and instances do not share it. Either live mode needs Redis.
 
 ## Run
 
@@ -22,7 +22,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 
 | Route | Note |
 | --- | --- |
-| `GET /api/health` | |
+| `GET /api/health` | In live mode, 503 unless the RPC is on the chain, the address has code and both keys are the ones the contract names. The log says which failed. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
 | `POST /api/booking`, `GET /api/booking/:id` | Status is always `none` on mock booking. |
@@ -31,6 +31,16 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 
 Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
+
+## After a lost connection
+
+Call `POST /api/settle` again with the same `orderId` and `txHash`, at any time: the server resumes from the on-chain status and pays out once. It keeps an order for 7 days from the quote.
+
+- `settled` (with the receipt) and `refunded` are final.
+- `paid` or `processing` can mean that another request, or a server that stopped half way, holds the order's lock. The lock ends within 150 s: call again.
+- On `CHAIN_ERROR` or `TX_NOT_FOUND`, call again after a few seconds. `QUOTE_EXPIRED` means no payment is on the contract.
+
+`GET /api/order/:id` only reads. An order moves on only through settle.
 
 ## Demo QR and seller
 
@@ -116,7 +126,17 @@ Refunds open 60 s after payment on this deploy: until the server starts processi
 
 ## Live booking
 
-`BOOKING_MODE=live` reads the `ProtectedBooking` contract on Arbitrum. It has only run against a fake RPC: the contract does not exist yet, and the `bookings` getter and `BookingStatusChanged` event it expects are a proposal.
+`BOOKING_MODE=live` reads the `ProtectedBooking` contract on Arbitrum. It is deployed on Arbitrum Sepolia (testnet, Kleros court 8), and these are the settings for it:
+
+```
+BOOKING_MODE=live
+BOOKING_CHAIN_ID=421614
+BOOKING_ADDRESS=0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e
+BOOKING_FROM_BLOCK=341183149
+ARBITRUM_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
+```
+
+Live booking also needs Redis, `PUBLIC_API_URL` (the https address jurors open) and the seller in `ALLOWED_QR_OR_WALLETS`. Reads have been checked against the deployed contract: a released booking, an unknown id and the 0.00081 ETH arbitration cost. One testnet booking has been offered, accepted and disputed through this server (dispute 261, court 8), with no ruling yet. Nothing is deployed on Arbitrum One.
 
 Order of calls:
 
@@ -147,7 +167,7 @@ The ruling is read on each `GET /api/booking/:id`, so a client asks about every 
 
 `node backend/scripts/watch-dispute.mjs <sepolia|one> <disputeId>` shows the period, the ruling and the next call. Read only, no key. `RPC_URL` replaces the public RPC.
 
-`backend/scripts/booking-testnet.mjs` takes one booking to a filed dispute on Arbitrum Sepolia, through a running API whose links are https. It has not run against a contract.
+`backend/scripts/booking-testnet.mjs` takes one booking to a filed dispute on Arbitrum Sepolia, through a running API whose links are https. It filed dispute 261 on court 8 (testnet).
 
 ```bash
 node backend/scripts/booking-testnet.mjs                                    # file a dispute and submit the evidence

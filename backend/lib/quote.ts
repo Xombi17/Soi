@@ -3,10 +3,11 @@ import { randomBytes } from "node:crypto";
 import type { Hex, Quote, QuoteRequest, QuoteResponse } from "@ethcm/api";
 import { quoteTypedData } from "@ethcm/contracts";
 import { concat, keccak256, stringToBytes, toHex } from "viem";
-import { generatePrivateKey, type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, type PrivateKeyAccount } from "viem/accounts";
 
 import { isAllowedProxy } from "@/lib/allowlist";
 import type { ChainClient } from "@/lib/chain";
+import { keyAccount } from "@/lib/chain/settings";
 import { ApiException } from "@/lib/errors";
 import { parseDecimal } from "@/lib/money";
 import { parseQr } from "@/lib/qr";
@@ -37,18 +38,16 @@ export type QuoteDeps = {
 
 const globals = globalThis as typeof globalThis & { ethcmMockSignerKey?: Hex };
 
-// The messages never include the key, and viem's own errors are not passed on.
+// The messages never include the key.
 function quoteSigner(mode: ChainClient["mode"]): PrivateKeyAccount {
   let key = process.env.QUOTE_SIGNER_KEY;
   if (!key) {
     if (mode === "live") throw new Error("QUOTE_SIGNER_KEY is required in live mode");
     key = globals.ethcmMockSignerKey ??= generatePrivateKey();
   }
-  try {
-    return privateKeyToAccount(key as Hex);
-  } catch {
-    throw new Error("QUOTE_SIGNER_KEY is not a valid private key");
-  }
+  const account = keyAccount(key);
+  if (!account) throw new Error("QUOTE_SIGNER_KEY is not a valid private key");
+  return account;
 }
 
 function amountInSatang(fromQr: bigint | null, typed: string | undefined): bigint {

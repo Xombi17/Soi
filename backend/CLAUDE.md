@@ -17,7 +17,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Money on the wire is a decimal string, never a float.
 - Fail with `ApiException(code, message)` and return `errorResponse(e)` (`lib/errors.ts`). Unknown errors are sent as a generic CHAIN_ERROR 500.
 - Unknown errors and CHAIN_ERROR `ApiException`s are logged: name, message, stack and causes, URLs replaced by `[url]`. Put the underlying error in `cause`. Never log a raw error object.
-- Quote typed data is `quoteTypedData` from `@ethcm/contracts`. `chain/treasury-abi.ts` stays typed by hand (a JSON import loses viem's types); a test holds it to the package ABI.
+- Quote typed data is `quoteTypedData` from `@ethcm/contracts`. `chain/treasury-abi.ts` and `chain/booking-abi.ts` stay typed by hand (a JSON import loses viem's types); tests hold them to the package ABIs. Dispute `extraData` is three words (court, 3 jurors, dispute kit 1), as the deployed ProtectedBooking encodes it. Spec 3.2 still shows two.
 - QR parsing is `@ethcm/qr` (read `shared/qr/CLAUDE.md`), wrapped by `parseQr` in `lib/qr.ts`, which turns a refusal into BAD_QR. Never put the payload or proxy id in a message or log. `createQuote` trims the payload once, so parsing and `qrCommitment` read the same bytes.
 - CORS is set in `next.config.ts` for `/api/:path*`. `FRONTEND_ORIGIN` is a comma-separated list (default `http://localhost:3000`): a listed Origin is sent back, any other gets no allow-origin header. It is read at build time; the deploy needs `https://ethchiangmai.vercel.app,http://localhost:3000`.
 - Routes: wrap in `route()` and parse bodies with `readJson(req, zodSchema, code)` (`lib/http.ts`). There is no BAD_REQUEST code: quote answers BAD_QR, settle TX_NOT_FOUND, booking routes NOT_ALLOWED.
@@ -44,12 +44,12 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Contract addresses are fake (`0x11..11`, `0x22..22`), chain ids 10 and 42161. Over HTTP a mock booking always reads `none`: users send offer and accept from their wallets.
 
 ## Addresses and URLs
-- Treasury on Optimism Sepolia (11155420): `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`, USDC `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`, refundDelay 60 s, processingTimeout 600 s. No mainnet deploy. Local: http://localhost:3001. Mock deploy: https://ethchiangmai-api.vercel.app (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
+- Treasury on Optimism Sepolia (11155420): `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`, USDC `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`, refundDelay 60 s, processingTimeout 600 s. No mainnet deploy. ProtectedBooking on Arbitrum Sepolia (421614): `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`, `BOOKING_FROM_BLOCK` 341183149, court 8. Local: http://localhost:3001. Deployed: https://ethchiangmai-api.vercel.app, Quick Pay on mock, booking live on Arbitrum Sepolia (Vercel project `ethchiangmai-api`, sin1, GitHub not connected; steps in the backend STATE.md).
 
 ## Traps
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change. https://sepolia.optimism.io refuses `eth_getLogs` over more than 10,000 blocks.
-- Live health checks the RPC chain and that the address has code, not the operator's role or gas, nor Redis. The log says why it failed.
-- No real payment has gone through this server yet. Live booking has only met a fake RPC: `booking-abi.ts` holds a proposed getter and event until `@ethcm/contracts` has the ProtectedBooking ABI.
+- Live health checks the RPC chain, the code at the address and that both keys are the contract's, not the operator's gas nor Redis. The log says why it failed.
+- One testnet payment has settled through a local live server (`DEMO-0001`); the deployed API still has Quick Pay on mock. Live booking works on Arbitrum Sepolia up to an open dispute (261, court 8); no ruling has been read yet.
 - Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it.
 - With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
 - `x-forwarded-for` is trusted: Vercel sets it, but behind another host a client can dodge the rate limit.

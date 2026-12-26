@@ -25,8 +25,9 @@ The design is the Soi Studio kit. Colours, type and spacing are in `styles/token
 
 - Ink on rice paper. Blue is for the main action, orange is for warnings and always carries ink text.
 - The ground tells you where you are: paper to decide, blue while money moves and on the receipt, ink for the camera and split rulings.
-- The violet and orange shape appears on the landing page only.
+- Everything lies on a quiet street map of Chiang Mai (`components/map.tsx`). It travels with the scroll on the landing page and moves to another place on each app screen.
+- The violet and orange shape appears behind the padlock on the landing page only.
 - One large amount sits at the top of each payment screen.
 - Figtree for text, JetBrains Mono for references, Anuphan for Thai and the baht sign.
-- Motion is in `styles/motion.css` and `components/motion.tsx`. Pages slide the way you are going, and the landing wallet opens as you scroll. In "How it works" the phone stays in place and changes screen with each step. With reduced motion on, the wallet is shown already open and nothing slides.
+- Motion is in `styles/motion.css` and `components/motion.tsx`. Pages slide the way you are going, and the landing wallet opens as you scroll. "How it works" stays pinned while the scroll changes the text and the phone's screen. With reduced motion on, the wallet is shown already open and nothing slides.
 - The app name is `APP_NAME` in `lib/config.ts`. The name also appears on the wallet picture and in `Logo`.

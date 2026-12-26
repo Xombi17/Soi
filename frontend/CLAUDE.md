@@ -13,10 +13,13 @@ From the repo root:
 - Every screen runs on in-memory demo data in `lib/store.tsx`. No backend, wallet or chain call exists yet.
 - Failure states are chosen on `/test-qr` ("What should happen").
 - Look: Soi Studio design. Tokens in `styles/tokens.css`, shared pieces in `components/soi.tsx`, pictures in `art/`. A screen picks its ground with `<Screen ground="paper|blue|ink">`.
+- Pictures go only through `components/picture.tsx` (`Picture`, or `Art`), with a true `sizes`. With `proxy.ts` this deters copying; it cannot prevent it.
+- The site lies on a street map: art in `components/map-art.tsx`, the fixed layer in `components/map.tsx` (one table of places for the landing tour and one for app routes, pointer lens, route), faint colours per ground in `app/map.css`. Landing sections pick their place with `data-place`. Landmarks and route dots that would sit under words are left out, measured at run time.
+- Both headers (`.site-bar`, `.bar`) are the same floating card pill. The landing page ends with `art/street.webp` on its own ground colour, `#fbe9db`.
 - Motion: timings, page transitions and `[data-reveal]` are in `styles/motion.css`, helpers in `components/motion.tsx`, screen details in `styles/app-motion.css`. Animate transform and opacity only, and check with reduced motion on. Links going back pass `transitionTypes={["back"]}`.
 - Short confirmations use `toast()` from `components/toast.tsx`. Errors stay on the page.
 - `/` is the landing page: `components/landing.tsx`, `components/wallet-open.tsx` (the wallet that opens on scroll, layered from `art/wallet/`) and `app/landing.css`. Lenis smooths the mouse wheel there only. The app starts at `/wallet`.
-- Landing sections with their own files: "How it works" (`components/how.tsx`, `app/how.css`; the phone sticks and the chapter level with it picks the screen) and the five boxes (`components/bits*.tsx`, `app/bits.css`). Each box plays once when seen, through `useScene`, and again on tap.
+- Landing sections with their own files: "How it works" (`components/how.tsx`, `app/how.css`; the whole section is pinned for four screens of scroll, and the distance scrolled picks the step) and the five boxes (`components/bits*.tsx`, `app/bits.css`). Each box plays once when seen, through `useScene`, and again on tap.
 - Protected Booking rules and demo data are in `lib/bookings.ts`, with tests. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
 - `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
 - Balances round down (`format`), charges round up (`usdc`). Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.

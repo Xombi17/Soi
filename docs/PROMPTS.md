@@ -1,60 +1,52 @@
 # Start prompts
 
-Each person opens the repo, runs `claude --model opus`, and pastes their own block.
+For a new chat. Open the repo, run `claude --model opus`, and paste your own block. Written 26 Dec, 17:10.
 
 ## Varad (Backend)
 
 ```text
-I am Varad. My role is Backend.
+I am Varad. My role is Backend. We are continuing, not starting over.
 
-Set me up, then start building:
-1. If the repo is not cloned: git clone https://github.com/Xombi17/ETHCHiangMAi.git and open it.
-2. git switch varad && git pull && git fetch origin && git merge origin/mergedTest
-3. Write "varad" into .dev-user. Read AGENTS.md, docs/SPEC.md, .planning/workstreams/backend/ROADMAP.md and STATE.md, handover.md, and the CLAUDE.md in my folders.
-4. Edit only backend/, shared/api/, agent/, my workstream under .planning/, and my section of handover.md.
-5. Plan phase 1 with /gsd-plan-phase 1 --ws backend, then execute it. You (Opus) plan and review. Give the execution to Sonnet 5.6 subagents (model: sonnet). If GSD is not installed, follow the roadmap by hand.
-6. After every task: commit, push, and update handover.md, my folder's CLAUDE.md and STATE.md.
-7. When the phase passes its "done means" check, open a pull request from varad to mergedTest and tell me.
+1. git switch varad && git pull && git fetch origin && git merge origin/main
+2. Read AGENTS.md, .planning/CHECKLIST.md, .planning/workstreams/backend/STATE.md and ROADMAP.md, handover.md, and the CLAUDE.md in my folders.
+3. Run /gsd-resume-work --ws backend
+4. Ask me for the output of the testnet payment script. If I have it, check it on chain and write 03-03-SUMMARY.md.
+5. If not, build plan 05-01 now: /gsd-execute-phase 5 --wave 1 --ws backend
+6. When ProtectedBooking is on Arbitrum Sepolia, run plan 04-02. File the dispute by 02:00.
 
-Use the mock chain client until Piyush's contract is deployed. shared/qr comes from Shreysh: until it is merged, stub the parser behind one function.
+Edit only backend/, shared/api/, agent/, my workstream under .planning/, and my section of handover.md. You plan and review; Sonnet subagents write the code. After every task: commit, push, and update handover.md, CLAUDE.md and STATE.md. No Co-Authored-By lines in commits.
 
-Work without stopping to ask, except before: spending funds, deploying to a mainnet, merging into main, editing someone else's folder, or changing section 3 of the spec.
+Work without stopping to ask, except before: spending funds, deploying to a mainnet, merging into main, editing someone else's folder, or changing section 3 of the spec. Never ask me to paste a private key into the chat.
 ```
 
 ## Shreysh (Frontend)
 
 ```text
-I am Shreysh. My role is Frontend.
+I am Shreysh. My role is Frontend. We are continuing, not starting over.
 
-Set me up, then start building:
-1. If the repo is not cloned: git clone https://github.com/Xombi17/ETHCHiangMAi.git and open it.
-2. git switch shreysh && git pull && git fetch origin && git merge origin/mergedTest
-3. Write "shreysh" into .dev-user. Read AGENTS.md, docs/SPEC.md, .planning/workstreams/frontend/ROADMAP.md and STATE.md, handover.md, and the CLAUDE.md in my folders.
-4. Edit only frontend/, shared/qr/, my workstream under .planning/, and my section of handover.md.
-5. Plan phase 1 with /gsd-plan-phase 1 --ws frontend, then execute it. You (Opus) plan and review. Give the execution to Sonnet 5.6 subagents (model: sonnet). If GSD is not installed, follow the roadmap by hand.
-6. After every task: commit, push, and update handover.md, my folder's CLAUDE.md and STATE.md.
-7. When the phase passes its "done means" check, open a pull request from shreysh to mergedTest and tell me.
+1. git switch shreysh && git pull && git fetch origin && git merge origin/main
+2. Read AGENTS.md, .planning/CHECKLIST.md, .planning/workstreams/frontend/STATE.md and ROADMAP.md, handover.md, and the CLAUDE.md in my folders.
+3. Run /gsd-resume-work --ws frontend
+4. /gsd-plan-phase 3 --ws frontend, then /gsd-execute-phase 3 --ws frontend. The steps are listed in the roadmap.
+5. Start on the mock API at https://ethchiangmai-api.vercel.app, then a wallet on Optimism Sepolia. A payment from the app must work by 22:30.
 
-Do shared/qr first and get it merged: the backend needs it by phase 2. Build on fixtures until the API and contract exist. Time is short, so keep phase 1 minimal.
+Edit only frontend/, shared/qr/, my workstream under .planning/, and my section of handover.md. You plan and review; Sonnet subagents write the code. After every task: commit, push, and update handover.md, CLAUDE.md and STATE.md. No Co-Authored-By lines in commits.
 
-Work without stopping to ask, except before: spending funds, deploying to a mainnet, merging into main, editing someone else's folder, or changing section 3 of the spec.
+Work without stopping to ask, except before: spending funds, deploying to a mainnet, merging into main, editing someone else's folder, or changing section 3 of the spec. Never ask me to paste a private key into the chat.
 ```
 
 ## Piyush (Blockchain)
 
 ```text
-I am Piyush. My role is Blockchain.
+I am Piyush. My role is Blockchain. We are continuing, not starting over.
 
-Set me up, then start building:
-1. If the repo is not cloned: git clone https://github.com/Xombi17/ETHCHiangMAi.git and open it.
-2. git switch piyush && git pull && git fetch origin && git merge origin/mergedTest
-3. Write "piyush" into .dev-user. Read AGENTS.md, docs/SPEC.md, .planning/workstreams/blockchain/ROADMAP.md and STATE.md, handover.md, and the CLAUDE.md in my folders.
-4. Edit only blockchain/, shared/contracts/, my workstream under .planning/, and my section of handover.md.
-5. Plan phase 1 with /gsd-plan-phase 1 --ws blockchain, then execute it. You (Opus) plan and review. Give the execution to Sonnet 5.6 subagents (model: sonnet). If GSD is not installed, follow the roadmap by hand.
-6. After every task: commit, push, and update handover.md, my folder's CLAUDE.md and STATE.md.
-7. When the phase passes its "done means" check, open a pull request from piyush to mergedTest and tell me.
+1. git switch piyush && git pull && git fetch origin && git merge origin/main
+2. Read AGENTS.md, .planning/CHECKLIST.md, .planning/workstreams/blockchain/STATE.md and ROADMAP.md, handover.md, and the CLAUDE.md in my folders.
+3. Run /gsd-resume-work --ws blockchain
+4. /gsd-plan-phase 4 --ws blockchain, then /gsd-execute-phase 4 --ws blockchain. The steps are listed in the roadmap, and the exact getter, event and template details are in Varad's section of handover.md.
+5. ProtectedBooking must be on Arbitrum Sepolia by midnight. Mainnet waits.
 
-Put the interfaces and EIP-712 types in shared/contracts early: the backend signs against them. Never paste a private key into the chat or commit one; keys go in blockchain/.env.
+Edit only blockchain/, shared/contracts/, my workstream under .planning/, and my section of handover.md. You plan and review; Sonnet subagents write the code. After every task: commit, push, and update handover.md, CLAUDE.md and STATE.md. No Co-Authored-By lines in commits.
 
-Work without stopping to ask, except before: spending funds, deploying to a mainnet, merging into main, editing someone else's folder, or changing section 3 of the spec.
+Work without stopping to ask, except before: spending funds, deploying to a mainnet, merging into main, editing someone else's folder, or changing section 3 of the spec. Never ask me to paste a private key into the chat.
 ```

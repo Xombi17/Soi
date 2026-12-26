@@ -6,6 +6,8 @@ import { parseAbi } from "viem";
  */
 export const TREASURY_ABI = parseAbi([
   "function orders(bytes32 orderId) view returns (address payer, uint256 tokenAmount, uint64 refundableAt, uint64 processingAt, uint8 status)",
+  "function operator() view returns (address)",
+  "function quoteSigner() view returns (address)",
   "function markProcessing(bytes32 orderId)",
   "function recordSettlement(bytes32 orderId, bytes32 transRefHash)",
   "event PaymentReceived(bytes32 indexed orderId, address indexed payer, bytes32 qrCommitment, uint256 thbSatang, uint256 tokenAmount, uint256 refundableAt)",

@@ -24,7 +24,7 @@ export default function Wallet() {
     <Screen className="home">
       <Bar here="wallet" />
       <main>
-        <section className="home-lead"><h1>Your wallet<Dot /></h1><Art src={art} first /></section>
+        <section className="home-lead"><h1>Your wallet<Dot /></h1><Art src={art} first sizes="(min-width: 56rem) min(46vw, 36rem), min(90vw, 27rem)" /></section>
         <section className="home-body">
           {wallet.connected ? (
             <div className={joined ? "balance pop" : "balance"}><p><b><Count value={Number(shown)} show={(n) => format(BigInt(Math.round(n)), "USDC")} /> USDC</b><span>Demo balance</span></p><Link className="btn line small" href="/top-up">Top up <Icon name="plus" /></Link></div>

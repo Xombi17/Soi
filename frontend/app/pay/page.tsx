@@ -104,7 +104,7 @@ export default function Pay() {
       <main>
         <section className="split-lead">
           <div className="shop"><i aria-hidden><Icon name="cup" /></i><p><b>Demo café</b><span>From a test QR, not a real shop</span></p></div>
-          <div className="price"><h1 key={order.expiresAt} className={order.expiresAt !== firstQuote ? "pop" : undefined}><span className="sr">{baht(order.satang)} Thai baht</span><span aria-hidden>฿{baht(order.satang)}</span></h1><p>{price}{swapped && <span className="tk-also">Paid with {pay}</span>}</p><Art src={cup} first /></div>
+          <div className="price"><h1 key={order.expiresAt} className={order.expiresAt !== firstQuote ? "pop" : undefined}><span className="sr">{baht(order.satang)} Thai baht</span><span aria-hidden>฿{baht(order.satang)}</span></h1><p>{price}{swapped && <span className="tk-also">Paid with {pay}</span>}</p><Art src={cup} first sizes="(min-width: 56rem) 15rem, clamp(5.5rem, 27vw, 8rem)" /></div>
         </section>
         <section className="split-body">
           <Rows rows={[
@@ -142,7 +142,7 @@ export default function Pay() {
     <Screen ground="blue" className="split progress">
       <Bar title="Quick Pay" here="scan" />
       <main>
-        <section className="split-lead"><h1>{title}<Dot /></h1><Art src={hourglass} className={NEXT[phase] ? "turning" : undefined} /></section>
+        <section className="split-lead"><h1>{title}<Dot /></h1><Art src={hourglass} sizes="(min-width: 56rem) 19rem, min(54vw, 15rem)" className={NEXT[phase] ? "turning" : undefined} /></section>
         <section className="split-body">
           {phase !== "refunded" && <Track steps={[
             { title: "Approved in your wallet", note: pay, state: mark(0) },
