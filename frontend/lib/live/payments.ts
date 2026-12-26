@@ -1,4 +1,5 @@
 import { ORDER_STATUSES, type Hex, type OrderStatus, type Receipt } from "@ethcm/api";
+import { deviceStorage } from "../account/session.ts";
 
 /** `quoted` means the wallet was asked and no payment is confirmed yet. */
 export type PaymentStatus = OrderStatus | "expired";
@@ -150,7 +151,7 @@ export function createPaymentStore(storage: () => PaymentStorage | undefined) {
   };
 }
 
-const store = createPaymentStore(() => (typeof window === "undefined" ? undefined : window.localStorage));
+const store = createPaymentStore(deviceStorage);
 
 export const getPayments = store.list;
 export const getPayment = store.get;

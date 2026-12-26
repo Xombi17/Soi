@@ -19,6 +19,8 @@ created: 2026-12-26
 
 ## Session Continuity
 
+**Accounts (backend 07-FRONTEND.md, 27 Dec):** login screens built and tried against a faked Firebase. Left: a real sign-up on a phone once the API and Vercel variables are live, and MetaMask Connect.
+
 **Stopped At:** Waiting for people: ten minutes on a real phone with the camera (05-01), a real payment (03-01), a real booking (04-01)
 **Resume File:** None
 

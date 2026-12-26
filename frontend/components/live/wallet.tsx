@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useConnection } from "wagmi";
+import { AccountEntry } from "@/components/account/entry";
 import art from "@/art/wallet.webp";
 import { ConnectButton, shortAddress, useWallet } from "@/components/live/connect";
 import { Copy } from "@/components/live/copy";
@@ -93,6 +94,7 @@ export function LiveWallet() {
               )}
             </>
           )}
+          <AccountEntry onLeave={disconnect} />
         </section>
       </main>
     </Screen>

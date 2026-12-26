@@ -55,7 +55,7 @@ export type Story = {
   open: boolean;
 };
 
-export type Price = { satang: bigint; usdc: bigint; thbPerUsdc: string; real: boolean; expiry?: number };
+export type Price = { satang: bigint; usdc: bigint; thbPerUsdc: string; real: boolean };
 
 export type PayOutcome = "works" | "fails";
 export type BookOutcome = "happens" | "seller" | "payer" | "split";

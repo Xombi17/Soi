@@ -43,6 +43,9 @@ From the repo root:
 - Demo receipt references are counted in memory; live ones come from the API. `/receipt?order=0x…` also works on another device.
 - `agentRules` and `agentUpgrade` are off in `next.config.ts`, so Next does not write its own AGENTS.md.
 
+- Accounts (Firebase) are on only when `NEXT_PUBLIC_FIREBASE_API_KEY` is set. `lib/account/gate.ts` decides who sees what (login, email, traveller check); only `firebase.ts` imports the SDK, and only from code behind that variable. Payments, bookings, moves and the check are stored per account (`deviceStorage`). The token goes only on the calls in `NEEDS_LOGIN` (`lib/live/api.ts`). Never say whether an email is registered.
+- To test signed in without a real account: placeholder Firebase values and a replaced `window.fetch` in the page. Never create accounts in the real project to test.
+
 ## Addresses and URLs
 - https://ethchiangmai.vercel.app/demo runs both modes live on testnets. The deployed /scan accepts a static PromptPay payload through Paste text and shows the masked details on /pay. The example order expires after seven days. Refresh exampleOrder and exampleTx in lib/live/demo.ts together.
 - Contract and USDC addresses come from `@ethcm/contracts/addresses.json`. Never type them.

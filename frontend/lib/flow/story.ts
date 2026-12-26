@@ -31,7 +31,7 @@ function quoteStep(satang: bigint, usdc: bigint, real: boolean): Step {
     say: real ? `The traveller asks Soi for a price: ${price}.` : `The traveller asks Soi for a price: ${price}, fixed for two minutes.`,
     moves: [move("note", "traveller", "soi", `${bahtText(satang)}?`), move("note", "soi", "traveller", usdcText(usdc))],
     marks: { traveller: "active", soi: "active", contract: "idle", seller: "idle" },
-    call: { via: "api", name: "POST /api/quote", by: "Traveller's app" },
+    call: { via: "api", name: "POST /api/quote/preview", by: "Traveller's app" },
   };
 }
 

@@ -24,6 +24,12 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default async function Layout({ children }: { children: ReactNode }) {
   let app = <StoreProvider><BookingsProvider>{children}<FirstOpen /></BookingsProvider></StoreProvider>;
   let offline: ReactNode;
+  let account: ReactNode;
+  // Likewise: no Firebase in a build that has no accounts.
+  if (process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
+    const { AccountRoot } = await import("@/components/account/root");
+    account = <AccountRoot />;
+  }
   // Imported here so that mock mode never loads or mounts the wallet code.
   if (process.env.NEXT_PUBLIC_QUICKPAY === "live" || process.env.NEXT_PUBLIC_BOOKING === "live") {
     const { LiveProvider } = await import("@/components/live/provider");
@@ -33,7 +39,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   }
   return (
     <html lang="en" className={fonts}>
-      <body>{app}<div className="top-region">{offline}<Toasts /></div><MapLayer /></body>
+      <body>{app}{account}<div className="top-region">{offline}<Toasts /></div><MapLayer /></body>
     </html>
   );
 }

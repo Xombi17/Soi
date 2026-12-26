@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
+import { keyFor, subscribeUser } from "./account/session.ts";
 
 /**
  * A rehearsal of the traveller check that a licensed partner would run. The person's photos and details stay in the
- * page's memory, the result is simulated, and only the outcome word is remembered on this device.
+ * page's memory, the result is simulated, and only the outcome word is kept: on this device, and with the account.
  */
 /** What the demo controls can make happen. */
 export const TRAVELLERS = {
@@ -52,22 +53,29 @@ const KEY = "soi.traveller-check";
 const OUTCOMES: readonly string[] = ["approved", "pending", "expired", "mismatch"];
 export const readOutcome = (raw: string | null): Outcome | null => (raw && OUTCOMES.includes(raw) ? (raw as Outcome) : null);
 
-let current: Outcome | null | undefined;
+// Remembered per account, so the next person on the phone does not inherit it.
+let held: { key: string; outcome: Outcome | null } | undefined;
 const listeners = new Set<() => void>();
-const get = () => {
-  if (current === undefined) {
-    try { current = readOutcome(localStorage.getItem(KEY)); } catch { current = null; }
+export const getOutcome = () => {
+  const key = keyFor(KEY);
+  if (held?.key !== key) {
+    try { held = { key, outcome: readOutcome(localStorage.getItem(key)) }; } catch { held = { key, outcome: null }; }
   }
-  return current;
+  return held.outcome;
 };
-const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  const stop = subscribeUser(f);
+  return () => { listeners.delete(f); stop(); };
+};
 
 export function saveOutcome(outcome: Outcome | null) {
-  current = outcome;
+  const key = keyFor(KEY);
+  held = { key, outcome };
   // Private windows may refuse storage; the check then lasts until the page is closed.
-  try { if (outcome) localStorage.setItem(KEY, outcome); else localStorage.removeItem(KEY); } catch {}
+  try { if (outcome) localStorage.setItem(key, outcome); else localStorage.removeItem(key); } catch {}
   listeners.forEach((f) => f());
 }
 
 /** `undefined` while the page is still being served, so nobody sees "not checked" for a moment. */
-export const useOutcome = () => useSyncExternalStore<Outcome | null | undefined>(subscribe, get, () => undefined);
+export const useOutcome = () => useSyncExternalStore<Outcome | null | undefined>(subscribe, getOutcome, () => undefined);

@@ -31,7 +31,12 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Shreysh
 
-- **Last updated:** 26 Dec 2026, about 20:30
+- **Last updated:** 27 Dec 2026
+- **Login screens are built** (branch `shreysh`, `origin/varad` merged in): `/signup`, `/login`, `/reset`, `/check-email`, log out and delete account in the wallet, the order of the flow, per-account device data, the token on `request()`, and `/live` on `/api/quote/preview`. Tested in the browser against a **faked** Firebase and `/api/me`: no real account, Google sign-in or API call has been tried. Not deployed.
+- **Varad, in this order:** (1) deploy your accounts API, with `authorization` in the CORS headers and `PUT` and `DELETE` in the methods; (2) add the four `NEXT_PUBLIC_FIREBASE_*` variables on the `ethchiangmai` Vercel project and redeploy; (3) then `AUTH_REQUIRED`. Without the variables the site behaves as before. With them but the old API, quotes and bookings fail for logged-in users.
+- **Varad:** `lib/live/api.ts` keeps its own list of the four account error codes until `ACCOUNT_ERROR_CODES` is in `@ethcm/api`. The token goes only on the calls that need a login, not on settle or order.
+- **Everyone:** `pnpm-workspace.yaml` also refuses `@firebase/util`'s install script.
+- **Not done:** MetaMask Connect (section 5 of your note).
 - **Done:** `@ethcm/qr` parser (40 tests). Every screen on demo data, in the Soi Studio look: landing page with a wallet that opens on scroll, "One wallet. Two modes." shown as two playable passes, a pinned "How it works" that changes text and phone screen as you scroll and interactive feature boxes, a street map of Chiang Mai behind every page, a floating navigation bar, wallet, scan, pay, failure and refund, receipt, test QR, top up, and the five Protected Booking screens. Route map in `frontend/ROUTES.md`.
 - **Motion and phones** (branch `shreysh-motion`, plan 05-02): titles are scanned in, blocks reveal on scroll and again each time they come back, from above or below, and nothing is cut off or wider than the screen from 320 px up. **Varad:** your footer is merged in unchanged; its wordmark now listens to `data-rise` instead of `data-reveal`, which is gone.
 - **Traveller check and simpler payment** (plan 06-01, 27 Dec): the first visit to the app opens `/verify`: passport photo, stamp or visa photo, camera selfie, short form. Photos stay in page memory and are wiped; only the outcome word is stored; the result is simulated. Payment screens show who, how much and one button, the rest is under Details. **For the video:** open the app once before recording, or use Demo controls, "Skip the check".

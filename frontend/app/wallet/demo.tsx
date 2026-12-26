@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import art from "@/art/wallet.webp";
+import { AccountEntry } from "@/components/account/entry";
 import { Count } from "@/components/motion";
 import { Art, Bar, Dot, Icon, Screen } from "@/components/soi";
 import { toast } from "@/components/toast";
@@ -54,6 +55,7 @@ export default function DemoWallet() {
               ))}
             </ul>
           )}
+          <AccountEntry />
         </section>
       </main>
     </Screen>
