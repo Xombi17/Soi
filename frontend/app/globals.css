@@ -221,7 +221,14 @@ details p { color: var(--quiet); max-width: 60ch; }
 .intro h2 { font-size: 1.375rem; }
 .intro li p { font-size: 0.9375rem; line-height: 1.4; }
 
-@media (max-height: 44rem) and (max-width: 55.99rem) { .stairs { display: none; } }
+@media (max-height: 44rem) and (max-width: 55.99rem) {
+  .stairs { display: none; }
+  .amount h1 { font-size: min(calc(100cqw / (var(--n) * 0.62)), 4.5rem); }
+  .steps { height: 46%; }
+  /* Too short for pillars and a result together, and the result says it all. */
+  .pay:has(.after) .steps { display: none; }
+}
+@media (max-width: 23rem) { .strip span { font-size: 0.75rem; padding-inline: 0.5rem; white-space: nowrap; } }
 @media (min-width: 56rem) {
   .strip { min-height: 5rem; }
   .tabs { position: absolute; top: 1.125rem; bottom: auto; left: 50%; translate: -50% 0; z-index: 6; width: 16rem; background: rgb(0 0 0 / 0.72); border: 1px solid var(--hairline); border-radius: 0.75rem; overflow: hidden; }
