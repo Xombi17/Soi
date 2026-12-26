@@ -37,6 +37,7 @@ Edit only your own section, to avoid merge conflicts.
 
 - **Last updated:** 27 Dec 2026
 - **Protected Booking is out of the frontend (27 Dec, team decision, branch `shreysh`).** All `/bookings` screens, the booking code, the court parts of `/live` and `/demo`, and Move USDC (`/move`, it only funded bookings) are gone; `NEXT_PUBLIC_BOOKING` is no longer read. The tUSD bridge stays. Typecheck, 90 tests, mock and live builds pass; public and app pages clicked through locally with accounts off and no wallet connected. **No real payment sent.** Not deployed.
+- **Everyone (27 Dec): receipts no longer show the "SIMULATED: no money was sent" stamp** (team request). The bill keeps the DEMO reference, "test USDC" and "Never show this as proof of payment"; Details still says the payout is simulated. `AGENTS.md` section 6 still asks for the old wording, so change it in a small separate PR or put the stamp back.
 - **Varad, yours to remove when you choose:** the booking API routes, the seller agent, `agent/`, Telegram links to `/bookings/<id>/dispute` (that page is now a 404), and `NEXT_PUBLIC_BOOKING` on Vercel (harmless if left).
 - **Piyush, yours:** `ProtectedBooking` and its tests, `shared/contracts/` booking entries, and the booking/Kleros parts of `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md` and the root `README.md`. **The Kleros track entry depends on what was removed**, so check the submission.
 - **Everyone:** `docs/SPEC.md` still describes booking; section 3 changes only if all three agree.

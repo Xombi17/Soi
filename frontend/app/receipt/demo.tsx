@@ -40,7 +40,6 @@ export default function DemoReceipt() {
         <article className="slip">
           <header><Logo /><span className="mono">{order.ref}</span></header>
           <h1 className="slip-amount"><span className="sr">Receipt for </span>฿{baht(order.satang)}</h1>
-          <p className="stamp"><b>SIMULATED:</b> no money was sent</p>
           <dl className="slip-rows">
             <div><dt>To</dt><dd>Test café</dd></div>
             <div><dt>Paid with</dt><dd>{payLabel(order.usdcMicro, order.paidWith ?? "USDC")}</dd></div>
