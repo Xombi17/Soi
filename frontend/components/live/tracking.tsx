@@ -16,6 +16,7 @@ import { usePayments } from "@/lib/live/use-payments";
 import { clock, useNow } from "@/lib/live/use-now";
 import { baht, usdc } from "@/lib/money";
 import { ConnectButton, shortAddress, useWallet } from "./connect";
+import { ReferenceDetails } from "./reference-details";
 
 const RECEIPT_WAIT_MS = 30_000;
 const POLL_MS = 5_000;
@@ -113,8 +114,16 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
   let title: string;
   let body: ReactNode;
   if (done) {
-    title = "Demo complete";
-    body = <><p>Testnet payment confirmed. Simulated payout reference <b>{receipt.ref}</b>. No money was sent to the shop.</p><Link className="btn paper wide" href={`/receipt?order=${orderId}`}>See demo receipt <Icon name="go" /></Link></>;
+    title = "Test payment complete";
+    body = <>
+      <p>฿{receipt.thb} to Demo shop · {receipt.usdc} test USDC on Optimism Sepolia.</p>
+      <p><b>SIMULATED:</b> no money was sent to the shop.</p>
+      <ReferenceDetails rows={[
+        ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
+        ["Simulated payout reference", receipt.ref],
+      ]} />
+      <Link className="btn paper wide" href={`/receipt?order=${orderId}`}>See receipt and settlement details <Icon name="go" /></Link>
+    </>;
   } else if (status === "refunded") {
     title = "Refunded";
     body = <><p>{price} is back in your wallet. The shop was never paid.</p><Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Back to wallet</Link></>;
@@ -154,7 +163,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
           ]} />}
           <div key={title} className="after">
             {body}
-            {txHash && <a className="btn line wide" href={txUrl(txHash)} target="_blank" rel="noreferrer">View the transaction <Icon name="out" /></a>}
+            {!done && txHash && <ReferenceDetails rows={[["Payment transaction ID", txHash, txUrl(txHash)]]} />}
           </div>
         </section>
         <p className="sr" role="status">{title}</p>
