@@ -12,6 +12,8 @@ export const CHAINS = {
     deployBlock: 53236130,
     // About ten minutes of blocks, refetched on every poll.
     overlapBlocks: 300,
+    // sepolia.optimism.io refuses a log query over 10,000 blocks, which is under six hours of this chain.
+    logRange: 9_000,
     usdc: "0x5fd84259d66Cd46123540766Be93DFE6D43130D7",
     explorer: "https://sepolia-optimism.etherscan.io",
     topics: {
@@ -46,6 +48,8 @@ export const CHAINS = {
     contract: "0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e",
     deployBlock: 341183149,
     overlapBlocks: 2400,
+    // The publicnode backup refuses more than 50,000 blocks, about three and a half hours of this chain.
+    logRange: 45_000,
     usdc: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
     explorer: "https://sepolia.arbiscan.io",
     topics: {
@@ -267,8 +271,14 @@ const missingOrigin = (parsed) => (parsed.orders ?? parsed.bookings).some((recor
 // A public RPC can report a head from a node ahead of the one that answers eth_getLogs, so a log can turn up late.
 async function loadLogs(chain, url, parse, previous) {
   const head = Number(BigInt(await rpcCall(url, "eth_blockNumber")));
-  const fetchRange = (from) =>
-    rpcCall(url, "eth_getLogs", [{ address: chain.contract, fromBlock: hexQty(from), toBlock: hexQty(head) }]);
+  const fetchRange = async (first) => {
+    const parts = [];
+    for (let from = first; from <= head; from += chain.logRange) {
+      const to = Math.min(head, from + chain.logRange - 1);
+      parts.push(rpcCall(url, "eth_getLogs", [{ address: chain.contract, fromBlock: hexQty(from), toBlock: hexQty(to) }]));
+    }
+    return (await Promise.all(parts)).flat();
+  };
 
   // Logs from another provider are never merged in.
   if (previous && previous.rpcUrl === url && head >= previous.blockNumber && Date.now() - previous.fullAt < FULL_LOAD_EVERY_MS) {

@@ -163,6 +163,21 @@ test("Refresh and a five minute old snapshot load everything", async () => {
   assert.deepEqual(fromBlocks(), [start]);
 });
 
+test("a long history is read in parts the RPC accepts, with no gap and no block twice", async () => {
+  const chain = world([paid(1, start), processing(1, start + quick.logRange - 1), paid(2, start + quick.logRange), paid(3, start + 25_000)]);
+  chain.head = start + 25_000;
+  stubRpc(chain);
+  const loaded = await loadQuickPay();
+  assert.equal(loaded.orders.length, 3);
+  const ranges = chain.calls.filter((call) => call.method === "eth_getLogs").map(({ params }) => [Number(params[0].fromBlock), Number(params[0].toBlock)]);
+  assert.equal(ranges[0][0], start);
+  assert.equal(ranges.at(-1)[1], chain.head);
+  for (const [i, [from, to]] of ranges.entries()) {
+    assert.ok(to - from < 10_000);
+    if (i) assert.equal(from, ranges[i - 1][1] + 1);
+  }
+});
+
 test("an inconsistent overlap triggers a full load", async () => {
   const chain = world([paid(1, start + 1)]);
   stubRpc(chain);
