@@ -1,0 +1,9 @@
+.account .split-lead, .account .split-body, .account form { grid-template-columns: minmax(0, 1fr); }
+.account .split-body { gap: var(--s3); }
+.ac-why { color: var(--quiet); }
+.ac-email { overflow-wrap: anywhere; }
+.ac-link { justify-self: start; min-height: 2.75rem; display: inline-flex; align-items: center; border: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ac-swap { text-align: center; }
+.ac-swap a { font-weight: 700; }
+.ac-menu { display: grid; gap: 0.625rem; }
+.ac-menu p { color: var(--quiet); }

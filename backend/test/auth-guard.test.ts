@@ -18,6 +18,10 @@ import { createSigner, PROJECT } from "./id-token";
 
 const source = vi.hoisted(() => ({ keys: undefined as unknown }));
 vi.mock("@/lib/auth/keys", () => ({ googleKeys: () => source.keys }));
+vi.mock("@/lib/rate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate")>()),
+  getRate: async () => ({ thbPerUsdc: "33.80", source: "fallback", spreadBps: 40 }),
+}));
 
 const AGENT_KEY = "agent-key-".padEnd(40, "0");
 const PAYER = "0x000000000000000000000000000000000000bEEF";

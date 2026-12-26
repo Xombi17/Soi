@@ -1,4 +1,7 @@
 // The live booking client against a fake Arbitrum: no network and no real keys.
+import { writeFile } from "node:fs/promises";
+import { isAbsolute } from "node:path";
+
 import type { BookingResponse, Hex } from "@ethcm/api";
 import {
   custom,
@@ -189,6 +192,8 @@ function bookingSettings() {
 
 beforeEach(() => {
   stubNetwork();
+  vi.stubEnv("AUTH_REQUIRED", "off");
+  vi.stubEnv("APP_CHECK", "off");
   vi.stubEnv("VERCEL_ENV", undefined);
   vi.stubEnv("CHAIN_MODE", "mock");
   vi.stubEnv("BOOKING_MODE", "live");
@@ -401,28 +406,45 @@ it("takes a signed claim through dispute preparation, ruling reconciliation and 
 
   const text = "The booking was accepted, but the service did not take place.";
   const expiresAt = Math.floor(Date.now() / 1000) + 120;
+  const evidenceHash = keccak256(stringToBytes(text));
+  const chainId = arbitrum.state.chainId;
   const message = evidenceMessage({
-    chainId: 421614,
+    chainId,
     contract: BOOKING,
     bookingId,
-    evidenceHash: keccak256(stringToBytes(text)),
+    evidenceHash,
     expiresAt,
   });
   const headers = {
+    "Content-Type": "application/json",
     "X-Evidence-Expires-At": String(expiresAt),
     "X-Evidence-Signature": await payer.signMessage({ message }),
   };
   const context = { params: Promise.resolve({ id: bookingId }) };
   const endpoint = `http://test/api/booking/${bookingId}`;
-  const sendEvidence = () =>
-    postEvidence(new Request(`${endpoint}/evidence`, {
-      method: "POST", body: JSON.stringify({ text }), headers,
+  const evidenceEndpoint = `${endpoint}/evidence`;
+  const requestBody = { text };
+  const sendEvidence = (body = requestBody, requestHeaders = headers) =>
+    postEvidence(new Request(evidenceEndpoint, {
+      method: "POST", body: JSON.stringify(body), headers: requestHeaders,
     }), context);
+  const otherWallet = privateKeyToAccount(generatePrivateKey());
+  const wrongSigner = await sendEvidence(requestBody, {
+    ...headers, "X-Evidence-Signature": await otherWallet.signMessage({ message }),
+  });
+  const modifiedText = await sendEvidence({ text: `${text} Altered.` });
+  for (const res of [wrongSigner, modifiedText]) {
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: { code: "NOT_ALLOWED" } });
+  }
   const accepted = await sendEvidence();
   expect(accepted.status).toBe(200);
   const { evidenceUri } = await accepted.json();
-  expect(await (await sendEvidence()).json()).toEqual({ evidenceUri });
+  const retried = await sendEvidence();
+  expect(retried.status).toBe(200);
+  expect(await retried.json()).toEqual({ evidenceUri });
   const evidence = await getEvidence(new Request(evidenceUri), context);
+  expect(evidence.status).toBe(200);
   expect(await evidence.json()).toMatchObject({ description: expect.stringContaining(`> ${text}`) });
 
   const dispute = await postDispute(new Request(`${endpoint}/dispute`, {
@@ -460,6 +482,31 @@ it("takes a signed claim through dispute preparation, ruling reconciliation and 
     "Seller payout: 0.500000 USDC",
     `Ruling transaction: ${TX_HASH}`,
   ].join("\n"));
+
+  const fixtureFile = process.env.SOI_EVIDENCE_FIXTURE_OUT;
+  if (fixtureFile) {
+    if (!isAbsolute(fixtureFile)) throw new Error("SOI_EVIDENCE_FIXTURE_OUT must be an absolute path");
+    const fixture = {
+      version: 1,
+      environment: "Local fixture with fake Arbitrum and Redis",
+      booking: { bookingId, termsHash, chainId, contract: BOOKING, payer: payer.address },
+      authorization: { evidenceHash, expiresAt, message },
+      request: {
+        method: "POST",
+        path: new URL(evidenceEndpoint).pathname,
+        headers,
+        body: requestBody,
+      },
+      responses: {
+        initial: { status: accepted.status, evidenceUri },
+        retry: { status: retried.status, evidenceUri },
+        publicRead: { status: evidence.status, evidenceUri },
+        wrongSigner: { status: wrongSigner.status },
+        modifiedText: { status: modifiedText.status },
+      },
+    };
+    await writeFile(fixtureFile, `${JSON.stringify(fixture, null, 2)}\n`, { flag: "wx" });
+  }
 });
 
 const ID: Hex = `0x${"1d".repeat(32)}`;

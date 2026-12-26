@@ -5,6 +5,10 @@ created: 2026-12-26
 
 # Project State
 
+**Local accounts acceptance** · Firebase-shaped Google sign-in tokens are checked with local RSA keys. Account deletion is tested through the Redis adapter against fake Upstash, and account CORS preflights are checked on a built local API. A real Google sign-in through the browser and deletion on deployed Redis remain open. `AUTH_REQUIRED` stays off for the rollout.
+
+**Evidence fixture handoff** · The booking integration test can export a signed request and test booking for Shreysh. Initial and repeat submissions return HTTP 200 and the same evidence URI. Wrong-wallet signatures and changed text return HTTP 403. See `backend/README.md` for regeneration. Browser wallet signing is pending.
+
 **Phase 8, audit:** findings 1 to 6 fixed (`08-01`), 887 backend tests, 122 frontend tests, builds and 28 smoke checks pass. Open: App Check setup, protection of `main`, pnpm 12.10, website CSP.
 
 **Phase 7, accounts:** plan 07-01 is built on `varad`, not deployed. 822 backend tests, 63 agent tests, typechecks, build and 27 smoke checks pass. Checked against the real `soi-chiangmai` Firebase project with throwaway accounts, since removed: an unverified user is refused a quote, a verified one gets a quote and a booking, altered and unsigned tokens are refused, the 21st quote in a minute is 429. Not tested yet: a Google sign-in token, a browser calling across origins, delete on the real Redis. To deploy: set `FIREBASE_PROJECT_ID=soi-chiangmai` and `AGENT_API_KEY` on the API's Vercel project; set `AUTH_REQUIRED=on` only once the login screens are live. Next: Shreysh's screens (`07-FRONTEND.md`), then the audit (phase 8). Firebase's packaged CLI fails on `auth:import`; `npx firebase-tools` works.

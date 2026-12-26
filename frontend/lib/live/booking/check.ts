@@ -9,6 +9,11 @@ export const MAX_FEE = parseEther("0.002");
 export const toBookingId = (v: unknown): Hex | undefined =>
   typeof v === "string" && /^0x[0-9a-fA-F]{64}$/.test(v) ? (v.toLowerCase() as Hex) : undefined;
 
+// Filed straight on the contract, so our API has no terms for it. The words are the payer's claim on chain.
+export const ITEM_WITHOUT_TERMS: Partial<Record<Hex, string>> = {
+  "0x2685f9ab4549993360daefe70ed8f51fec5e8fa509d0cd16da55175b3321266d": "Chiang Mai booking",
+};
+
 export type CreatedBooking = { id: Hex; termsHash: Hex; serviceTime: bigint; acceptDeadline: bigint; complaintWindow: bigint };
 
 function need(ok: boolean, why: string): asserts ok {

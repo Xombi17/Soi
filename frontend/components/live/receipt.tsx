@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePublicClient } from "wagmi";
 import type { Hex, OrderResponse, Receipt } from "@ethcm/api";
+import { Details } from "@/components/pay-ui";
 import { Bar, Icon, Logo, Screen, Stopped } from "@/components/soi";
 import { ApiFailure, readOrder, request } from "@/lib/live/api";
 import { CHAIN_ID, txUrl } from "@/lib/live/chain";
@@ -108,21 +109,24 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
   return (
     <Frame>
       <article className="slip">
-        <header><Logo /><b>Testnet payment confirmed</b></header>
+        <header><Logo /><span className="mono">{receipt.ref}</span></header>
         <h1 className="slip-amount"><span className="sr">THB equivalent </span>฿{receipt.thb}</h1>
-        <p className="slip-disclosure">THB payout · <b>SIMULATED: no money was sent</b></p>
+        <p className="stamp"><b>SIMULATED:</b> no money was sent</p>
         <dl className="slip-rows">
           <div><dt>To</dt><dd>Test treasury</dd></div>
-          {payer && <div><dt>From</dt><dd>{shortAddress(payer)}</dd></div>}
-          {payment?.scannedPromptPay && <div><dt>Scanned PromptPay</dt><dd>{payment.scannedPromptPay}</dd></div>}
-          <div><dt>Paid in test USDC</dt><dd>{receipt.usdc}</dd></div>
-          <div><dt>Market rate</dt><dd>1 USDC = {showRate(receipt.rate)} THB</dd></div>
-          <div><dt>Our fee</dt><dd>0.4%{fee !== undefined && ` · ${fee} USDC`}</dd></div>
-          <div><dt>Paid at</dt><dd>{paidAt && time ? <time dateTime={paidAt.toISOString()}>{time} ICT</time> : paymentBlock.isFetching ? "Reading block…" : "See payment transaction"}</dd></div>
+          {payment?.scannedPromptPay && <div><dt>Scanned</dt><dd>{payment.scannedPromptPay}</dd></div>}
+          <div><dt>Paid with</dt><dd>{receipt.usdc} test USDC</dd></div>
+          <div><dt>Time</dt><dd>{paidAt && time ? <time dateTime={paidAt.toISOString()}>{time} ICT</time> : paymentBlock.isFetching ? "Reading block…" : "See payment transaction"}</dd></div>
         </dl>
-        <details className="slip-details" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
-          <summary>Transaction details</summary>
-          <p>Optimism Sepolia</p>
+        <Details onToggle={setDetailsOpen}>
+          <dl className="slip-rows">
+            {payer && <div><dt>From</dt><dd>{shortAddress(payer)}</dd></div>}
+            <div><dt>Network</dt><dd>Optimism Sepolia</dd></div>
+            <div><dt>Settlement</dt><dd>Confirmed on testnet</dd></div>
+            <div><dt>Simulated payout</dt><dd role="status">{payout.isFetching ? "Checking…" : payout.isError ? "Record unavailable" : matches ? "Reference and hash match" : "Record needs verification"}</dd></div>
+            <div><dt>Market rate</dt><dd>1 USDC = {showRate(receipt.rate)} THB</dd></div>
+            <div><dt>Our fee</dt><dd>0.4%{fee !== undefined && ` · ${fee} USDC`}</dd></div>
+          </dl>
           <ReferenceDetails rows={[
             ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
             ["Order ID", id],
@@ -131,10 +135,11 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
             ["Processing transaction ID", processing, processing && txUrl(processing)],
             ["Settlement transaction ID", settlement, settlement && txUrl(settlement)],
           ]} />
-          {detailsOpen && <p role="status">{payout.isFetching ? "Checking payout reference…" : payout.isError ? "Payout record unavailable" : matches ? "Payout reference and hash match" : "Payout record needs verification"}</p>}
-          {detailsOpen && !payout.isFetching && !matches && <button type="button" className="btn line small" onClick={() => payout.refetch()}>Retry payout lookup</button>}
-        </details>
+          <p>Test USDC moved on a test network. The THB payout is simulated.</p>
+        </Details>
+        <p className="slip-warn">Never show this as proof of payment.</p>
       </article>
+      {detailsOpen && !payout.isFetching && !matches && <button type="button" className="btn line wide" onClick={() => payout.refetch()}>Retry payout lookup</button>}
       {toWallet}
     </Frame>
   );

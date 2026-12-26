@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BookingsProvider } from "@/components/bookings";
 import { MapLayer } from "@/components/map";
 import { Toasts } from "@/components/toast";
+import { FirstOpen } from "@/components/verify/first-open";
 import { APP_NAME } from "@/lib/config";
 import { StoreProvider } from "@/lib/store";
 import { fonts } from "./fonts";
@@ -21,8 +22,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f8f5eb" };
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  let app = <StoreProvider><BookingsProvider>{children}</BookingsProvider></StoreProvider>;
+  let app = <StoreProvider><BookingsProvider>{children}<FirstOpen /></BookingsProvider></StoreProvider>;
   let offline: ReactNode;
+  let account: ReactNode;
+  // Likewise: no Firebase in a build that has no accounts.
+  if (process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
+    const { AccountRoot } = await import("@/components/account/root");
+    account = <AccountRoot />;
+  }
   // Imported here so that mock mode never loads or mounts the wallet code.
   if (process.env.NEXT_PUBLIC_QUICKPAY === "live" || process.env.NEXT_PUBLIC_BOOKING === "live") {
     const { LiveProvider } = await import("@/components/live/provider");
@@ -32,7 +39,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   }
   return (
     <html lang="en" className={fonts}>
-      <body>{app}<div className="top-region">{offline}<Toasts /></div><MapLayer /></body>
+      <body>{app}{account}<div className="top-region">{offline}<Toasts /></div><MapLayer /></body>
     </html>
   );
 }

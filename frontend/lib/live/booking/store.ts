@@ -1,4 +1,5 @@
 import type { Hex } from "@ethcm/api";
+import { deviceStorage } from "../../account/session.ts";
 
 /** A booking made or opened on this device. Times are Unix seconds, `createdAt` milliseconds. */
 export type StoredBooking = {
@@ -108,7 +109,7 @@ export function createBookingStore(storage: () => BookingStorage | undefined) {
   };
 }
 
-const store = createBookingStore(() => (typeof window === "undefined" ? undefined : window.localStorage));
+const store = createBookingStore(deviceStorage);
 
 export const getBookings = store.list;
 export const getBooking = store.get;

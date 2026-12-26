@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import type { Hex } from "@ethcm/api";
 import { useQuery } from "@tanstack/react-query";
 import { formatUnits, parseEther } from "viem";
 import { usePublicClient, useReadContract, useWriteContract } from "wagmi";
-import cup from "@/art/cup.webp";
-import { Art, Bar, Icon, Note, Rows, Screen, Stopped } from "@/components/soi";
+import { Details, PayTo } from "@/components/pay-ui";
+import { Bar, Icon, Note, Rows, Screen, Stopped } from "@/components/soi";
+import { TokenCoin } from "@/components/token";
 import { MAX_USDC_MICRO } from "@/lib/config";
 import { demoPayload } from "@/lib/qr";
 import { TREASURY_ABI, USDC_ABI } from "@/lib/live/abi";
@@ -32,7 +33,8 @@ const targetLabels = { phone: "Phone", nationalId: "National ID", ewallet: "E-wa
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type Price = { key: string; quote?: CheckedQuote; error?: ApiFailureCode };
-type Problem = { title: string; body: ReactNode; action?: ReactNode };
+/** `calm` marks a next step rather than something gone wrong: it is drawn as a line and a button. */
+type Problem = { title: string; body: ReactNode; action?: ReactNode; calm?: boolean };
 
 export function Review({ scanned, onTestShop, onSent }: {
   scanned: Scanned;
@@ -217,7 +219,7 @@ export function Review({ scanned, onTestShop, onSent }: {
   }
   else if (unavailable) problem = undefined;
   else if (!wallet.ready) waiting = "Checking your wallet";
-  else if (!address) problem = { title: "Connect your wallet", body: "Connect to request a testnet quote for this QR. The price may change.", action: <ConnectButton className="btn ink" /> };
+  else if (!address) problem = { title: "Connect your wallet", body: "Connect to request a testnet quote for this QR. The price may change.", action: <ConnectButton />, calm: true };
   else if (!rightChain) problem = { title: "Wrong network", body: "This payment uses Optimism Sepolia, a test network. Nothing was sent.", action: <button className="btn ink" onClick={async () => { setFailure(undefined); if (!(await wallet.switchChain())) setFailure("The network did not change. Switch to Optimism Sepolia in your wallet."); }}>Switch network</button> };
   else if (!current) waiting = "Getting the price";
   else if (current.error) problem = priceError(current.error);
@@ -234,95 +236,111 @@ export function Review({ scanned, onTestShop, onSent }: {
   const needsAllowance = !!quote && allowance.data !== undefined && allowance.data < quote.tokenAmount
     && !(approved && approved.payer === quote.payer && approved.amount >= quote.tokenAmount);
 
+    const who = {
+    icon: "qr" as const, name: testShop ? "Test treasury" : "PromptPay recipient",
+    sub: originalPayload ? "The scanned recipient receives nothing" : testShop ? "Test USDC only" : scannedPromptPay,
+  };
+  const facts = decoded.ok && (
+    <div className={styles.details}>
+      <b>{originalPayload ? "Original scanned PromptPay QR" : testShop ? "Test QR" : "Scanned PromptPay QR"}</b>
+      <p>{decoded.dynamic ? "Dynamic" : "Static"} QR · Thailand · THB (764) · CRC verified</p>
+      <p>{decoded.amountSatang === null ? "No preset amount. Amount entered separately in baht." : `Preset amount ฿${baht(decoded.amountSatang)}`}</p>
+      {originalPayload && <p>{scannedPromptPay}</p>}
+      {scannedPromptPay && <p>Recipient name unavailable from this QR.</p>}
+      <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
+        {revealed ? "Hide ID and payload" : "Show ID and payload"}
+      </button>
+      {revealed && (
+        <dl>
+          {phone && <><dt>Phone number</dt><dd>{phone}</dd></>}
+          <dt>Encoded PromptPay ID</dt><dd className="mono">{decoded.target.value}</dd>
+          <dt>Raw payload</dt><dd className="mono">{(originalPayload ?? scanned.payload).trim()}</dd>
+        </dl>
+      )}
+    </div>
+  );
+  const rows: Parameters<typeof Rows>[0]["rows"] = quote ? [
+    ["network", "Network", "Optimism Sepolia (test)"],
+    ["rate", "Market rate", `1 USDC = ${showRate(quote.rate.thbPerUsdc)} THB`],
+    ["fee", "Our fee", "0.4%, in the price"],
+    ["wallet", "Total", `${usdc(quote.tokenAmount)} USDC`],
+  ] : estimate ? [
+    ["network", "Network", "Optimism Sepolia (test)"],
+    ["rate", estimate.rate.source === "fallback" ? "Fallback rate" : "Market rate", `1 USDC = ${showRate(estimate.rate.thbPerUsdc)} THB`],
+    ["wallet", "Before fee", `${formatUnits(estimate.total - estimate.fee, 6)} USDC`],
+    ["fee", "Fee (0.4%)", `${formatUnits(estimate.fee, 6)} USDC`],
+    ["wallet", "Estimated total", `${formatUnits(estimate.total, 6)} USDC`],
+  ] : [];
+  if (quote && left >= MIN_PAY_SECONDS) rows.push(["clock", "Price held for", <span key="t" className="tick">{clock(left)}</span>]);
+  if (address) rows.push(["wallet", "Paying from", shortAddress(address)]);
+
   return (
-    <Screen className="split pay">
+    <Screen className="pay">
       <Bar title="Review" back="/scan" here="scan" />
       <main>
-        <section className="split-lead">
-          <div className="shop"><i aria-hidden><Icon name="qr" /></i><p><b>{testShop ? "Test treasury" : "PromptPay recipient"}</b>
-            {!testShop && scannedPromptPay && <span>{scannedPromptPay}</span>}
-          </p></div>
-          <div className="price">
-            {satang !== null ? <h1><span className="sr">{baht(satang)} Thai baht</span><span aria-hidden>฿{baht(satang)}</span></h1> : <h1><span className="sr">Type the amount</span><span aria-hidden>฿?</span></h1>}
-            <p>{quote ? `${usdc(quote.tokenAmount)} USDC` : ""}</p>
-            <Art src={cup} first sizes="(min-width: 56rem) 15rem, clamp(5.5rem, 27vw, 8rem)" />
-          </div>
-          {decoded.ok && (
-            <div className={styles.details}>
-              <b>{originalPayload ? "Original scanned PromptPay QR" : testShop ? "Test QR" : "Scanned PromptPay QR"}</b>
-              <p>{decoded.dynamic ? "Dynamic" : "Static"} QR · Thailand · THB (764) · CRC verified</p>
-              <p>{decoded.amountSatang === null ? "No preset amount. Amount entered separately in baht." : `Preset amount ฿${baht(decoded.amountSatang)}`}</p>
-              {originalPayload && <p>{scannedPromptPay}</p>}
-              {scannedPromptPay && <p>Recipient name unavailable from this QR.</p>}
-              <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
-                {revealed ? "Hide ID and payload" : "Show ID and payload"}
-              </button>
-              {revealed && (
-                <dl>
-                  {phone && <><dt>Phone number</dt><dd>{phone}</dd></>}
-                  <dt>Encoded PromptPay ID</dt><dd className="mono">{decoded.target.value}</dd>
-                  <dt>Raw payload</dt><dd className="mono">{(originalPayload ?? scanned.payload).trim()}</dd>
-                </dl>
-              )}
-            </div>
-          )}
-        </section>
-        <section className="split-body">
+        <section className="pay-col">
           <Unfinished />
           {satang === null ? (
             <form onSubmit={enter} noValidate>
-              <label className="field big"><span>Amount in baht</span><input inputMode="decimal" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
-              <p role="alert">{failure}</p>
-              <button className="btn go wide">Review payment <Icon name="go" /></button>
+              <PayTo {...who}>
+                <label className="pay-input" style={{ "--n": Math.max(1, typed.length) + 1 } as CSSProperties}>
+                  <span aria-hidden>฿</span><span className="sr">Amount in baht</span>
+                  <input autoFocus inputMode="decimal" autoComplete="off" placeholder="0" value={typed} onChange={(e) => setTyped(e.target.value)} style={{ width: `${Math.max(1, typed.length)}ch` }} />
+                </label>
+              </PayTo>
+              {facts && <Details>{facts}</Details>}
+              <div className="pay-dock">
+                <p className="pay-line pay-low" role="alert">{failure}</p>
+                <button className="btn go wide">Continue <Icon name="go" /></button>
+              </div>
             </form>
           ) : (
             <>
-              {!quote && estimate ? (
-                <>
-                  <h2>Payment details</h2>
-                  <Rows rows={[
-                    ["rate", estimate.rate.source === "fallback" ? "Fallback rate" : "Market rate", `1 USDC = ${showRate(estimate.rate.thbPerUsdc)} THB`],
-                    ["wallet", "Before fee", `${formatUnits(estimate.total - estimate.fee, 6)} USDC`],
-                    ["fee", "Fee (0.4%)", `${formatUnits(estimate.fee, 6)} USDC`],
-                    ["wallet", "Estimated total", `${formatUnits(estimate.total, 6)} USDC`],
-                  ]} />
-                  {unavailable && <>
-                    {estimate.total > MAX_USDC_MICRO || current?.error === "OVER_CAP" ? <>
-                      <Note>Test payments are limited to 5 USDC. Choose a smaller amount.</Note>
-                      {fixed !== null && <Link className="btn go wide" href="/test-qr">Make a smaller test QR</Link>}
-                    </> : testShop ? (
-                      <Note>The test treasury is unavailable. No payment was made.</Note>
-                    ) : <>
-                      <p>Test USDC goes to the test treasury. The scanned recipient receives nothing.</p>
-                      <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use test treasury · ฿{baht(satang)}</button>
-                    </>}
-                    <Link className="btn line wide" href="/scan">Scan another QR</Link>
+              <PayTo {...who} amount={baht(satang)} below={<>
+                {(quote || estimate) && <p className="pay-usdc">{quote ? usdc(quote.tokenAmount) : `About ${usdc(estimate!.total)}`} USDC</p>}
+                {fixed === null && !busy && <button type="button" className="pay-link" onClick={() => { setTyped(""); setSatang(null); }}>Change the amount</button>}
+              </>} />
+              <Details>
+                {rows.length > 0 && <Rows rows={rows} />}
+                {facts}
+              </Details>
+              <div className="pay-dock">
+                {address && !unavailable && (
+                  <div className="tk-row">
+                    <TokenCoin id="USDC" />
+                    <span className="tk-words"><span>Pay with</span><b>USDC</b></span>
+                    <span className="tk-amount mono">{shortAddress(address)}</span>
+                  </div>
+                )}
+                {unavailable && estimate && <>
+                  {estimate.total > MAX_USDC_MICRO || current?.error === "OVER_CAP" ? <>
+                    <Note>Test payments are limited to 5 USDC. Choose a smaller amount.</Note>
+                    {fixed !== null && <Link className="btn go wide" href="/test-qr">Make a smaller test QR</Link>}
+                  </> : testShop ? (
+                    <Note>The test treasury is unavailable. No payment was made.</Note>
+                  ) : <>
+                    <p className="pay-line">The scanned recipient receives nothing. Test USDC goes to the test treasury.</p>
+                    <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use test treasury · ฿{baht(satang)}</button>
                   </>}
-                </>
-              ) : quote && <Rows rows={[
-                ["network", "Network", "Optimism Sepolia (test)"],
-                ["rate", "Market rate", `1 USDC = ${showRate(quote.rate.thbPerUsdc)} THB`],
-                ["fee", "Fee", "0.4%"],
-                ["wallet", "Total", `${usdc(quote.tokenAmount)} USDC`],
-              ]} />}
-              {quote && address && <p className="compare">Paying from {shortAddress(address)}</p>}
-              {fixed === null && !busy && <button className="btn line" onClick={() => { setTyped(""); setSatang(null); }}>Change the amount</button>}
-              {quote && left >= MIN_PAY_SECONDS && <div className="timer" role="timer" data-low={left < 30 || undefined}><Icon name="clock" /><p>Price held for<b>{clock(left)}</b></p></div>}
-              <div role="alert">
-                {problem && <Stopped title={problem.title} action={problem.action}>{problem.body}</Stopped>}
-                {failure && !busy && <p className="note" data-loud><Icon name="alert" /><span>{failure}</span></p>}
+                  <Link className="btn line wide" href="/scan">Scan another QR</Link>
+                </>}
+                <div role="alert">
+                  {problem && (problem.calm ? <><p className="pay-line">{problem.body}</p>{problem.action}</> : <Stopped title={problem.title} action={problem.action}>{problem.body}</Stopped>)}
+                  {failure && !busy && <p className="note" data-loud><Icon name="alert" /><span>{failure}</span></p>}
+                </div>
+                {!problem && !unavailable && (
+                  <>
+                    {estimate && <p className="pay-line">Test USDC goes to the treasury. No baht is sent to the shop.</p>}
+                    {!busy && needsAllowance && <p className="pay-line">Two steps: first allow the USDC, then pay.</p>}
+                    {quote && left >= MIN_PAY_SECONDS && left < 30 && <p className="pay-line pay-low" role="timer">Price runs out in {clock(left)}</p>}
+                    {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
+                      : busy === "allow" || (!busy && needsAllowance) ? <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => allow(quote)}>{busy ? <>Allowing USDC <span className="spin" aria-hidden /></> : <>Allow {usdc(allowanceFor(quote.tokenAmount))} USDC <Icon name="go" /></>}</button>
+                      : <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => pay(quote)}>{busy ? <>{asked ? "Confirm in your wallet" : "Checking the payment"} <span className="spin" aria-hidden /></> : <>Pay ฿{baht(satang)} <Icon name="go" /></>}</button>}
+                    {busy === "allow" && <p className="pay-line" role="status">Approve in your wallet. This can take a minute. If your wallet app does not open, open it yourself.</p>}
+                    {asked && busy === "pay" && <><p className="pay-line" role="status">If your wallet app does not open, open it yourself.</p><Link className="btn line" href={`/pay?order=${asked}`}>Already confirmed? Check the payment</Link></>}
+                  </>
+                )}
               </div>
-              {!problem && !unavailable && (
-                <>
-                  {quote && <Note>Test USDC goes to the treasury. No baht is sent to the shop.</Note>}
-                  {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
-                    : busy === "allow" || (!busy && needsAllowance) ? <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => allow(quote)}>{busy ? <>Allowing USDC <span className="spin" aria-hidden /></> : <>Allow {usdc(allowanceFor(quote.tokenAmount))} USDC <Icon name="go" /></>}</button>
-                    : <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => pay(quote)}>{busy ? <>{asked ? "Confirm in your wallet" : "Checking the payment"} <span className="spin" aria-hidden /></> : <>Pay {usdc(quote.tokenAmount)} USDC <Icon name="go" /></>}</button>}
-                  {busy === "allow" && <p className="compare" role="status">Approve in your wallet. This can take a minute. If your wallet app does not open, open it yourself.</p>}
-                  {!busy && needsAllowance && <p className="compare">Two steps: first allow the USDC, then pay.</p>}
-                  {asked && busy === "pay" && <><p className="compare" role="status">If your wallet app does not open, open it yourself.</p><Link className="btn line" href={`/pay?order=${asked}`}>Already confirmed? Check the payment</Link></>}
-                </>
-              )}
             </>
           )}
         </section>

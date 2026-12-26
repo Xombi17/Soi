@@ -20,3 +20,8 @@ export const EVIDENCE_ABI = parseAbi([
 ]);
 
 export const COURT_ABI = parseAbi(["function arbitrationCost(bytes _extraData) view returns (uint256)"]);
+
+/** Where Kleros jurors vote and say why. */
+export const DISPUTE_KIT_ABI = parseAbi([
+  "event VoteCast(uint256 indexed _coreDisputeID, address indexed _juror, uint256[] _voteIDs, uint256 indexed _choice, string _justification)",
+]);

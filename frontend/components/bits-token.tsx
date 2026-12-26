@@ -1,11 +1,12 @@
 import { useId, useState, type CSSProperties } from "react";
 import { useScene } from "@/components/bits-use";
 import { TokenCoin } from "@/components/token";
-import { satangToUsdcMicro } from "@/lib/money";
+import { QUICKPAY } from "@/lib/flags";
+import { samplePrice } from "@/lib/money";
 import { payLabel, TOKENS, type TokenId } from "@/lib/tokens";
 
 const COINS: TokenId[] = ["ETH", "DAI", "USDT", "USDC"];
-const PRICE = satangToUsdcMicro(6000n);
+const PRICE = samplePrice(6000n, QUICKPAY === "live");
 
 export function Pick() {
   const [{ pick, last, x, y }, set] = useState<{ pick?: TokenId; last?: TokenId; x: number; y: number }>({ x: 0, y: 0 });

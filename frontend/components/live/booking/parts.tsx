@@ -6,7 +6,7 @@ import { Bar, Icon, Screen, Stopped } from "@/components/soi";
 import { when as whenMs } from "@/lib/bookings";
 import type { Outcome } from "@/lib/live/booking/action";
 import { bookingTxUrl } from "@/lib/live/booking/chain";
-import { toBookingId } from "@/lib/live/booking/check";
+import { ITEM_WITHOUT_TERMS, toBookingId } from "@/lib/live/booking/check";
 import { useBooking } from "@/lib/live/booking/use-booking";
 import { useStoredBookings } from "@/lib/live/booking/use-bookings";
 import { chainNow, role, unoffered, type ChainBooking, type Role } from "@/lib/live/booking/view";
@@ -28,7 +28,7 @@ export function BookingScreen({ id, title, back, children }: { id: string; title
   const { address } = useWallet("booking");
   const now = chainNow(useNow(true));
   const booking = chain ?? (chain === null && stored ? unoffered(stored) : undefined);
-  const kept = stored && stored.termsHash.toLowerCase() === booking?.termsHash.toLowerCase() ? stored.item : undefined;
+  const kept = stored && stored.termsHash.toLowerCase() === booking?.termsHash.toLowerCase() ? stored.item : valid && ITEM_WITHOUT_TERMS[valid];
   const terms = useTerms(valid, booking?.termsHash, !kept);
 
   const special = (content: ReactNode) => (

@@ -31,9 +31,16 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Shreysh
 
-- **Last updated:** 26 Dec 2026, about 20:30
+- **Last updated:** 27 Dec 2026
+- **Login screens are built** (branch `shreysh`, `origin/varad` merged in): `/signup`, `/login`, `/reset`, `/check-email`, log out and delete account in the wallet, the order of the flow, per-account device data, the token on `request()`, and `/live` on `/api/quote/preview`. Tested in the browser against a **faked** Firebase and `/api/me`: no real account, Google sign-in or API call has been tried. Not deployed.
+- **Varad, in this order:** (1) deploy your accounts API, with `authorization` in the CORS headers and `PUT` and `DELETE` in the methods; (2) add the four `NEXT_PUBLIC_FIREBASE_*` variables on the `ethchiangmai` Vercel project and redeploy; (3) then `AUTH_REQUIRED`. Without the variables the site behaves as before. With them but the old API, quotes and bookings fail for logged-in users.
+- The password minimum is 6 and the account error codes come from `@ethcm/api`, as your update says. **Not done from your audit:** the Content-Security-Policy, the WalletConnect decision, and the App Check header.
+- The token goes only on the calls that need a login, not on settle or order.
+- **Everyone:** `pnpm-workspace.yaml` also refuses `@firebase/util`'s install script.
+- **MetaMask Connect is in** (section 5). On a desktop browser without the extension it shows MetaMask's QR window; **nobody has connected a real phone yet**. Two notes differ from yours: wagmi drops `analytics: { enabled: false }`, and its connector would have hidden the extension, so `lib/live/metamask.ts` works around both. The hero button on the landing page now opens the wallet too.
 - **Done:** `@ethcm/qr` parser (40 tests). Every screen on demo data, in the Soi Studio look: landing page with a wallet that opens on scroll, "One wallet. Two modes." shown as two playable passes, a pinned "How it works" that changes text and phone screen as you scroll and interactive feature boxes, a street map of Chiang Mai behind every page, a floating navigation bar, wallet, scan, pay, failure and refund, receipt, test QR, top up, and the five Protected Booking screens. Route map in `frontend/ROUTES.md`.
 - **Motion and phones** (branch `shreysh-motion`, plan 05-02): titles are scanned in, blocks reveal on scroll and again each time they come back, from above or below, and nothing is cut off or wider than the screen from 320 px up. **Varad:** your footer is merged in unchanged; its wordmark now listens to `data-rise` instead of `data-reveal`, which is gone.
+- **Traveller check and simpler payment** (plan 06-01, 27 Dec): the first visit to the app opens `/verify`: passport photo, stamp or visa photo, camera selfie, short form. Photos stay in page memory and are wiped; only the outcome word is stored; the result is simulated. Payment screens show who, how much and one button, the rest is under Details. **For the video:** open the app once before recording, or use Demo controls, "Skip the check".
 - **In progress:** Phases 3, 4 and 5 are written and clicked through against a **simulated** wallet and chain. **No real payment and no real booking has been sent from the app yet.** Quick Pay: connect, scan, quote from the deployed API, approve, `payPromptPay`, settle, receipt, refund. Booking on Arbitrum Sepolia: offer, accept, release, cancel, dispute, the evidence transaction, ruling with the split. Phase 5: every control on every screen does something, pages for an unknown address and a crash, and a refund offered after 75 s when a payout is slow.
 - **Next steps:** ten minutes on a real phone, with the camera scan. The site stays on demo data (Varad, 26 Dec, 19:10), so nothing real is sent from the app until the team says so. Then: one real Quick Pay payment, and one real booking offered from the app and accepted by the seller wallet.
 - **Blockers / notes:**
@@ -55,6 +62,12 @@ Edit only your own section, to avoid merge conflicts.
   - The app is called Soi for now, from the design. To rename it, change `APP_NAME` and `Logo`; the wallet picture also shows the name.
 
 ## Varad
+
+- **Accounts checks** The local backend tests cover a Firebase Google-provider token, profile and traveller-check deletion, and account CORS preflight. Shreysh owns the Firebase browser integration, including deleting the Firebase user after `DELETE /api/me`. Keep `AUTH_REQUIRED` off until the browser flow is ready.
+
+- **Browser evidence handoff** Shreysh can regenerate a signed booking evidence fixture using the command in `backend/README.md`. The export shows the exact claim, message, headers and API responses. Both submissions return the same URI. The fixture uses mocked Arbitrum and Redis, and browser wallet signing is pending.
+
+- **Shreysh, five demo fixes in `frontend/`, made at Varad's request (27 Dec), from `claude/trusting-galileo-n51wlf`, in the 03:00 release:** the live ruling page now reads the claim, the seller's statement, the juror's reasoning and the ruling transaction from Arbitrum Sepolia (dispute 262 was filed straight on the contract, so the API answers 404 for it); 261 shows why the seller was paid; ฿60 is 1.78 USDC across the landing page; the token answer names both networks; the payout record label on `/live` is clear of the shop. Still open: if the API is down, `/live` falls back to the demo rate and shows 1.85.
 
 - **Security audit of the API (27 Dec, 02:00):** report in `.planning/workstreams/backend/phases/08-security-audit/08-AUDIT.md`. Every open route now has a request limit; answer 429 `BUSY` by waiting, as settle already does.
 - **Shreysh, two things from the audit, after login works:** (1) add a Content-Security-Policy to the site, which now holds login tokens; start with `object-src 'none'; base-uri 'self'; frame-ancestors 'none'`. (2) WalletConnect's packages have known alerts (`ws`, `zod` 3, `es-toolkit`); see whether you still need it once MetaMask is in. App Check comes later: the app will send a second header, and refusals carry `APP_NOT_VERIFIED` (403).

@@ -11,12 +11,16 @@
 | `/test-qr` | Make a test QR and pick what happens | built | none | none |
 | `/top-up` | Test funds: balances and faucet links for each live network; a simulated bridge in mock | built | none | none |
 | `/move` | Move test USDC between the two networks (`?to=arbitrum` or `?to=optimism`). 404 unless both modes are live and `NEXT_PUBLIC_BRIDGE=on` | built | Circle's sandbox: fee and transfer status | USDC `approve`, `depositForBurnWithHook`, `receiveMessage` only if Circle does not finish |
+| `/login`, `/signup` | Email and password, or Google; `?next=` to come back. 404 without Firebase settings, as are the two below | built | none | none |
+| `/reset` | Forgot password | built | none | none |
+| `/check-email` | Resend the link, or "I have verified" | built | none | none |
+| `/verify` | Traveller check: your own passport photo and selfie, kept in the page's memory only, and a simulated result. A first visit to `/wallet`, `/scan`, `/test-qr`, `/top-up` or `/bookings` is sent here, with `?next=` to come back. Stores only the outcome on the device | built | none | none |
 | `/bookings` | Things to book, and the bookings kept on this device | built | `GET /api/booking/:id/terms` when needed | none (reads each booking from the contract) |
 | `/bookings/new` | Pick a time and create the booking | built | `POST /api/booking`, `GET /api/booking/:id/terms` | none |
 | `/bookings/[id]` | Hold, accept, release, cancel, send evidence, status | built | `GET /api/booking/:id/terms`, the evidence link, `POST` and `GET /api/booking/:id/seller` | USDC `approve`, `offer`, `accept`, `release`, `cancel`, `submitEvidence` |
 | `/bookings/[id]/dispute` | File a dispute, with the ETH fee shown before filing | built | `POST /api/booking/:id/evidence`, then `POST /api/booking/:id/dispute` | the `dispute` transaction |
 | `/bookings/[id]/ruling` | Ruling and how the money was split | built | `GET /api/booking/:id/terms` when needed, `GET /api/booking/:id`, the evidence link | none |
-| `/live` | How the money moves, for an audience: real records replayed from both chains, or a simulation | built | `POST /api/quote` in the Quick Pay simulation | none (reads the chains) |
+| `/live` | How the money moves, for an audience: real records replayed from both chains, or a simulation | built | `POST /api/quote/preview` in the Quick Pay simulation | none (reads the chains) |
 
 The API and wallet calls above are what each route makes in live mode. In mock mode screens run on demo data and make none. Request and response shapes are in section 3.3 of `docs/SPEC.md`.
 
@@ -24,6 +28,9 @@ The API and wallet calls above are what each route makes in live mode. In mock m
 - `/wallet`, `/scan`, `/pay`, `/receipt`, `/top-up`, `/test-qr` and the booking routes have a demo screen and a live screen. The page picks one when it is built, by `NEXT_PUBLIC_QUICKPAY` or `NEXT_PUBLIC_BOOKING`. `/wallet` and `/top-up` are live when either is. Live screens are in `components/live/`.
 - Live `/pay` and `/receipt` take `?order=<order id>`, so they survive a reload. `/receipt` reads `GET /api/order/:id` when the device has no stored receipt.
 - Live `/wallet` reads balances from the chain (one line for each live network) and Quick Pay activity from this device. Live `/top-up` shows balances and links to public faucets. `/move` (live only, bridge on) moves test USDC between Optimism Sepolia and Arbitrum Sepolia through Circle, to the same address. Live `/test-qr` makes an amount-only QR for the demo shop.
+
+## Accounts
+With Firebase set, `/wallet`, `/scan`, `/test-qr`, `/top-up`, `/bookings`, `/move`, `/verify` and `/pay` without an order need a verified login. `/`, `/live`, `/demo`, `/receipt`, `/bookings/0x…` and `/pay?order=…` stay open. The app calls `GET /api/me` and `PUT /api/me/traveller-check` after login, and `DELETE /api/me` from the wallet's "Delete account".
 
 ## Notes
 - `/bookings/0x…` is one address for payer and seller: the connected wallet decides what may be done. Status and money come from the contract, not the API or the device.
