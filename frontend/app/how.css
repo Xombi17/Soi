@@ -1,6 +1,6 @@
 /* How it works: the whole section stays on screen while the scroll steps through it. */
-/* Lands with the stage pinned: takes back the page's scroll padding. */
-.band.how { display: block; padding: 0; scroll-margin-top: -5.5rem; }
+/* Lands cleanly at top: 0 with the sticky stage filling the viewport below the floating header. */
+.band.how { display: block; padding: 0; scroll-margin-top: 0; }
 .how-flow { height: 400svh; }
 .how-stage { position: sticky; top: 0; z-index: 1; height: 100svh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 0.75rem; padding: calc(var(--bar) + 0.75rem) var(--edge) 0; overflow: clip; }
 
