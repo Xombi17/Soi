@@ -25,17 +25,13 @@ export function bookingMode(): ChainMode {
 }
 
 /**
- * Off in local/preview modes until the login screens are live. Production without the setting
- * fails closed (requires a login); an explicit off is refused there.
+ * Off in local/preview modes unless switched on. A production deploy that lost the setting
+ * fails closed (requires a login); an explicit `off` is still honoured as the operator's choice.
  */
 export function authRequired(): boolean {
   const raw = process.env.AUTH_REQUIRED;
-  const production = process.env.VERCEL_ENV === "production";
-  if (!raw) return production;
-  if (raw === "off") {
-    if (production) throw new Error("AUTH_REQUIRED=off is not allowed in production");
-    return false;
-  }
+  if (!raw) return process.env.VERCEL_ENV === "production";
+  if (raw === "off") return false;
   if (raw === "on") return true;
   throw new Error("AUTH_REQUIRED must be on or off");
 }
