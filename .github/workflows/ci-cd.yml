@@ -98,7 +98,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm --filter frontend typecheck
+        run: |
+          pnpm --filter frontend exec next typegen
+          pnpm --filter frontend typecheck
 
       - name: Unit tests
         run: pnpm --filter frontend test
