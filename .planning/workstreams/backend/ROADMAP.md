@@ -12,6 +12,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 - [x] **Phase 4: Booking routes on Arbitrum, evidence, ruling poller** - 22:30-03:00
 - [x] **Phase 5: Retry and failure states, then agent script** - 03:00-05:00
 - [ ] **Phase 6: Move USDC between Optimism and Arbitrum** and a seller agent - built, waits for one real transfer and one real accept
+- [ ] **Phase 7: Accounts** - Firebase login, `/api/me`, login needed for quotes and bookings behind `AUTH_REQUIRED`; frontend half handed to Shreysh (`07-FRONTEND.md`)
 
 ## Phase Details
 

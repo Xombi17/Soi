@@ -56,6 +56,10 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Shreysh, please start on this now (27 Dec, 01:45): login on the frontend.** Everything is in `.planning/workstreams/backend/phases/07-accounts/07-FRONTEND.md`: Firebase settings, screens, order of the flow, API shapes and MetaMask. First merge `origin/varad` into your branch; six files conflict and your layout wins. I build the backend at the same time and stay out of `frontend/`. The API shapes will not move without telling you.
+- **Shreysh, Piyush: please say yes or no.** Quote, booking and the seller agent would need a login, with two new answers: 401 `UNAUTHENTICATED` and 403 `EMAIL_NOT_VERIFIED`. This touches spec section 3, so it stays behind a switch that is off (`AUTH_REQUIRED`) until you both agree and the login screens are live. Scripts and the Kleros agent get their own key.
+- **Everyone:** `pnpm-workspace.yaml` now refuses one install script (`protobufjs`), so that adding MetaMask's package does not break `pnpm install`.
+
 - **Booking ruling payouts** `GET /api/booking/:id` includes optional `rulingPayout` with `payerPaidUsdc`, `sellerPaidUsdc` and `txHash`. Shreysh can display the event amounts when present and keep the existing ruling visible while payout details are unavailable. Changes are on `varad`.
 
 - **Booking evidence authorization** `POST /api/booking/:id/evidence` requires the on-chain payer to sign the exact claim, booking ID, chain, contract and expiry. Authorized retries reuse the evidence record. Telegram opens `/bookings/<bookingId>/dispute` without evidence in the link. Shreysh can use the signing format in `backend/README.md` to complete the browser flow. Changes are on `varad`.
