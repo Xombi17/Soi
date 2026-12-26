@@ -1,5 +1,5 @@
 import { getChain } from "@/lib/chain";
-import { bookingMode, chainMode } from "@/lib/env";
+import { bookingMode, chainMode, firebaseProjectId } from "@/lib/env";
 
 import { createMemoryStore } from "./memory";
 import { createRedisClient, createRedisStore } from "./redis";
@@ -9,6 +9,7 @@ export interface Store {
   /** `ex` is in seconds. false when `nx` is set and the key already exists. */
   set(key: string, value: unknown, options?: { nx?: boolean; ex?: number }): Promise<boolean>;
   incr(key: string): Promise<number>;
+  del(key: string): Promise<void>;
   /** Deletes only if the key still holds `token`, so a slow worker cannot drop another's lock. */
   releaseLock(key: string, token: string): Promise<void>;
 }
@@ -16,6 +17,7 @@ export interface Store {
 const globals = globalThis as typeof globalThis & {
   ethcmStore?: Store;
   ethcmBookingStore?: Store;
+  ethcmAccountStore?: Store;
 };
 
 /** `prefix` runs only for Redis, after the settings are checked. */
@@ -61,4 +63,9 @@ export function getBookingStore(): Store {
   // No chain or contract here: booking ids are random 32 bytes, and links already on chain must
   // open after a contract is replaced.
   return (globals.ethcmBookingStore ??= createStore(() => `${bookingMode()}:shared:`));
+}
+
+/** Profiles. No chain or contract here either: an account outlives both. */
+export function getAccountStore(): Store {
+  return (globals.ethcmAccountStore ??= createStore(() => `accounts:${firebaseProjectId()}:`));
 }

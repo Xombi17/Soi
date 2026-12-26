@@ -88,6 +88,17 @@ describe.each(stores)("%s", (_, create) => {
     expect(await store.get("lock")).toBeNull();
   });
 
+  it("deletes a key, after which nx wins again", async () => {
+    const { store } = setup();
+    await store.set("k", "a");
+    await store.set("other", "b");
+    await store.del("k");
+    await store.del("never-set");
+    expect(await store.get("k")).toBeNull();
+    expect(await store.get("other")).toBe("b");
+    expect(await store.set("k", "c", { nx: true })).toBe(true);
+  });
+
   it("counts up from 1", async () => {
     const { store } = setup();
     expect(await store.incr("n")).toBe(1);
