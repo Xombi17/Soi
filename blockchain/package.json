@@ -1,0 +1,15 @@
+{
+  "name": "@ethcm/blockchain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Foundry contracts for ETHCHiangMAi: PromptPayTreasury and ProtectedBooking",
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test",
+    "fmt": "forge fmt"
+  },
+  "devDependencies": {
+    "@kleros/kleros-v2-contracts": "2.0.0-rc.2",
+    "@openzeppelin/contracts": "5.6.1"
+  }
+}

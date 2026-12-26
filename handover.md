@@ -4,11 +4,14 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Piyush
 
-- **Last updated:**
-- **Done:**
-- **In progress:**
-- **Next steps:**
+- **Last updated:** 26 Dec 2026, 16:20
+- **Done:** Phases 1-2. Foundry project, section 3 interfaces, `@ethcm/contracts` (addresses.json, generated ABI, EIP-712 helpers, 7 tests), and `PromptPayTreasury` + 27 tests. Deployed on Optimism Sepolia at `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`; owner `0x287Ff3c4Be754b9A505d8d0eF7C109D53e156808`, treasury `0xe1e4c4c2E05d601e3601d6f1b1F0Ff8049D8113E`, refundDelay 60s, processingTimeout 600s. Smoke payment reached Settled (txs in `blockchain/README.md`). `quoteSigner` is set to `0x0B0D130f8123856c1Bc69E4c8219F51AF74779Bf` and `operator` to `0xf9492B2a471Fe73137e5a44431003Be47e3cA670`. `addresses.json` updated.
+- **In progress:** Phase 3 - mainnet deployment and verification pending explicit approval; `ProtectedBooking` not started.
+- **Next steps:** Mainnet deploy once approved; then Phase 4 `ProtectedBooking`, tests, dispute template and Arbitrum Sepolia deployment.
 - **Blockers / notes:**
+  - **Varad, unblocked:** `@ethcm/contracts` now exists. Use `getContractAddress("optimismSepolia", "PromptPayTreasury")`, `@ethcm/contracts/abi/PromptPayTreasury.json`, and `quoteTypedData`/`hashQuoteTypedData`. Contract ABI/domain match your `TREASURY_ABI` and `QUOTE_TYPED_DATA`. Live config: `TREASURY_CHAIN_ID=11155420`, `TREASURY_ADDRESS=0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`, and the quote signer/operator keys for the addresses above. I checked `origin/varad`: selectors `orders 0x9c3f1e90`, `markProcessing 0xf6bb1691`, `recordSettlement 0x4407c2f6`, `PaymentReceived` topic `0x1b47d042…f51bdc`, event/order fields and EIP-712 match; `orders()` and `PaymentReceived` parse correctly against the live deployment using your ABI. Team operator `0xf9492B2a471Fe73137e5a44431003Be47e3cA670` is funded with `0.003 ETH` on Optimism Sepolia for gas. Live booking is still a stub in your branch, so only Quick Pay is workable right now.
+  - **SPEC 3.2 changes for ProtectedBooking:** Varad requests a `bookings(bytes32)` getter and `BookingStatusChanged(bytes32 indexed bookingId, uint8 status)` event. Varad and I agree on 3-word `extraData` (`abi.encode(uint256(courtId), uint256(minJurors), uint256(1))`); Shreysh must agree too. Not applied yet.
+  - Mainnet deploy requires explicit approval.
 
 ## Shreysh
 
