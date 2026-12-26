@@ -195,7 +195,7 @@ function Waiting({ id, booking: b, who, now, refresh, asked }: Loaded & { asked:
   </>;
   return <>
     <SellerAgent asked={asked} deadline={b.acceptDeadline} />
-    <Note icon="clock">Waiting for the seller. Accept by {when(b.acceptDeadline)}. After that you can take your money back.</Note>
+    {!(typeof asked === "object" && asked.decision === "refused") && <Note icon="clock">Waiting for the seller. Accept by {when(b.acceptDeadline)}. After that you can take your money back.</Note>}
     <Copy text={`${window.location.origin}/bookings/${id}`} label="Copy the link for the seller" className="btn ink wide" />
   </>;
 }

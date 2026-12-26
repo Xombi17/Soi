@@ -41,7 +41,7 @@ const Checks = ({ checks }: { checks: SellerCheck[] }) => (
     {checks.map((c, i) => (
       <li key={i} style={{ display: "flex", gap: "var(--s2)", padding: "0.5rem 0", borderTop: "1px solid var(--line)", overflowWrap: "anywhere" }}>
         <Icon name={c.ok ? "check" : "alert"} />
-        <p><b>{c.name}</b><span className="sr">, {c.ok ? "passed" : "failed"}</span><br />{c.note}</p>
+        <p><b>{c.name.charAt(0).toUpperCase() + c.name.slice(1)}</b><span className="sr">, {c.ok ? "passed" : "failed"}</span><br />{c.note}</p>
       </li>
     ))}
   </ul>

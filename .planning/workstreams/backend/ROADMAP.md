@@ -11,7 +11,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 - [x] **Phase 3: Real Optimism client, settle sequence, Redis lock, deploy to Vercel** - 18:30-22:30
 - [x] **Phase 4: Booking routes on Arbitrum, evidence, ruling poller** - 22:30-03:00
 - [x] **Phase 5: Retry and failure states, then agent script** - 03:00-05:00
-- [ ] **Phase 6: Move USDC between Optimism and Arbitrum** - built, waits for one real transfer
+- [ ] **Phase 6: Move USDC between Optimism and Arbitrum** and a seller agent - built, waits for one real transfer and one real accept
 
 ## Phase Details
 
@@ -60,4 +60,4 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Depends on**: frontend live mode
 **Success Criteria** (what must be TRUE):
   1. a real 1 USDC transfer arrives, sent from the app
-**Plans**: 1 (06-01), built on branch `bridge`
+**Plans**: 3 (06-01 to 06-03), built on branch `phase6`

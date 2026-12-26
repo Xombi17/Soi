@@ -5,7 +5,7 @@ created: 2026-12-26
 
 # Project State
 
-**USDC bridge (phase 6):** built on branch `bridge`, not merged or deployed. Passed in a browser with a simulated wallet; no real transfer yet. Next: one real 1 USDC transfer, then PR. Details in `phases/06-usdc-bridge/06-01-SUMMARY.md`.
+**Phase 6:** branch `phase6` holds the USDC bridge (hidden unless `NEXT_PUBLIC_BRIDGE=on`), the seller agent (off without `SELLER_AGENT_KEY`), honest juror wording, the agent's story first on `/demo`, icon and link preview, and Shreysh's PR 55. Reviewed, not merged or deployed. Next: Varad tests, one real transfer, one real accept. See `phases/06-usdc-bridge/06-01-SUMMARY.md` and `06-02-SUMMARY.md`.
 
 **Transaction IDs and Kleros:** Frontend 77d3fc0 is deployed through PRs #64 and #65. Demo order `DEMO-0004` shows payment, processing and settlement transaction IDs and the simulated payout reference/hash. The checkout, wallet and receipt expose the relevant references. Arbitrum Sepolia ruling receipts confirm the outcomes for 261, 262 and 265. The demo links to each ruling.
 
