@@ -16,7 +16,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 - [x] Say yes or no to the `bookings` getter and `BookingStatusChanged` (Shreysh has agreed)
 - [x] `ProtectedBooking` with tests, on Arbitrum Sepolia, **by midnight** (Piyush's report)
 - [ ] Dispute template with labelled answers and an `/ipfs/` policy
-- [ ] Send the address, deploy block and ABI in `@ethcm/contracts` (on `piyush` and `varad`; still to reach `main`)
+- [x] Send the address, deploy block and ABI in `@ethcm/contracts`
 - [x] Test on the 60 s deploy: refund after the timer works, refund during Processing reverts, refund after the timeout works
 - Mainnet: out of scope until the demo
 
