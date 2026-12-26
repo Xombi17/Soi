@@ -21,7 +21,7 @@
 .how .how-texts h3 { font-size: 1.375rem; }
 .how-texts p { margin-top: 0.375rem; font-size: 0.9375rem; line-height: 1.4; }
 
-/* Phone. Its em comes from the room it has. Here the bottom edge of the screen cuts it off. */
+/* Phone. Its em comes from the room it has. Only a phone on its side lets the bottom edge of the screen cut it off. */
 .how-device { min-height: 0; container-type: size; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: end; }
 .how-phone { position: relative; font-size: min(100cqw / 20, 100cqh / 23.5, 1.25rem); width: 19em; height: 100cqh; padding: 0.8em 0.8em 0; border-radius: 3.2em 3.2em 0 0; background: var(--ink); box-shadow: 0.7em 0 0 var(--sand); }
 /* Side buttons */
@@ -30,6 +30,7 @@
 .how-phone::after { right: -0.25em; top: 10em; height: 5em; }
 .how-notch { position: absolute; z-index: 1; top: 0.7em; left: 50%; translate: -50%; width: 6.5em; height: 1.7em; border-radius: 0 0 1em 1em; background: var(--ink); }
 .how-screens { height: 100%; border-radius: 2.4em 2.4em 0 0; overflow: clip; }
+.how-device > * { --lift-by: 5rem; }
 .how-strip { height: 400%; transform: translateY(calc(var(--at) * -25%)); transition: transform 750ms var(--ease); }
 
 /* Screens: each has its own ground and a quiet pattern on it. */
@@ -110,6 +111,12 @@
 @keyframes how-lock { from { border-color: #fff; } }
 @keyframes how-sweep { 0% { opacity: 0; transform: none; } 10%, 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(100%); } }
 
+/* A narrow screen held upright, or tall enough: the whole phone, bottom edge and shadow. */
+@media (max-width: 55.99rem) and (orientation: portrait), (max-width: 55.99rem) and (min-height: 32.01rem) {
+  .how-stage { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .how-phone { padding: 0.8em; border-radius: 3.2em; box-shadow: 0.7em 0.5em 0 var(--sand); }
+  .how-screens { border-radius: 2.4em; }
+}
 /* Tall phones: the amount has room to be big */
 @media (max-width: 55.99rem) and (min-height: 44rem) { .how-amount b { font-size: 5em; } }
 /* Two columns */

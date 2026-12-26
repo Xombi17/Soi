@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
+import { Arrive } from "@/components/motion";
 import { Picture, type StaticImageData } from "@/components/picture";
 import { APP_NAME } from "@/lib/config";
 import { BOOKING, QUICKPAY } from "@/lib/flags";
@@ -73,7 +74,7 @@ export const PageMotion = ({ children }: { children: ReactNode }) => {
 
 /** `ground` paints the whole window: paper by default, blue while money moves, ink for camera and rulings. */
 export const Screen = ({ ground = "paper", className, children }: { ground?: "paper" | "blue" | "ink"; className?: string; children: ReactNode }) => (
-  <PageMotion><div className={className ? `screen ${className}` : "screen"} data-ground={ground}>{children}</div></PageMotion>
+  <PageMotion><Arrive className={className ? `screen ${className}` : "screen"} data-ground={ground}>{children}</Arrive></PageMotion>
 );
 
 export const Rows = ({ rows }: { rows: [IconName, string, ReactNode][] }) => (

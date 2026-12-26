@@ -6,7 +6,7 @@ import { Dot } from "@/components/soi";
 export function TwoModes() {
   return (
     <section className="band modes" id="modes" data-place="bazaar" aria-labelledby="modes-title">
-      <div><h2 id="modes-title">One wallet. Two modes<Dot /></h2></div>
+      <Reveal><h2 id="modes-title" data-scan>One wallet. Two modes<Dot /></h2></Reveal>
       <Reveal className="modes-grid">
         <ModePay />
         <ModeBook />

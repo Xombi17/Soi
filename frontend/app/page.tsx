@@ -43,7 +43,7 @@ export default function Landing() {
           </WalletHero>
 
           <section className="band local" id="features" data-place="local">
-            <Reveal><h2>Made for travellers. Spend like a local<Dot /></h2></Reveal>
+            <Reveal><h2 data-scan>Made for travellers. Spend like a local<Dot /></h2></Reveal>
             <Bits />
           </section>
 
@@ -54,11 +54,11 @@ export default function Landing() {
           <TwoModes />
 
           <section className="band questions" id="faq" data-place="airport">
-            <Reveal><h2><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
-            <Reveal><Questions /></Reveal>
+            <Reveal><h2 data-scan><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
+            <Questions />
           </section>
 
-          <section className="last">
+          <Reveal as="section" className="last">
             <div className="last-words">
               <h2><span>Next stop</span> Chiang Mai</h2>
               <p>{LAST}</p>
@@ -68,12 +68,12 @@ export default function Landing() {
               <Picture src={street} sizes="(min-width: 56rem) min(58.8vw, 1100px), min(94vw, 495px)" />
               <StreetRoute />
             </div>
-          </section>
+          </Reveal>
         </main>
-        <footer className="site-foot">
+        <Reveal as="footer" className="site-foot">
           <div><Logo /><p>Made for ETHChiangMai 2026. This is a prototype, not a licensed payment service. No money reaches a shop.</p></div>
           <nav aria-label="Demo"><Link href="/wallet">Wallet</Link><Link href="/scan">Scan to pay</Link><Link href="/bookings">Bookings</Link><Link href="/test-qr">Make a test QR</Link></nav>
-        </footer>
+        </Reveal>
       </div>
     </PageMotion>
   );
