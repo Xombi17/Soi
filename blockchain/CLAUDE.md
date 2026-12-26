@@ -30,7 +30,8 @@ node shared/contracts/scripts/sync-abi.mjs --check
 - `ProtectedBooking`: `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` (deployBlock 341183149; deploy tx `0x230596c5...4a5f30`)
 - USDC `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d`; KlerosCore `0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479`; registry `0xe763d31Cb096B4bc7294012B78FC7F148324ebcb`; courtId 8; minJurors 3; templateId 216; extraData = `abi.encode(uint256(8), uint256(3), uint256(1))`.
 - Templates: `script/templates/booking-template.arbitrumSepolia.json` + `booking-mappings.json`; policyURI `/ipfs/QmTaZuQjJT9NZCYsqyRmEwLb1Vt3gme1a6BS4NQLiWXtH2`; answers labelled 1 pay seller, 2 refund payer, 3 split.
-- Smoke booking released (0.1 USDC, tx hashes in README). Court 8 dispute pending via Varad's backend; frontend sends `submitEvidence` as a second tx from payer wallet.
+- Smoke booking released (0.1 USDC, tx hashes in README). Court 8 test dispute `260` filed with evidence submitted; awaiting ruling. Varad's backend live booking flow can now use the contract; frontend sends `submitEvidence` as a second tx from payer wallet.
+- Mainnet is out of scope for now (testnet only).
 
 ## Stack and traps
 
