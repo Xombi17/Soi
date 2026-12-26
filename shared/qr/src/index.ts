@@ -55,7 +55,8 @@ export function parsePromptPay(payload: string): PromptPayResult {
   if (!merchant) return bad("format");
 
   const payees = PAYEE_TAGS.filter((p) => merchant.has(p.tag));
-  if (merchant.get("00") !== PROMPTPAY_AID || payees.length !== 1) return bad("not-promptpay");
+  // An unknown sub-tag may name a second payee (04 looks like a bank account), so only the AID and one id may be here.
+  if (merchant.get("00") !== PROMPTPAY_AID || payees.length !== 1 || merchant.size !== 2) return bad("not-promptpay");
   const [{ tag, type, length }] = payees;
   const value = merchant.get(tag)!;
   if (value.length !== length || !/^\d+$/.test(value)) return bad("not-promptpay");

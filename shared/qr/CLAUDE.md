@@ -18,7 +18,7 @@ It returns a result for any input and does not throw.
 
 ## Decisions
 - Source ships with no build step, so only erasable TypeScript (no enum, namespace or parameter properties).
-- Tag 29 only. A code that also carries tag 30 (bill payment) is rejected.
+- Tag 29 only. A code that also carries tag 30 (bill payment) is rejected. So is any sub-tag in tag 29 beside the AID and one payee id.
 - The error code is the spec's `BAD_QR`.
 
 ## Traps

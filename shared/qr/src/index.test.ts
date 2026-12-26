@@ -85,6 +85,7 @@ const REJECTED: [string, unknown, string][] = [
   ["no tag 29", build({ merchant: "" }), "not-promptpay"],
   ["wrong AID", build({ merchant: f("29", f("00", "A000000677010112") + PHONE) }), "not-promptpay"],
   ["two id sub-tags", build({ merchant: f("29", AID + PHONE + f("02", "1234567890123")) }), "not-promptpay"],
+  ["an unknown sub-tag beside the id", build({ merchant: f("29", AID + PHONE + f("04", "1234567890")) }), "not-promptpay"],
   ["id of the wrong length", build({ merchant: f("29", AID + f("01", "0899999999")) }), "not-promptpay"],
   ["id that is not digits", build({ merchant: f("29", AID + f("01", "00668999999a9")) }), "not-promptpay"],
   ["country other than TH", build({ country: f("58", "SG") }), "not-promptpay"],
