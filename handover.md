@@ -56,6 +56,14 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Booking ruling payouts** `GET /api/booking/:id` includes optional `rulingPayout` with `payerPaidUsdc`, `sellerPaidUsdc` and `txHash`. Shreysh can display the event amounts when present and keep the existing ruling visible while payout details are unavailable. Changes are on `varad`.
+
+- **Booking evidence authorization** `POST /api/booking/:id/evidence` requires the on-chain payer to sign the exact claim, booking ID, chain, contract and expiry. Authorized retries reuse the evidence record. Telegram opens `/bookings/<bookingId>/dispute` without evidence in the link. Shreysh can use the signing format in `backend/README.md` to complete the browser flow. Changes are on `varad`.
+
+- **Quick Pay recovery** Retry `POST /api/settle` with the original order ID and payment hash. New live payments verified by the backend can resume after a restart and quote expiry, with the same simulated payout reference. Clients can poll `GET /api/order/:id` for status and receipt. This is local work on `varad`.
+
+- **Quick Pay readiness** `GET /api/health` now checks Redis with a bounded read and checks the settlement operator's ETH balance in live mode. The existing response format reports an unavailable dependency with HTTP 503. Booking readiness is separate. Changes are on `varad`.
+
 - **Receipt layout** The main receipt shows the testnet payment amount, parties, fee and time. Transaction details contains the IDs and payout check. Keep the THB simulation disclosure. New payments keep only the masked original PromptPay target on the scanning device. The QR and wallet providers do not verify account names in this flow.
 - **Phase 6 is live since 26 Dec, about 23:45 (PRs #66, #67, `defc1a9`), with the bridge and the seller agent switched off.** Varad approved the `frontend/` edits.
   - On branch `varad`, not deployed: Move USDC has its own page, `/move`, and live `/top-up` is one short page of test funds.
