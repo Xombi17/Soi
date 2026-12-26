@@ -1,0 +1,37 @@
+/* Live Top up. `.screen.funds` keeps these above the shared rules, whichever stylesheet loads first. */
+.screen.funds > main { width: min(100%, 56rem); margin-inline: auto; padding-top: var(--s4); gap: var(--s3); }
+.screen.funds > main > h1 { font-size: 2.75rem; }
+.screen.funds > main > p { color: var(--quiet); }
+
+/* The height is held while the wallet reconnects. */
+.funds-address { display: flex; align-items: center; min-height: 3.5rem; }
+.funds-address .mono { display: flex; align-items: center; min-height: 2.75rem; margin-right: var(--s1); padding: 0 1rem; border-radius: 99rem; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); }
+.funds-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; }
+.funds-icon .icon { width: 1.25rem; height: 1.25rem; }
+.funds-icon:active { scale: 0.95; }
+.funds-icon:focus-visible { border-radius: 50%; }
+@media (hover: hover) { .funds-icon:hover { background: var(--sand); } }
+
+.funds-cards { display: grid; gap: var(--s3); align-items: start; }
+.funds-card { padding: var(--s3) var(--s3) var(--s1); border: 1.5px solid var(--ink); border-radius: 1.625rem; background: var(--card); box-shadow: 0.25rem 0.25rem 0 var(--sand); scroll-margin-top: calc(var(--bar) + var(--s4)); }
+.funds-card header { display: flex; align-items: center; gap: var(--s2); padding-bottom: var(--s2); }
+.funds-card h2 { font-size: 1.5rem; }
+.funds-card header p { color: var(--quiet); font-size: 0.9375rem; line-height: 1.3; }
+.funds-card li { display: grid; grid-template-columns: 1fr 1.25rem auto; align-items: center; column-gap: var(--s2); padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.funds-card li p { display: grid; line-height: 1.25; }
+.funds-card li p span { color: var(--quiet); font-size: var(--t-s); }
+.funds-card li b { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.funds-tick { display: flex; color: var(--cobalt); }
+.funds-tick .icon { width: 1.25rem; height: 1.25rem; stroke-width: 3; }
+.funds-card li a { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 4.25rem; min-height: 2.75rem; border-radius: 99rem; background: var(--sand); font-weight: 700; font-size: 0.9375rem; text-decoration: none; }
+.funds-card li a .icon { width: 1rem; height: 1rem; }
+.funds-card li a:focus-visible { border-radius: 99rem; }
+.funds-card li small { grid-column: 1 / -1; justify-self: end; margin-top: 0.25rem; color: var(--quiet); font-size: var(--t-s); }
+.funds-failed { padding: var(--s1) 0 var(--s2); color: var(--ember); font-weight: 700; font-size: var(--t-s); }
+
+.screen.funds > main > .funds-move { text-align: center; }
+.funds-move a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--cobalt); font-weight: 700; }
+.funds-back { display: inline-flex; align-self: center; align-items: center; gap: 0.5rem; min-height: 2.75rem; color: var(--cobalt); font-weight: 700; }
+.funds-back .icon { width: 1.25rem; height: 1.25rem; }
+
+@media (min-width: 48rem) { .funds-cards { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); } }

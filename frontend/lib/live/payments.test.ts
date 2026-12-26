@@ -37,6 +37,22 @@ test("unreadable or refusing storage never crashes", () => {
   assert.equal(broken.list().length, 1);
 });
 
+test("payment history keeps only the masked scanned PromptPay identifier", () => {
+  const storage = memory();
+  const store = createPaymentStore(() => storage);
+  store.save(payment(1, { scannedPromptPay: "Phone ****9599" }));
+  store.update(id(1), { status: "paid" });
+  assert.equal(createPaymentStore(() => storage).get(id(1))?.scannedPromptPay, "Phone ****9599");
+
+  const fullIdentifier = "Phone 0981234567";
+  store.save(payment(2, { scannedPromptPay: fullIdentifier }));
+  assert.ok(!storage.getItem()?.includes(fullIdentifier));
+  assert.equal(store.get(id(2))?.scannedPromptPay, undefined);
+  const [entry] = JSON.parse(storage.getItem()!);
+  storage.setItem("", JSON.stringify([{ ...entry, scannedPromptPay: fullIdentifier }]));
+  assert.equal(store.get(id(2))?.scannedPromptPay, undefined);
+});
+
 test("bad entries are dropped", () => {
   const storage = memory();
   createPaymentStore(() => storage).save(payment(1));

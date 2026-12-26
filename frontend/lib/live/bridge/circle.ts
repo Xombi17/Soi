@@ -39,10 +39,11 @@ export function checkFee(body: unknown): Fee {
   if (!Array.isArray(body)) throw bad();
   const entry = object(body.find((x) => object(x).finalityThreshold === FINALITY));
   const { minimumFee } = entry;
-  const { high } = object(entry.forwardFee);
+  const { med, high } = object(entry.forwardFee);
   if (typeof minimumFee !== "number" || !(minimumFee >= 0 && minimumFee <= 100)) throw bad();
   if (typeof high !== "number" || !Number.isInteger(high) || high < 0 || BigInt(high) > MAX_FEE) throw bad();
-  return { minimumFee, forward: BigInt(high) };
+  if (typeof med !== "number" || !Number.isInteger(med) || med < 0 || med > high) throw bad();
+  return { minimumFee, forward: BigInt(high), enough: BigInt(med) };
 }
 
 /** Byte ranges of a version 2 message: a header of 148 bytes, then the burn. */

@@ -1,4 +1,5 @@
-import type { Hex, QuoteResponse } from "@ethcm/api";
+import type { Hex, QuoteResponse, Receipt } from "@ethcm/api";
+import { formatUnits, parseUnits } from "viem";
 import { MAX_USDC_MICRO } from "../config.ts";
 
 export type CheckedQuote = {
@@ -46,6 +47,22 @@ export function checkPreview(value: Preview, satang: bigint) {
   need(typeof value.rate?.thbPerUsdc === "string" && /^\d+(\.\d+)?$/.test(value.rate.thbPerUsdc)
     && value.rate.spreadBps === 40, "preview rate");
   return { total, fee, rate: value.rate, eligible: value.eligible === true && total <= MAX_USDC_MICRO };
+}
+
+export function receiptFee({ thb, usdc, rate }: Pick<Receipt, "thb" | "usdc" | "rate">): string | undefined {
+  if (!/^\d{1,30}(\.\d{1,2})?$/.test(thb) || !/^\d{1,30}(\.\d{1,6})?$/.test(usdc)
+    || !/^\d{1,30}(\.\d{1,8})?$/.test(rate)) return;
+  const satang = parseUnits(thb, 2);
+  const total = parseUnits(usdc, 6);
+  const rateUnits = parseUnits(rate, 8);
+  if (satang === 0n || rateUnits === 0n) return;
+  // Match backend usdcForSatang, which rounds both the total and pre-fee amount up.
+  const numerator = satang * 1_000_000_000_000n;
+  const denominator = rateUnits * 10_000n;
+  const expectedTotal = (numerator * 10_040n + denominator - 1n) / denominator;
+  if (total !== expectedTotal) return;
+  const beforeFee = (numerator + rateUnits - 1n) / rateUnits;
+  return formatUnits(total - beforeFee, 6);
 }
 
 export function checkQuote(

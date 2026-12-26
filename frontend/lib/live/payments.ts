@@ -11,6 +11,7 @@ export type Payment = {
   /** THB per USDC, as the quote gave it. */
   rate: string;
   maskedId: string;
+  scannedPromptPay?: string;
   /** Unix seconds. */
   expiry: bigint;
   /** Milliseconds. */
@@ -32,6 +33,8 @@ const isHex = (v: unknown, bytes: number): v is Hex =>
   typeof v === "string" && v.length === 2 + bytes * 2 && /^0x[0-9a-fA-F]+$/.test(v);
 const isDecimal = (v: unknown): v is string => typeof v === "string" && /^\d{1,30}$/.test(v);
 const isString = (v: unknown): v is string => typeof v === "string";
+const isMaskedPromptPay = (v: unknown): v is string =>
+  isString(v) && /^(Phone|National ID|E-wallet) \*{4}\d{4}$/.test(v);
 
 function readReceipt(v: unknown): Receipt | undefined {
   const r = v as Record<keyof Receipt, unknown> | null | undefined;
@@ -54,6 +57,7 @@ function readPayment(v: unknown): Payment | undefined {
     orderId: p.orderId, payer: p.payer, rate: p.rate, maskedId: p.maskedId, createdAt: p.createdAt,
     satang: BigInt(p.satang), usdc: BigInt(p.usdc), expiry: BigInt(p.expiry),
     status: p.status as PaymentStatus,
+    ...(isMaskedPromptPay(p.scannedPromptPay) && { scannedPromptPay: p.scannedPromptPay }),
     ...(p.txHash !== undefined && { txHash: p.txHash }),
     ...(receipt && { receipt }),
   };
@@ -70,7 +74,10 @@ function decode(raw: string | null): readonly Payment[] {
 }
 
 const encode = (list: readonly Payment[]) =>
-  JSON.stringify(list, (_, v) => (typeof v === "bigint" ? v.toString() : v));
+  JSON.stringify(list, (key, v) => {
+    if (key === "scannedPromptPay" && !isMaskedPromptPay(v)) return undefined;
+    return typeof v === "bigint" ? v.toString() : v;
+  });
 
 export type PaymentStorage = Pick<Storage, "getItem" | "setItem">;
 
