@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Anuphan, Figtree, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { BookingsProvider } from "@/components/bookings";
+import { MapLayer } from "@/components/map";
 import { Toasts } from "@/components/toast";
 import { APP_NAME } from "@/lib/config";
 import { StoreProvider } from "@/lib/store";
 import "@/styles/tokens.css";
 import "./globals.css";
 import "@/styles/motion.css";
+import "./map.css";
 
 const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
@@ -22,7 +24,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${thai.variable}`}>
-      <body><StoreProvider><BookingsProvider>{children}</BookingsProvider></StoreProvider><Toasts /></body>
+      <body><StoreProvider><BookingsProvider>{children}</BookingsProvider></StoreProvider><Toasts /><MapLayer /></body>
     </html>
   );
 }

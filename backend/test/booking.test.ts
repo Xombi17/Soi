@@ -297,12 +297,12 @@ describe("buildDispute", () => {
   it.each([
     [42161, 34],
     [421614, 8],
-  ])("on chain %i asks court %i for 3 jurors, abi encoded", async (chainId, court) => {
+  ])("on chain %i asks court %i for 3 jurors on dispute kit 1, abi encoded", async (chainId, court) => {
     const { deps, bookingId, evidenceUri } = await disputable();
     const { chain, arbitrationCost } = onChain(deps.chain, chainId, 123n);
     const res = await buildDispute({ ...deps, chain }, bookingId, evidenceUri, BASE);
 
-    expect(res.extraData).toBe(`0x${word(court)}${word(3)}`);
+    expect(res.extraData).toBe(`0x${word(court)}${word(3)}${word(1)}`);
     expect(arbitrationCost).toHaveBeenCalledWith(res.extraData);
     expect(res.arbitrationCost).toBe("123");
     expect(res.tx).toEqual({
@@ -447,7 +447,7 @@ describe("booking routes", () => {
     const dispute = (await res.json()) as DisputeResponse;
     expect(dispute.tx.value).toBe(dispute.arbitrationCost);
     expect(dispute.tx.chainId).toBe(42161);
-    expect(dispute.extraData).toHaveLength(2 + 128);
+    expect(dispute.extraData).toHaveLength(2 + 192);
   });
 
   it.each<[string, Record<string, unknown>]>([

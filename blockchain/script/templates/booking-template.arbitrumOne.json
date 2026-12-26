@@ -1,0 +1,33 @@
+{
+  "title": "Did the seller deliver the booking as described?",
+  "description": "A payer escrowed USDC for a booking. The payer's claim and the booking terms are in the evidence submitted for this dispute.",
+  "question": "Did the seller deliver the booking as described?",
+  "answers": [
+    {
+      "id": "0x00",
+      "title": "Refuse to arbitrate",
+      "description": "The dispute cannot be decided."
+    },
+    {
+      "id": "0x01",
+      "title": "Pay the seller",
+      "description": "The seller delivered the booking as described. Pay the full escrowed USDC to the seller."
+    },
+    {
+      "id": "0x02",
+      "title": "Refund the payer",
+      "description": "The seller did not deliver the booking as described. Refund the full escrowed USDC to the payer."
+    },
+    {
+      "id": "0x03",
+      "title": "Split 50/50",
+      "description": "Split the escrowed USDC equally between the payer and the seller."
+    }
+  ],
+  "policyURI": "/ipfs/QmTaZuQjJT9NZCYsqyRmEwLb1Vt3gme1a6BS4NQLiWXtH2",
+  "arbitratorChainID": "42161",
+  "arbitratorAddress": "0x991d2df165670b9cac3B022f4B68D65b664222ea",
+  "category": "Protected Booking",
+  "lang": "en_US",
+  "version": "1.0"
+}
