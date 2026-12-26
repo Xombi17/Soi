@@ -79,6 +79,17 @@ describe("addresses.json", () => {
     expect(getContractAddress("optimismSepolia", "PromptPayTreasury")).toBe(
       "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0",
     );
+    expect(addresses.optimismSepolia.contracts.PromptPayTreasury?.deployBlock).toBe(53236130);
+  });
+
+  it("records the Arbitrum Sepolia ProtectedBooking deployment", () => {
+    expect(getContractAddress("arbitrumSepolia", "ProtectedBooking")).toBe(
+      "0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e",
+    );
+    expect(addresses.arbitrumSepolia.contracts.ProtectedBooking?.deployBlock).toBe(341183149);
+    expect(addresses.arbitrumSepolia.kleros?.courtId).toBe(8);
+    expect(addresses.arbitrumSepolia.kleros?.minJurors).toBe(3);
+    expect(addresses.arbitrumSepolia.kleros?.templateId).toBe(216);
   });
 
   it("throws for an undeployed contract", () => {
