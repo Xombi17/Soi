@@ -6,6 +6,7 @@ import { Art, Bar, Dot, Icon, Note, Screen, Stopped } from "@/components/soi";
 import { toast } from "@/components/toast";
 import { parseBaht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
+import { format } from "@/lib/tokens";
 
 const SOURCES = ["USDC on Base", "USDC on Arbitrum", "USDC on Ethereum", "ETH on Base"];
 const GAS = 2_000_000n; // Relay's default top up is about 2 USD
@@ -41,7 +42,7 @@ export default function TopUp() {
       <main>
         <section className="split-lead">
           <h1>Top up<Dot /></h1>
-          <p>{wallet.connected ? <>You have <b aria-live="polite">{usdc(wallet.usdcMicro)} USDC</b> on Optimism{wallet.hasGas ? ", with ETH for fees." : ", but no ETH for fees."}</> : "Add USDC, or pay shops and local experiences with a token you already hold."}</p>
+          <p>{wallet.connected ? <>You have <b aria-live="polite">{format(wallet.usdcMicro, "USDC")} USDC</b> on Optimism{wallet.hasGas ? ", with ETH for fees." : ", but no ETH for fees."}</> : "Add USDC, or pay shops and local experiences with a token you already hold."}</p>
           <Art src={passes} first />
         </section>
         <section className="split-body">
