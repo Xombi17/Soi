@@ -1,5 +1,7 @@
 // Runs one booking to a filed Kleros dispute on Arbitrum Sepolia, through a running API.
 //   node backend/scripts/booking-testnet.mjs
+//   node backend/scripts/booking-testnet.mjs refund
+//   node backend/scripts/booking-testnet.mjs seller <bookingId>
 //   node backend/scripts/booking-testnet.mjs evidence <bookingId> <evidenceUri>
 //   node backend/scripts/booking-testnet.mjs check <bookingId>
 // Settings: API_URL, BOOKING_ADDRESS, TEST_PAYER_KEY, TEST_SELLER_KEY, ARBITRUM_SEPOLIA_RPC_URL
@@ -30,7 +32,23 @@ const PAYER_MIN_ETH = parseEther("0.002");
 const SELLER_MIN_ETH = parseEther("0.0002");
 const AMOUNT_USDC = "1.00";
 const AMOUNT = parseUnits(AMOUNT_USDC, 6);
-const CLAIM = "The guide never came to the meeting point, so the tour did not happen.";
+const FILING = {
+  itemRef: "Testnet demo: Doi Suthep sunrise tour",
+  aheadSeconds: 3600,
+  claim: "The guide never came to the meeting point, so the tour did not happen.",
+};
+// Every sentence of the claim has to be true when sent, so this run waits out the booked time.
+const REFUND = {
+  itemRef: "Testnet demo: Chiang Mai night market walking tour",
+  // Room for approve, offer and accept: the API clamps the accept deadline to the service time.
+  aheadSeconds: 240,
+  claim:
+    "This is a testnet demo booking. The seller accepted it on chain. The booked start time in the terms below has passed. No guide came to the meeting point, no tour took place, and the seller offered no replacement. The seller confirms this in a separate statement sent from the seller's own address. I ask for ruling 2, a full refund to the payer.",
+  sellerConfirms: true,
+};
+/** A tx is not mined in the block just read, so accept stops this long before its deadline. */
+const ACCEPT_MARGIN_S = 30;
+const PASSED_S = 60;
 const WAIT_MS = 60_000;
 const POLL_MS = 3_000;
 const REQUEST_MS = 30_000;
@@ -50,6 +68,8 @@ const EVIDENCE_ABI = parseAbi([
 ]);
 
 const USAGE = `usage: node backend/scripts/booking-testnet.mjs
+       node backend/scripts/booking-testnet.mjs refund
+       node backend/scripts/booking-testnet.mjs seller <bookingId>
        node backend/scripts/booking-testnet.mjs evidence <bookingId> <evidenceUri>
        node backend/scripts/booking-testnet.mjs check <bookingId>`;
 
@@ -143,9 +163,7 @@ async function shows(run, bookingId, status) {
 }
 
 /** Jurors see only what the EvidenceModule emits, and only once the dispute exists. */
-async function submitEvidence(run, wallet, disputeId, evidenceUri) {
-  step = "submitEvidence";
-  const text = await (await get(evidenceUri)).text();
+async function emitEvidence(run, wallet, disputeId, text, { label = "submitEvidence", party } = {}) {
   const id = BigInt(disputeId);
   const hash = await wallet.writeContract({
     address: EVIDENCE_MODULE,
@@ -153,7 +171,7 @@ async function submitEvidence(run, wallet, disputeId, evidenceUri) {
     functionName: "submitEvidence",
     args: [id, text],
   });
-  const receipt = await mined(run, "submitEvidence", hash);
+  const receipt = await mined(run, label, hash);
   const emitted = parseEventLogs({
     abi: EVIDENCE_ABI,
     eventName: "Evidence",
@@ -162,9 +180,61 @@ async function submitEvidence(run, wallet, disputeId, evidenceUri) {
     ({ address, args }) =>
       isAddressEqual(address, EVIDENCE_MODULE) &&
       args._arbitratorDisputeID === id &&
-      args._evidence === text,
+      args._evidence === text &&
+      (!party || isAddressEqual(args._party, party)),
   );
   if (!emitted) stop(`the receipt has no Evidence event for dispute ${disputeId}: ${hash}`);
+}
+
+async function submitEvidence(run, wallet, disputeId, evidenceUri) {
+  step = "submitEvidence";
+  const text = await (await get(evidenceUri)).text();
+  await emitEvidence(run, wallet, disputeId, text);
+}
+
+const chainTime = async ({ reader }) => Number((await reader.getBlock()).timestamp);
+
+// Not sent through the API: it would label this text as the payer's claim.
+async function sellerStatement(run, wallet, bookingId, disputeId) {
+  step = "reading the terms";
+  const terms = await (await api(run, `/${bookingId}/terms`)).text();
+  const named = terms.match(/^Seller: (0x[0-9a-fA-F]{40})$/m)?.[1];
+  const serviceTime = Number(terms.match(/^Service time: .* \(unix (\d+)\)$/m)?.[1]);
+  if (!named || !serviceTime) stop("the terms do not name the seller and service time");
+  const { address } = wallet.account;
+  if (!isAddressEqual(named, address)) stop("the terms name a seller other than TEST_SELLER_KEY");
+
+  // The statement says the booked time was missed, so it must not go out before that time.
+  step = "service time check";
+  if ((await chainTime(run)) < serviceTime) stop("the booked start time has not passed on chain");
+
+  step = "seller statement";
+  const start = `${new Date(serviceTime * 1000).toISOString()} (unix ${serviceTime})`;
+  const text = JSON.stringify({
+    name: "Seller's statement",
+    description: `This is a testnet demo booking. I am the seller, ${address}, and I send this from that address. I accepted booking ${bookingId} on chain. I confirm that I did not send a guide and that the tour did not take place at the booked start time, ${start}. I have no evidence of delivery. I do not contest a full refund to the payer, which is ruling 2 in the booking terms.`,
+  });
+  await emitEvidence(run, wallet, disputeId, text, {
+    label: "submitEvidence (seller)",
+    party: address,
+  });
+}
+
+async function passServiceTime(run, serviceTime) {
+  step = "waiting for the service time";
+  const target = serviceTime + PASSED_S;
+  let now = await chainTime(run);
+  const seconds = Math.max(0, target - now);
+  console.log(`waiting about ${seconds} s for the booked time to pass, nothing needs to be done`);
+  const deadline = Date.now() + seconds * 1000 + 5 * WAIT_MS;
+  while (now < target) {
+    if (Date.now() >= deadline) {
+      stop("the chain did not pass the booked time: the booking is accepted, with no dispute");
+    }
+    await sleep(POLL_MS);
+    // One failed read must not end a run that is already paid for.
+    now = await chainTime(run).catch(() => now);
+  }
 }
 
 function summary(bookingId, disputeId) {
@@ -174,7 +244,7 @@ function summary(bookingId, disputeId) {
   console.log(`watch: node backend/scripts/watch-dispute.mjs sepolia ${disputeId}`);
 }
 
-async function file() {
+async function file(plan) {
   const run = settings("TEST_PAYER_KEY", "TEST_SELLER_KEY");
   const { contract, reader } = run;
   const [payer, seller] = run.wallets;
@@ -200,10 +270,10 @@ async function file() {
   step = "booking";
   const booking = await (
     await api(run, "", {
-      itemRef: "Testnet demo: Doi Suthep sunrise tour",
+      itemRef: plan.itemRef,
       seller: seller.account.address,
       amountUsdc: AMOUNT_USDC,
-      serviceTime: Math.floor(Date.now() / 1000) + 3600,
+      serviceTime: Math.floor(Date.now() / 1000) + plan.aheadSeconds,
     })
   ).json();
   const { bookingId, termsHash, serviceTime, acceptDeadline, complaintWindow } = booking;
@@ -245,6 +315,12 @@ async function file() {
   );
   await shows(run, bookingId, "offered");
   step = "accept";
+  if (plan.sellerConfirms && (await chainTime(run)) > acceptDeadline - ACCEPT_MARGIN_S) {
+    const closes = new Date(acceptDeadline * 1000).toISOString();
+    stop(
+      `too late to accept, so accept was not sent: the deadline is ${closes}. After it the payer can call cancel(${bookingId}) on ${contract} to take the USDC back`,
+    );
+  }
   await mined(
     run,
     "accept",
@@ -256,14 +332,19 @@ async function file() {
     }),
   );
   await shows(run, bookingId, "accepted");
+  if (plan.sellerConfirms) await passServiceTime(run, serviceTime);
 
   step = "evidence";
-  const { evidenceUri } = await (await api(run, `/${bookingId}/evidence`, { text: CLAIM })).json();
+  const posted = await api(run, `/${bookingId}/evidence`, { text: plan.claim });
+  const { evidenceUri } = await posted.json();
   if (!evidenceUri.startsWith("https://")) stop("evidenceUri is not an https link");
   console.log(`evidenceUri: ${evidenceUri}`);
   console.log(
     `if the dispute is mined but the run stops: booking-testnet.mjs evidence ${bookingId} '${evidenceUri}'`,
   );
+  if (plan.sellerConfirms) {
+    console.log(`and for the seller's statement: booking-testnet.mjs seller ${bookingId}`);
+  }
 
   step = "dispute";
   const { tx } = await (await api(run, `/${bookingId}/dispute`, { evidenceUri })).json();
@@ -283,6 +364,18 @@ async function file() {
 
   // At once: the evidence period is short.
   await submitEvidence(run, payer, disputeId, evidenceUri);
+  if (plan.sellerConfirms) await sellerStatement(run, seller, bookingId, disputeId);
+  summary(bookingId, disputeId);
+}
+
+async function statement(bookingId) {
+  const run = settings("TEST_SELLER_KEY");
+  await confirmChain(run);
+  step = "reading the dispute id";
+  const { disputeId } = await (await api(run, `/${bookingId}`)).json();
+  if (disputeId === undefined) stop("this booking has no dispute");
+
+  await sellerStatement(run, run.wallets[0], bookingId, disputeId);
   summary(bookingId, disputeId);
 }
 
@@ -362,7 +455,9 @@ const [mode, bookingId = "", evidenceUri = "", ...rest] = process.argv.slice(2);
 const isId = /^0x[0-9a-fA-F]{64}$/.test(bookingId);
 
 try {
-  if (mode === undefined) await file();
+  if (mode === undefined) await file(FILING);
+  else if (mode === "refund" && !bookingId) await file(REFUND);
+  else if (mode === "seller" && isId && !evidenceUri) await statement(bookingId);
   else if (mode === "evidence" && isId && evidenceUri && !rest.length) {
     await evidence(bookingId, evidenceUri);
   } else if (mode === "check" && isId && !evidenceUri) await check(bookingId);
