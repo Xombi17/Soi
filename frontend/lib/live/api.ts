@@ -1,12 +1,11 @@
 import {
-  ERROR_CODES,
+  ACCOUNT_ERROR_CODES, ERROR_CODES,
+  type AccountErrorCode,
   type ErrorCode, type Hex, type OrderResponse, type QuoteRequest, type QuoteResponse, type SettleRequest, type SettleResponse,
 } from "@ethcm/api";
 import { getLogin } from "../account/session.ts";
 
-// The same list as ACCOUNT_ERROR_CODES, which @ethcm/api gets with the accounts API.
-const ACCOUNT_CODES = ["UNAUTHENTICATED", "EMAIL_NOT_VERIFIED", "INVALID_ACCOUNT", "BUSY"] as const;
-export type ApiFailureCode = ErrorCode | (typeof ACCOUNT_CODES)[number] | "OFFLINE";
+export type ApiFailureCode = ErrorCode | AccountErrorCode | "OFFLINE";
 
 export class ApiFailure extends Error {
   code: ApiFailureCode;
@@ -21,7 +20,7 @@ const TIMEOUT_MS = 20_000;
 // One settle request can wait for two transactions.
 const SETTLE_TIMEOUT_MS = 150_000;
 
-const isCode = (code: unknown): code is Exclude<ApiFailureCode, "OFFLINE"> => ([...ERROR_CODES, ...ACCOUNT_CODES] as readonly unknown[]).includes(code);
+const isCode = (code: unknown): code is Exclude<ApiFailureCode, "OFFLINE"> => ([...ERROR_CODES, ...ACCOUNT_ERROR_CODES] as readonly unknown[]).includes(code);
 
 // Only these carry the token: finishing and refunding a payment must work without a login.
 const NEEDS_LOGIN = /^\/api\/(me(\/traveller-check)?|quote|booking|booking\/[^/]+\/seller)$/;

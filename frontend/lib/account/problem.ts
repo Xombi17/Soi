@@ -1,5 +1,6 @@
 /** Firebase's error codes as one sentence each. None may say whether an email address is registered. */
-export const MIN_PASSWORD = 10;
+// What Firebase itself asks for.
+export const MIN_PASSWORD = 6;
 
 export const RESET_SENT = "If that address has an account, we sent a link.";
 
