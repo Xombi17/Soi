@@ -51,6 +51,7 @@ Edit only your own section, to avoid merge conflicts.
 - **Next steps:** a testnet payment settled through our backend at 17:50 (order `0xf318a3c05d717dc0c5f06e560adac88548cf23cbfa157f6527540fab9d286675`, `DEMO-0001`). `DEMO-0002` settled through the deployed API, on the second settle call; the cause (stale RPC reads) is fixed and deployed, and `DEMO-0003` then settled on the first call. Next: the ruling of dispute 261.
 - **Blockers / notes:**
   - **Everyone:** all three branches are merged to `main` (pull requests 13 to 16, about 17:57). Run `git fetch origin && git merge origin/main` before you go on. All JS tests and the 55 Solidity tests pass on it.
+  - **Everyone (Varad, 26 Dec, 19:10):** the website stays on demo data for now: do not set `NEXT_PUBLIC_QUICKPAY=live` on Vercel. Piyush alone sends transactions.
   - **Everyone:** testnet only for now; mainnet is out of scope until the demo (Varad, 26 Dec).
   - **Everyone:** what is done, what to do now and what to decide is in `.planning/CHECKLIST.md`. I also updated your `ROADMAP.md`, at Varad's request; your `STATE.md` is untouched.
   - **Shreysh, Quick Pay on the deployed API is real testnet since about 18:00:**

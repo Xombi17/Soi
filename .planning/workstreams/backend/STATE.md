@@ -22,6 +22,8 @@ created: 2026-12-26
 **Stopped At:** 04-02 task 4, waiting for the ruling of dispute 261. Team view: `.planning/CHECKLIST.md`
 **Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
+**Decided 26 Dec, 19:10 (Varad):** the website stays on demo data, no real testnet payments from the app for now. Piyush runs everything on chain: give him the commands, not Varad.
+
 **Next, in order:**
 1. Phase 4: 04-01 and 04-03 are done, merged into `varad` and deployed in mock mode (16:37: remote smoke 19 of 19, CORS for both frontends). 04-02 comes last.
    `main` has all three branches (pull requests 13 to 16): `varad` at `251827f`, `piyush` at `2a592ee`, `shreysh` at `f2bb3d5`. Foundry is not installed here; `forge test` ran through the npm package `@foundry-rs/forge`, outside the repo. The deployed backend still runs the build from 16:37.
