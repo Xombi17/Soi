@@ -7,21 +7,28 @@ import {
   encodeEventTopics,
   encodeFunctionResult,
   getAddress,
+  keccak256,
   parseAbi,
   parseAbiParameters,
+  stringToBytes,
+  toEventSelector,
   toHex,
   zeroAddress,
   zeroHash,
 } from "viem";
-import { generatePrivateKey } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getStatus } from "@/app/api/booking/[id]/route";
+import { POST as postDispute } from "@/app/api/booking/[id]/dispute/route";
+import { GET as getEvidence, POST as postEvidence } from "@/app/api/booking/[id]/evidence/route";
 import { POST as postBooking } from "@/app/api/booking/route";
 import { getChain } from "@/lib/chain";
 import { BOOKING_ABI } from "@/lib/chain/booking-abi";
 import { createLiveBooking } from "@/lib/chain/booking-live";
+import { evidenceMessage } from "@/lib/evidence-message";
 
+import { bookingReply } from "../../agent/test/tourist-concierge.fixture.mjs";
 import { createFakeUpstash } from "./fake-upstash";
 
 const RPC = "http://rpc.invalid";
@@ -40,8 +47,30 @@ const KLEROS = {
 const ACCEPTED = 2;
 const DISPUTED = 4;
 const RULED = 5;
+const RULED_TOPIC = toEventSelector("Ruled(bytes32,uint256,uint256,uint256)");
 
-type OnChain = { status: number; disputeId?: bigint; ruling?: bigint; logs?: Hex[] };
+type RulingLog = {
+  ruling: bigint;
+  payerPaid: bigint;
+  sellerPaid: bigint;
+  address?: Hex;
+  bookingId?: Hex;
+  transactionHash?: Hex | null;
+  blockHash?: Hex | null;
+  blockNumber?: Hex | null;
+  removed?: boolean;
+};
+
+type OnChain = {
+  status: number;
+  payer?: Hex;
+  termsHash?: Hex;
+  amount?: bigint;
+  disputeId?: bigint;
+  ruling?: bigint;
+  logs?: Hex[];
+  rulingLogs?: RulingLog[];
+};
 
 function fakeArbitrum() {
   const state = {
@@ -51,6 +80,7 @@ function fakeArbitrum() {
     deployed: true,
     /** Methods that fail as an unreachable RPC does; "*" is all of them. */
     failing: new Set<string>(),
+    rulingLogsUnavailable: false,
     /** Every request, in order. */
     requests: [] as { method: string; params: unknown[] }[],
   };
@@ -62,13 +92,13 @@ function fakeArbitrum() {
       abi: BOOKING_ABI,
       functionName: "bookings",
       result: [
-        zeroAddress,
-        zeroAddress,
+        found?.payer ?? (found ? SELLER : zeroAddress),
+        found ? SELLER : zeroAddress,
+        found?.amount ?? 0n,
         0n,
         0n,
         0n,
-        0n,
-        found ? TERMS_HASH : zeroHash,
+        found?.termsHash ?? (found ? TERMS_HASH : zeroHash),
         found?.disputeId ?? 0n,
         found?.ruling ?? 0n,
         found?.status ?? 0,
@@ -79,6 +109,22 @@ function fakeArbitrum() {
   function logs(filter: { address: Hex; topics: Hex[] }) {
     const id = filter.topics[1]!;
     const found = state.bookings.get(id);
+    if (filter.topics[0] === RULED_TOPIC) {
+      if (state.rulingLogsUnavailable) throw new Error(`could not fetch ${RPC}/secret-key`);
+      return (found?.rulingLogs ?? []).map((log, i) => ({
+        address: log.address ?? filter.address,
+        topics: [RULED_TOPIC, log.bookingId ?? id],
+        data: encodeAbiParameters(parseAbiParameters("uint256, uint256, uint256"), [
+          log.ruling, log.sellerPaid, log.payerPaid,
+        ]),
+        blockHash: log.blockHash === undefined ? TERMS_HASH : log.blockHash,
+        blockNumber: log.blockNumber === undefined ? toHex(FROM_BLOCK + i) : log.blockNumber,
+        transactionHash: log.transactionHash === undefined ? TX_HASH : log.transactionHash,
+        transactionIndex: "0x0",
+        logIndex: toHex(i),
+        removed: log.removed ?? false,
+      }));
+    }
     return (found?.logs ?? []).map((transactionHash, i) => ({
       address: filter.address,
       topics: encodeEventTopics({
@@ -171,21 +217,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function book(): Promise<Hex> {
+async function createTerms(amountUsdc = "1.00"): Promise<BookingResponse> {
   const res = await postBooking(
     new Request("http://test/api/booking", {
       method: "POST",
       body: JSON.stringify({
         itemRef: "Tour",
         seller: SELLER,
-        amountUsdc: "1.00",
+        amountUsdc,
         serviceTime: Math.floor(Date.now() / 1000) + 3600,
       }),
     }),
     undefined,
   );
   expect(res.status).toBe(200);
-  return ((await res.json()) as BookingResponse).bookingId;
+  return (await res.json()) as BookingResponse;
+}
+
+async function book(): Promise<Hex> {
+  return (await createTerms()).bookingId;
 }
 
 const status = (id: Hex) =>
@@ -248,6 +298,88 @@ describe("GET /api/booking/:id with BOOKING_MODE=live", () => {
     expect(await res.json()).toStrictEqual({ ...body, txHashes: [] });
   });
 
+  it.each([
+    [0n, 0n, 1_000_001n, "0.000000", "1.000001"],
+    [1n, 0n, 1_000_001n, "0.000000", "1.000001"],
+    [2n, 1_000_001n, 0n, "1.000001", "0.000000"],
+    [3n, 500_001n, 500_000n, "0.500001", "0.500000"],
+  ] as const)("returns the mined payout for ruling %s", async (ruling, payerPaid, sellerPaid, payer, seller) => {
+    const id = await book();
+    arbitrum.state.bookings.set(id, {
+      status: RULED,
+      amount: 1_000_001n,
+      ruling,
+      logs: [TX_HASH],
+      rulingLogs: [{ ruling, payerPaid, sellerPaid }],
+    });
+    const res = await status(id);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toStrictEqual({
+      status: "ruled",
+      disputeId: "0",
+      ruling: Number(ruling),
+      rulingPayout: { payerPaidUsdc: payer, sellerPaidUsdc: seller, txHash: TX_HASH },
+      txHashes: [TX_HASH],
+    });
+    expect(requested("eth_getLogs").at(-1)?.params).toEqual([
+      { address: BOOKING, topics: [RULED_TOPIC, id], fromBlock: toHex(FROM_BLOCK), toBlock: "latest" },
+    ]);
+  });
+
+  it("keeps the disputed status without looking up payout logs", async () => {
+    const id = await book();
+    arbitrum.state.bookings.set(id, {
+      status: DISPUTED,
+      rulingLogs: [{ ruling: 0n, payerPaid: 0n, sellerPaid: 1n }],
+    });
+    const res = await status(id);
+    expect(await res.json()).toStrictEqual({ status: "disputed", disputeId: "0", txHashes: [] });
+    expect(requested("eth_getLogs")).toHaveLength(1);
+  });
+
+  it.each<[string, Partial<RulingLog>]>([
+    ["another booking", { bookingId: TERMS_HASH }],
+    ["another contract", { address: SELLER }],
+    ["a different ruling", { ruling: 2n }],
+    ["amounts that do not sum to escrow", { payerPaid: 1n }],
+    ["a pending block", { blockNumber: null, blockHash: null }],
+    ["an earlier deployment block", { blockNumber: toHex(FROM_BLOCK - 1) }],
+    ["a missing transaction hash", { transactionHash: null }],
+    ["a malformed transaction hash", { transactionHash: "0x12" }],
+    ["a zero transaction hash", { transactionHash: zeroHash }],
+    ["a removed log", { removed: true }],
+  ])("omits the payout for %s", async (_, override) => {
+    const id = await book();
+    arbitrum.state.bookings.set(id, {
+      status: RULED,
+      ruling: 1n,
+      amount: 1_000_000n,
+      logs: [TX_HASH],
+      rulingLogs: [{ ruling: 1n, payerPaid: 0n, sellerPaid: 1_000_000n, ...override }],
+    });
+    expect(await (await status(id)).json()).toStrictEqual({
+      status: "ruled", disputeId: "0", ruling: 1, txHashes: [TX_HASH],
+    });
+  });
+
+  it.each(["duplicate logs", "failed log RPC"])("keeps the getter ruling with %s", async (failure) => {
+    const id = await book();
+    const log = { ruling: 3n, payerPaid: 500_000n, sellerPaid: 500_000n };
+    arbitrum.state.bookings.set(id, {
+      status: RULED,
+      ruling: 3n,
+      amount: 1_000_000n,
+      logs: [TX_HASH],
+      rulingLogs: [log, { ...log, transactionHash: TERMS_HASH }],
+    });
+    arbitrum.state.rulingLogsUnavailable = failure === "failed log RPC";
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await (await status(id)).json()).toStrictEqual({
+      status: "ruled", disputeId: "0", ruling: 3, txHashes: [TX_HASH],
+    });
+    expect(logged.mock.calls.join()).not.toContain("secret-key");
+  });
+
   it("is CHAIN_ERROR, never none, when the RPC is down, and logs no URL", async () => {
     const id = await book();
     arbitrum.state.failing.add("*");
@@ -259,6 +391,75 @@ describe("GET /api/booking/:id with BOOKING_MODE=live", () => {
     expect(await res.json()).toMatchObject({ error: { code: "CHAIN_ERROR" } });
     expect(logged.mock.calls.join()).not.toContain("rpc.invalid");
   });
+});
+
+it("takes a signed claim through dispute preparation, ruling reconciliation and the Telegram reply", async () => {
+  const { bookingId, termsHash } = await createTerms("1.000001");
+  const payer = privateKeyToAccount(generatePrivateKey());
+  const offered: OnChain = { status: ACCEPTED, amount: 1_000_001n, payer: payer.address, termsHash };
+  arbitrum.state.bookings.set(bookingId, offered);
+
+  const text = "The booking was accepted, but the service did not take place.";
+  const expiresAt = Math.floor(Date.now() / 1000) + 120;
+  const message = evidenceMessage({
+    chainId: 421614,
+    contract: BOOKING,
+    bookingId,
+    evidenceHash: keccak256(stringToBytes(text)),
+    expiresAt,
+  });
+  const headers = {
+    "X-Evidence-Expires-At": String(expiresAt),
+    "X-Evidence-Signature": await payer.signMessage({ message }),
+  };
+  const context = { params: Promise.resolve({ id: bookingId }) };
+  const endpoint = `http://test/api/booking/${bookingId}`;
+  const sendEvidence = () =>
+    postEvidence(new Request(`${endpoint}/evidence`, {
+      method: "POST", body: JSON.stringify({ text }), headers,
+    }), context);
+  const accepted = await sendEvidence();
+  expect(accepted.status).toBe(200);
+  const { evidenceUri } = await accepted.json();
+  expect(await (await sendEvidence()).json()).toEqual({ evidenceUri });
+  const evidence = await getEvidence(new Request(evidenceUri), context);
+  expect(await evidence.json()).toMatchObject({ description: expect.stringContaining(`> ${text}`) });
+
+  const dispute = await postDispute(new Request(`${endpoint}/dispute`, {
+    method: "POST", body: JSON.stringify({ evidenceUri }),
+  }), context);
+  expect(dispute.status).toBe(200);
+  const { arbitrationCost, tx } = await dispute.json();
+  expect(arbitrationCost).toBe(COST.toString());
+  expect(tx).toMatchObject({ chainId: 421614, to: BOOKING, value: COST.toString() });
+  expect(decodeFunctionData({ abi: BOOKING_ABI, data: tx.data })).toEqual({
+    functionName: "dispute", args: [bookingId, evidenceUri],
+  });
+
+  arbitrum.state.bookings.set(bookingId, { ...offered, status: DISPUTED, disputeId: 42n });
+  expect(await (await status(bookingId)).json()).toEqual({
+    status: "disputed", disputeId: "42", txHashes: [],
+  });
+
+  arbitrum.state.bookings.set(bookingId, {
+    ...offered,
+    status: RULED,
+    disputeId: 42n,
+    ruling: 3n,
+    logs: [TX_HASH],
+    rulingLogs: [{ ruling: 3n, sellerPaid: 500_000n, payerPaid: 500_001n }],
+  });
+  const ruled = await status(bookingId);
+  expect(ruled.status).toBe(200);
+  expect(bookingReply(await ruled.json(), bookingId)).toBe([
+    `Protected Booking ${bookingId}`,
+    "Status: ruled",
+    "Dispute ID: 42",
+    "Ruling: 3",
+    "Buyer payout: 0.500001 USDC",
+    "Seller payout: 0.500000 USDC",
+    `Ruling transaction: ${TX_HASH}`,
+  ].join("\n"));
 });
 
 const ID: Hex = `0x${"1d".repeat(32)}`;
@@ -285,6 +486,7 @@ describe("getBooking", () => {
 
   it("gives the terms hash, which is zero for no booking", async () => {
     await expect(read({ status: ACCEPTED })).resolves.toMatchObject({ termsHash: TERMS_HASH });
+    await expect(read({ status: ACCEPTED })).resolves.toMatchObject({ payer: SELLER });
     await expect(client().getBooking(`0x${"2e".repeat(32)}`)).resolves.toStrictEqual({
       status: "none",
       termsHash: zeroHash,
@@ -292,10 +494,20 @@ describe("getBooking", () => {
     });
   });
 
+  it("reads the payer for authorization without scanning logs", async () => {
+    arbitrum.state.bookings.set(ID, { status: RULED, logs: [TX_HASH] });
+    await expect(client().getBooking(ID, { includeTxHashes: false })).resolves.toMatchObject({
+      payer: SELLER,
+      txHashes: [],
+    });
+    expect(requested("eth_getLogs")).toEqual([]);
+  });
+
   it("gives dispute id 0 and no ruling while disputed", async () => {
     await expect(read({ status: DISPUTED, ruling: 2n })).resolves.toStrictEqual({
       status: "disputed",
       disputeId: 0n,
+      payer: SELLER,
       termsHash: TERMS_HASH,
       txHashes: [],
     });
@@ -306,6 +518,7 @@ describe("getBooking", () => {
       status: "ruled",
       disputeId: 0n,
       ruling: 0,
+      payer: SELLER,
       termsHash: TERMS_HASH,
       txHashes: [],
     });

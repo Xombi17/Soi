@@ -52,7 +52,7 @@ function Review({ id }: { id: ItemId }) {
     if (!(start > Date.now())) return;
     setSent(true);
     router.push(`/bookings/${hold(id, start, payWith)}`);
-    toast("Demo booking held", "calendar");
+    toast("Practice booking held", "calendar");
   };
   const payInUsdc = () => { setPayWith("USDC"); toast(`Paying with ${TOKENS.USDC.name}`, "wallet"); };
   const join = () => { connect(); toast("Wallet connected", "wallet"); };
@@ -93,7 +93,7 @@ function Review({ id }: { id: ItemId }) {
         </section>
       </main>
       <WalletSheet open={asking} title={`Approve ${pay}?`} confirm="Approve" onConfirm={approve} onDecline={() => { setAsking(false); setDeclined(true); }}>
-        <p>This stands in for your wallet app. {swapped && `Your ${payWith} is swapped to ${price} first (simulated). `}It holds a simulated payment for the {item.name.toLowerCase()}, and nothing leaves your wallet.{swapped && " Refunds come back as USDC."}</p>
+        <p>Hold {price} for this practice booking. {swapped && `${payWith} converts to USDC in the practice wallet. `}No funds leave your wallet.{swapped && " Refunds come back as USDC."}</p>
       </WalletSheet>
     </Screen>
   );

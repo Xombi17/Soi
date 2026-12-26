@@ -72,7 +72,7 @@ export default function DemoPay() {
   const problem =
     expired ? { t: "This price has run out", d: "Nothing was sent. Get a new price to continue.", a: <button className="btn ink" onClick={() => { requote(); setDeclined(false); }}>Get a new price</button> }
     : !wallet.connected ? null
-    : s === "network" ? { t: "Your wallet is on Base", d: "This payment uses Optimism. Nothing was sent.", a: <button className="btn ink" onClick={() => { clearProblem(); toast("Demo wallet now on Optimism", "network"); }}>Switch to Optimism</button> }
+    : s === "network" ? { t: "Your wallet is on Base", d: "This payment uses Optimism. Nothing was sent.", a: <button className="btn ink" onClick={() => { clearProblem(); toast("Wallet switched to Optimism", "network"); }}>Switch to Optimism</button> }
     : (s === "usdc" || !swapped) && have < order.usdcMicro ? { t: `You need ${usdc(order.usdcMicro - have)} more USDC`, d: `You have ${format(have, "USDC")}. Nothing was sent.`, a: <Link className="btn ink" href="/top-up">Top up</Link> }
     : payWith !== "USDC" && !canCover(balances[payWith], order.usdcMicro, payWith) ? { t: `You need ${format(tokensFor(order.usdcMicro, payWith) - balances[payWith], payWith, true)} more ${payWith}`, d: `You have ${format(balances[payWith], payWith)} ${payWith}. Nothing was sent.`, a: <button className="btn ink" onClick={payInUsdc}>Pay with USDC</button> }
     : s === "eth" || !wallet.hasGas ? { t: "You need a little ETH", d: "Optimism's network fee is paid in ETH, not USDC. Nothing was sent.", a: <Link className="btn ink" href="/top-up#gas">Get ETH</Link> }
@@ -81,18 +81,18 @@ export default function DemoPay() {
 
   const approve = () => {
     spend(order.usdcMicro, payWith);
-    log({ icon: "cup", title: "Demo café", note: "Quick Pay, simulated", micro: -order.usdcMicro, satang: order.satang, paid: swapped ? pay : undefined });
+    log({ icon: "cup", title: "Test café", note: "Practice payment", micro: -order.usdcMicro, satang: order.satang, paid: swapped ? pay : undefined });
     setPhase("approved");
   };
   const refund = () => {
     deposit(order.usdcMicro, false);
-    log({ icon: "rate", title: "Refund from Demo café", note: "Shop payout failed", micro: order.usdcMicro });
+    log({ icon: "rate", title: "Refund from Test café", note: "Shop payout failed", micro: order.usdcMicro });
     setPhase("refunded");
   };
   const dialog = (
     <dialog ref={sheet} className="sheet" onCancel={(e) => { e.preventDefault(); setDeclined(true); setPhase("review"); }} aria-labelledby="ask">
       <h2 id="ask">Approve {pay}?</h2>
-      <p>This stands in for your wallet app. {swapped && `Your ${payWith} is swapped to ${price} first (simulated). `}It approves a simulated payment of {baht(order.satang)} THB, and nothing leaves your wallet.</p>
+      <p>Approve a ฿{baht(order.satang)} practice payment. {swapped && `${payWith} converts to ${price} in the practice wallet. `}No funds leave your wallet.</p>
       <button className="btn go" onClick={approve}>Approve</button>
       <button className="btn line" onClick={() => { setDeclined(true); setPhase("review"); }}>Decline</button>
     </dialog>
@@ -103,8 +103,8 @@ export default function DemoPay() {
       <Bar title="Review payment" back="/scan" here="scan" />
       <main>
         <section className="split-lead">
-          <div className="shop"><i aria-hidden><Icon name="cup" /></i><p><b>Demo café</b><span>From a test QR, not a real shop</span></p></div>
-          <div className="price"><h1 key={order.expiresAt} className={order.expiresAt !== firstQuote ? "pop" : undefined}><span className="sr">{baht(order.satang)} Thai baht</span><span aria-hidden>฿{baht(order.satang)}</span></h1><p>{price}{swapped && <span className="tk-also">Paid with {pay} (simulated swap)</span>}</p><Art src={cup} first sizes="(min-width: 56rem) 15rem, clamp(5.5rem, 27vw, 8rem)" /></div>
+          <div className="shop"><i aria-hidden><Icon name="cup" /></i><p><b>Test café</b><span>Test QR</span></p></div>
+          <div className="price"><h1 key={order.expiresAt} className={order.expiresAt !== firstQuote ? "pop" : undefined}><span className="sr">{baht(order.satang)} Thai baht</span><span aria-hidden>฿{baht(order.satang)}</span></h1><p>{price}{swapped && <span className="tk-also">Pay with {pay}</span>}</p><Art src={cup} first sizes="(min-width: 56rem) 15rem, clamp(5.5rem, 27vw, 8rem)" /></div>
         </section>
         <section className="split-body">
           <Rows rows={[
@@ -131,7 +131,7 @@ export default function DemoPay() {
   const mark = (i: number): Step["state"] => (at > i ? "done" : phase === "failed" ? "stopped" : at === i ? "now" : "next");
   const [title, body]: [string, ReactNode] = {
     approved: ["Processing", null], received: ["Processing", null], payout: ["Processing", null],
-    done: ["Demo complete", <><p>The shop payout was simulated. No money reached a shop.</p><Link className="btn paper wide" href="/receipt">See demo receipt <Icon name="go" /></Link></>],
+    done: ["Practice payment complete", <><p>No money was sent to the shop.</p><Link className="btn paper wide" href="/receipt">View receipt <Icon name="go" /></Link></>],
     failed: [left > 0 ? "Payout stopped" : "Refund ready", <>
       <p>{left > 0 ? <>The contract is holding your USDC. You can take it back in <b className="tick">{clock(left)}</b>.</> : "The money goes straight back to the wallet you paid from."}{swapped && ` The refund comes back as USDC, not ${payWith}.`}</p>
       <button className="btn paper wide" disabled={left > 0} onClick={refund}>{left > 0 && <span className="spin" aria-hidden />}Refund {price}</button></>],
@@ -147,7 +147,7 @@ export default function DemoPay() {
           {phase !== "refunded" && <Track steps={[
             { title: "Approved in your wallet", note: pay, state: mark(0) },
             { title: "USDC received", note: "Held by the contract", state: mark(1) },
-            { title: phase === "failed" ? "Shop payout failed" : "Simulating baht payout", note: `฿${baht(order.satang)}`, state: mark(2) },
+            { title: phase === "failed" ? "Shop payout failed" : "Checking test payout", note: `฿${baht(order.satang)}`, state: mark(2) },
           ]} />}
           <div key={phase} className="after">{body}</div>
         </section>

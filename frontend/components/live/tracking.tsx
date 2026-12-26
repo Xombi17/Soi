@@ -117,7 +117,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
     title = "Payment confirmed";
     body = <>
       <p>{receipt.usdc} test USDC on Optimism Sepolia.</p>
-      <p>฿{receipt.thb} simulated payout.</p>
+      <p>No baht was sent to the shop.</p>
       {payment.scannedPromptPay && <p>Scanned PromptPay · {payment.scannedPromptPay}</p>}
       <details>
         <summary>Transaction details</summary>
@@ -138,7 +138,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
     title = "Still waiting";
     body = <>
       <p>{refund.status === CHAIN_STATUS.Settled ? "The payment is settled. Try again to get your receipt."
-        : refund.owed ? "The shop payout has not finished. The contract is holding your USDC."
+        : refund.owed ? "The test payout is pending. The contract still holds your test USDC."
         : "We could not finish checking this payment."}</p>
       <button className="btn paper wide" disabled={refund.busy} onClick={tryAgain}>Try again</button>
       {refund.controls}
@@ -163,7 +163,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
           {!done && status !== "refunded" && status !== "expired" && <Track steps={[
             { title: "Approved in your wallet", note: price, state: mark(0) },
             { title: "USDC received", note: "Held by the contract", state: mark(1) },
-            { title: stuck ? "Shop payout not finished" : "Simulating baht payout", note: `฿${baht(payment.satang)}`, state: mark(2) },
+            { title: stuck ? "Test payout pending" : "Checking test payout", note: `฿${baht(payment.satang)}`, state: mark(2) },
           ]} />}
           <div key={title} className="after">
             {body}

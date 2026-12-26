@@ -32,8 +32,10 @@ export interface TreasuryClient {
 
 export type ChainBooking = {
   status: BookingStatus;
+  payer?: Hex;
   disputeId?: bigint;
   ruling?: number;
+  rulingPayout?: { payerPaid: bigint; sellerPaid: bigint; txHash: Hex };
   /** The mock leaves it out: nothing is offered there. Live always sets it, zero for status none. */
   termsHash?: Hex;
   txHashes: Hex[];
@@ -55,7 +57,7 @@ export type ChainOffer = {
 export interface BookingClient {
   readonly chainId: number;
   readonly contract: Hex;
-  getBooking(id: Hex): Promise<ChainBooking>;
+  getBooking(id: Hex, options?: { includeTxHashes?: boolean }): Promise<ChainBooking>;
   getOffer(id: Hex): Promise<ChainOffer>;
   arbitrationCost(extraData: Hex): Promise<bigint>;
 }

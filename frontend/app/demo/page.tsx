@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
       ) : valid ? (
         <Demo id={order.toLowerCase() as `0x${string}`} />
       ) : (
-        <main><h1>Invalid order link</h1><Link href="/demo">See the example payment</Link></main>
+        <main><h1>Invalid order link</h1><Link href="/demo">View testnet activity</Link></main>
       )}
     </Screen>
   );

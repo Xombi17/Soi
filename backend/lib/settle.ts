@@ -1,5 +1,5 @@
-// Spec 3.3. Every step is safe to repeat: the chain status says where to resume, and the store
-// only guarantees that an order has one payout record.
+// Spec 3.3. The chain status says where to resume. The store keeps the verified payment and
+// guarantees that an order has one payout record.
 import { randomUUID } from "node:crypto";
 
 import type { Hex, OrderResponse, SettleRequest, SettleResponse } from "@ethcm/api";
@@ -27,28 +27,46 @@ export type SettleDeps = {
 type ReadDeps = Pick<SettleDeps, "chain" | "store">;
 
 type Payout = { ref: string; transRefHash: Hex };
+type ReceiptOrder = Pick<StoredOrder["quote"], "orderId" | "thbSatang" | "tokenAmount"> & {
+  thbPerUsdc: string;
+};
+type VerifiedPayment = ReceiptOrder & { paymentTx: Hex };
 
 const paymentTxKey = (orderId: Hex) => `${orderKey(orderId)}:paymentTx`;
+const verifiedPaymentKey = (orderId: Hex) => `${orderKey(orderId)}:verifiedPayment`;
 export const payoutKey = (orderId: Hex) => `payout:${orderId}`;
 
 const isFinal = (status: ChainOrderStatus) => status === "settled" || status === "refunded";
 
-async function loadOrder(store: Store, orderId: string): Promise<StoredOrder> {
+function checkedId(orderId: string): Hex {
   // Checked here because the id becomes part of a store key.
   const id = bytes32.safeParse(orderId);
-  const order = id.success ? await store.get<StoredOrder>(orderKey(id.data)) : null;
+  if (!id.success) throw new ApiException("TX_NOT_FOUND", "unknown order");
+  return id.data;
+}
+
+async function loadQuote(store: Store, id: Hex): Promise<StoredOrder> {
+  const order = await store.get<StoredOrder>(orderKey(id));
   if (!order) throw new ApiException("TX_NOT_FOUND", "unknown order");
   return order;
 }
 
-async function view({ chain, store }: ReadDeps, order: StoredOrder): Promise<OrderResponse> {
-  const { orderId, thbSatang, tokenAmount } = order.quote;
+function receiptOrder({ quote, rate }: StoredOrder): ReceiptOrder {
+  const { orderId, thbSatang, tokenAmount } = quote;
+  return { orderId, thbSatang, tokenAmount, thbPerUsdc: rate.thbPerUsdc };
+}
+
+async function view(
+  { chain, store }: ReadDeps,
+  { orderId, thbSatang, tokenAmount, thbPerUsdc }: ReceiptOrder,
+  verifiedTx?: Hex,
+): Promise<OrderResponse> {
   const { status } = await chain.treasury.getOrder(orderId);
   if (status === "none") return { status: "quoted" };
   if (status !== "settled") return { status };
 
   const payout = await store.get<Payout>(payoutKey(orderId));
-  const paymentTx = await store.get<Hex>(paymentTxKey(orderId));
+  const paymentTx = verifiedTx ?? (await store.get<Hex>(paymentTxKey(orderId)));
   if (!payout || !paymentTx) return { status };
 
   return {
@@ -57,7 +75,7 @@ async function view({ chain, store }: ReadDeps, order: StoredOrder): Promise<Ord
       ref: payout.ref,
       thb: formatDecimal(BigInt(thbSatang), 2),
       usdc: formatDecimal(BigInt(tokenAmount), 6),
-      rate: order.rate.thbPerUsdc,
+      rate: thbPerUsdc,
       txHash: paymentTx,
       transRefHash: payout.transRefHash,
     },
@@ -84,9 +102,9 @@ async function payoutOnce(store: Store, orderId: Hex): Promise<Payout> {
 }
 
 // Kept for the acceptance checks only: losing one must never block a receipt.
-async function remember(store: Store, key: string, txHash: Hex): Promise<void> {
+async function remember({ chain, store }: ReadDeps, key: string, txHash: Hex): Promise<void> {
   try {
-    await store.set(key, txHash, { ex: ORDER_TTL_SECONDS });
+    await store.set(key, txHash, chain.mode === "mock" ? { ex: ORDER_TTL_SECONDS } : undefined);
   } catch {
     console.warn("could not store a settlement tx hash");
   }
@@ -119,24 +137,23 @@ async function advance({ chain, store }: ReadDeps, orderId: Hex): Promise<void> 
   if (status === "paid") {
     const tx = await write(chain, orderId, () => treasury.markProcessing(orderId));
     if (tx === null) return;
-    await remember(store, `${orderKey(orderId)}:processingTx`, tx);
+    await remember({ chain, store }, `${orderKey(orderId)}:processingTx`, tx);
   }
 
   const { transRefHash } = await payoutOnce(store, orderId);
   const tx = await write(chain, orderId, () =>
     treasury.recordSettlement(orderId, transRefHash),
   );
-  if (tx !== null) await remember(store, `${orderKey(orderId)}:settlementTx`, tx);
+  if (tx !== null) await remember({ chain, store }, `${orderKey(orderId)}:settlementTx`, tx);
 }
 
-export async function settleOrder(
-  deps: SettleDeps,
-  { orderId, txHash }: SettleRequest,
-): Promise<SettleResponse> {
-  const { chain, store, now } = deps;
-  const order = await loadOrder(store, orderId);
+async function verifyAndStore(
+  { chain, store, now }: SettleDeps,
+  orderId: Hex,
+  paymentTx: Hex,
+): Promise<VerifiedPayment> {
+  const order = await loadQuote(store, orderId);
   const { quote } = order;
-  const paymentTx = txHash.toLowerCase() as Hex;
 
   try {
     await chain.treasury.verifyPayment(paymentTx, {
@@ -155,23 +172,51 @@ export async function settleOrder(
     if (tooLate) throw new ApiException("QUOTE_EXPIRED", "the quote expired with no payment");
     throw e;
   }
-  await store.set(paymentTxKey(quote.orderId), paymentTx, { nx: true, ex: ORDER_TTL_SECONDS });
+  const key = verifiedPaymentKey(orderId);
+  const record = { ...receiptOrder(order), paymentTx } satisfies VerifiedPayment;
+  await store.set(key, record, {
+    nx: true,
+    // Mock chain state expires, so its recovery record must expire too.
+    ...(chain.mode === "mock" ? { ex: ORDER_TTL_SECONDS } : {}),
+  });
+  // A concurrent writer or a retry of SET NX can win. Use the stored record in either case.
+  const verified = await store.get<VerifiedPayment>(key);
+  if (!verified) throw new Error("verified payment record was not stored");
+  return verified;
+}
 
-  const lock = `${orderKey(quote.orderId)}:settle`;
+export async function settleOrder(
+  deps: SettleDeps,
+  { orderId, txHash }: SettleRequest,
+): Promise<SettleResponse> {
+  const { store } = deps;
+  const id = checkedId(orderId);
+  const paymentTx = txHash.toLowerCase() as Hex;
+  const verified =
+    (await store.get<VerifiedPayment>(verifiedPaymentKey(id))) ??
+    (await verifyAndStore(deps, id, paymentTx));
+  if (verified.paymentTx !== paymentTx) {
+    throw new ApiException("TX_NOT_FOUND", "no matching payment in that transaction");
+  }
+
+  const lock = `${orderKey(id)}:settle`;
   const token = randomUUID();
   const taken = await store.set(lock, token, { nx: true, ex: LOCK_SECONDS });
   // The Redis client retries, so the write can land and its reply be lost: the retry then says no.
-  if (!taken && (await store.get<string>(lock)) !== token) return view(deps, order);
+  if (!taken && (await store.get<string>(lock)) !== token) return view(deps, verified, paymentTx);
 
   try {
-    await advance(deps, quote.orderId);
+    await advance(deps, id);
   } finally {
     // The lock expires by itself, so failing to release it must not replace the outcome.
     await store.releaseLock(lock, token).catch(() => {});
   }
-  return view(deps, order);
+  return view(deps, verified, paymentTx);
 }
 
 export async function orderStatus(deps: ReadDeps, orderId: string): Promise<OrderResponse> {
-  return view(deps, await loadOrder(deps.store, orderId));
+  const id = checkedId(orderId);
+  const verified = await deps.store.get<VerifiedPayment>(verifiedPaymentKey(id));
+  if (verified) return view(deps, verified, verified.paymentTx);
+  return view(deps, receiptOrder(await loadQuote(deps.store, id)));
 }

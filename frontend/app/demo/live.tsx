@@ -36,7 +36,7 @@ function Bank() {
     && slip.verified === true && slip.amountMatches === true && slip.amountThb === "1.00";
   return (
     <section id="bank-sandbox">
-      <span className={styles.tag}>04 / KBank sandbox</span>
+      <span className={styles.tag}>KBank sandbox</span>
       <h2>Verify a sample slip</h2>
       <p>This checks a separate test slip against the bank’s sandbox. It cannot prove a shop was paid.</p>
       <Rows rows={[
@@ -67,9 +67,9 @@ function Payment({ id }: { id: Hex }) {
   const settlementTx = matches && isHash(record.settlementTx) ? record.settlementTx : undefined;
   return (
     <section>
-      <span className={styles.tag}>02 / Optimism Sepolia</span>
+      <span className={styles.tag}>Optimism Sepolia</span>
       <h2>Trace a payment</h2>
-      <p>Test USDC moves on the network. The shop payout stays simulated.</p>
+      <p>Test USDC moves on Optimism Sepolia. No baht is sent to the shop.</p>
       {receipt ? <>
         <Rows rows={[
           ["rate", "Shop amount", `฿${receipt.thb}`],
@@ -92,7 +92,7 @@ function Payment({ id }: { id: Hex }) {
         ["Payment transaction", paymentTx, paymentTx && txUrl(paymentTx)],
         ["Processing transaction", processingTx, processingTx && txUrl(processingTx)],
         ["Settlement transaction", settlementTx, settlementTx && txUrl(settlementTx)],
-        ["Simulated payout hash", matches ? record.transRefHash : undefined],
+        ["Payout record hash", matches ? record.transRefHash : undefined],
       ]} />
     </section>
   );
@@ -132,7 +132,7 @@ const Proof = ({ tx, children }: { tx: Hex; children: string }) => <a href={book
 function Story() {
   return (
     <section id="kleros">
-      <span className={styles.tag}>01 / Arbitrum Sepolia</span>
+      <span className={styles.tag}>Arbitrum Sepolia</span>
       <h2>An agent books, then disputes</h2>
       <p>Dispute 265. Our agent paid for a tour, was told it did not happen, and got its money back through a Kleros court.</p>
       <Track steps={[
@@ -143,7 +143,7 @@ function Story() {
         { title: "The court ruled", state: "done", note: <Proof tx={AGENT_TX.ruling}>View the ruling</Proof> },
         { title: "1 test USDC came back", state: "done" },
       ]} />
-      <p>The agent follows fixed rules and is not an AI model. The report is a sample we wrote, and both wallets are ours.</p>
+      <p>The agent follows fixed rules. The team wrote the sample report and controlled both wallets.</p>
       <p>On this test network, one AI juror has cast every vote in our disputes so far.</p>
       <Case id={AGENT_BOOKING} label="Agent booking" expectedRuling={2} proof={false} />
     </section>
@@ -155,8 +155,8 @@ export function Demo({ id }: { id: Hex }) {
     <main className={styles.demo}>
       <header>
         <div>
-          <h1>See Soi in action<Dot /></h1>
-          <p>Explore test payments and real testnet disputes without connecting a wallet.</p>
+          <h1>Testnet activity<Dot /></h1>
+          <p>View payments, bookings and disputes without connecting a wallet.</p>
         </div>
         <Art src={passes} first sizes="(min-width: 48rem) 15rem, 22vw" />
       </header>
@@ -164,8 +164,8 @@ export function Demo({ id }: { id: Hex }) {
       <div className={styles.columns}>
         <Payment id={id} />
         <section>
-          <span className={styles.tag}>03 / Arbitrum Sepolia</span>
-          <h2>Two more disputes</h2>
+          <span className={styles.tag}>Arbitrum Sepolia</span>
+          <h2>Booking disputes</h2>
           <p>Kleros resolves disputes on protected bookings. Test USDC stays in escrow until release or a ruling. PromptPay checkout uses a separate payment flow.</p>
           <Case id="0x2f269ab924cd90e28ad27e45bc97b234de36b799e755f8f9550c3b5f984fc756" label="Protected booking" expectedRuling={1} />
           <div className={styles.case}>

@@ -7,13 +7,15 @@ export const BOOKING_ABI = parseAbi([
   "function accept(bytes32 bookingId)",
   "function bookings(bytes32 bookingId) view returns (address payer, address seller, uint256 amount, uint64 serviceTime, uint64 acceptDeadline, uint64 complaintWindow, bytes32 termsHash, uint256 disputeId, uint256 ruling, uint8 status)",
   "event BookingStatusChanged(bytes32 indexed bookingId, uint8 status)",
+  "event Ruled(bytes32 indexed bookingId, uint256 ruling, uint256 sellerPaid, uint256 payerPaid)",
 ]);
 
 export function bookingFields(result: ReadContractReturnType<typeof BOOKING_ABI, "bookings">) {
-  const [, seller, amount, serviceTime, acceptDeadline, complaintWindow, termsHash, ...rest] =
+  const [payer, seller, amount, serviceTime, acceptDeadline, complaintWindow, termsHash, ...rest] =
     result;
   const [disputeId, ruling, status] = rest;
   return {
+    payer,
     seller,
     amount,
     serviceTime,

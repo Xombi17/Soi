@@ -17,9 +17,6 @@ import "./how.css";
 import "./two-modes.css";
 
 const LIVE = QUICKPAY === "live";
-const LAST = BOOKING === "live"
-  ? LIVE ? "Pay for coffee or book a cooking class with test USDC." : "Pay for coffee with demo funds, or book a cooking class with test USDC."
-  : LIVE ? "Pay for coffee with test USDC, or try booking a cooking class on made-up money." : "Pay for coffee or book a cooking class with demo funds.";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -35,15 +32,15 @@ export default function Landing() {
               <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
               <p>Scan a Thai QR or protect a booking, and pay in USDC.</p>
               <div className="hero-act">
-                <Link className="btn go" href={LIVE && BOOKING === "live" ? "/demo" : "/wallet"}>Try the demo <Icon name="out" /></Link>
+                <Link className="btn go" href={LIVE && BOOKING === "live" ? "/demo" : "/wallet"}>{LIVE && BOOKING === "live" ? "View transactions" : "Open wallet"} <Icon name="out" /></Link>
                 <a className="btn line" href="#how">How it works</a>
               </div>
-              <p className="mono">Shop payouts are simulated.</p>
+              <p className="mono">No money is sent to shops</p>
             </Reveal>
           </WalletHero>
 
           <section className="band local" id="features" data-place="local">
-            <Reveal><h2 data-scan>Made for travellers. Spend like a local<Dot /></h2></Reveal>
+            <Reveal><h2 data-scan>Scan to pay or book ahead<Dot /></h2></Reveal>
             <Bits />
           </section>
 
@@ -61,8 +58,8 @@ export default function Landing() {
           <Reveal as="section" className="last">
             <div className="last-words">
               <h2><span>Next stop</span> Chiang Mai</h2>
-              <p>{LAST}</p>
-              <Link className="btn" href="/wallet">Open demo wallet <Icon name="out" /></Link>
+              <p>Try a coffee payment or a cooking class booking with test funds</p>
+              <Link className="btn" href="/wallet">Open wallet <Icon name="out" /></Link>
             </div>
             <div className="last-art">
               <Picture src={street} sizes="(min-width: 56rem) min(58.8vw, 1100px), min(94vw, 495px)" />
@@ -86,8 +83,8 @@ export default function Landing() {
                   <li><a href="#faq">FAQ</a></li>
                 </ul>
               </nav>
-              <nav aria-labelledby="footer-demo">
-                <h2 id="footer-demo">Demo</h2>
+              <nav aria-labelledby="footer-app">
+                <h2 id="footer-app">Use Soi</h2>
                 <ul>
                   <li><Link href="/wallet">Wallet</Link></li>
                   <li><Link href="/scan">Scan to pay</Link></li>
@@ -99,7 +96,7 @@ export default function Landing() {
           </div>
           <div className="site-foot-meta">
             <p>Made for ETHChiangMai 2026</p>
-            <p>This is a prototype, not a licensed payment service. No money reaches a shop.</p>
+            <p>Test payments only</p>
           </div>
         </footer>
       </div>

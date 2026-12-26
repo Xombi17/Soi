@@ -18,8 +18,8 @@ function words(spot: Spot, story: Story | undefined, flow: FlowId, phone: boolea
   const real = story?.kind === "real";
   if (spot === "traveller") return ["Pays with USDC"];
   if (spot === "safe") return [money];
-  if (spot === "payout") return phone ? ["Sends baht to the shop"] : ["Sends baht", "to the shop"];
-  if (spot === "seller") return [flow === "pay" ? "Gets normal baht" : "Gets paid after"];
+  if (spot === "payout") return phone ? ["Records a test payout"] : ["Records a", "test payout"];
+  if (spot === "seller") return [flow === "pay" ? "No baht sent" : "Gets paid after"];
   if (spot === "jurors") return ["Kleros court"];
   if (flow === "book") return ["Asks for", real ? "a booking" : "a scooter"];
   return story?.satang !== undefined ? [`${bahtText(story.satang)} =`, usdcText(story.usdc)] : ["Baht price", "in USDC"];

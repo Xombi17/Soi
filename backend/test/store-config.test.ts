@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { keccak256, stringToBytes } from "viem";
 
-import { addEvidence, bookingTerms, createBooking, readEvidence } from "@/lib/booking";
+import { bookingTerms, createBooking, readEvidence } from "@/lib/booking";
 import { getBookingStore, getStore } from "@/lib/store";
 
 import { createFakeUpstash } from "./fake-upstash";
@@ -131,14 +132,14 @@ describe("getBookingStore", () => {
       { itemRef: "Tour", seller: SELLER, amountUsdc: "1.00", serviceTime: 2000 },
       base,
     );
-    const { evidenceUri } = await addEvidence(getBookingStore(), bookingId, "late", base);
+    const hash = keccak256(stringToBytes("late"));
+    await getBookingStore().set(`booking:${bookingId}:evidence:${hash}`, "late");
     await getStore().set("k", "v");
 
     clearStores();
     chain.treasury = { chainId: 11155420, contract: `0x${"9".repeat(40)}` };
     vi.stubEnv("BOOKING_ADDRESS", `0x${"8".repeat(40)}`);
 
-    const hash = new URL(evidenceUri).searchParams.get("e");
     await expect(bookingTerms(getBookingStore(), bookingId)).resolves.toContain(bookingId);
     await expect(readEvidence(getBookingStore(), bookingId, hash)).resolves.toMatchObject({
       description: expect.stringContaining("late"),
