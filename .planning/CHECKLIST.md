@@ -9,7 +9,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 - [x] Make two Arbitrum Sepolia wallets: payer with 3 test USDC and 0.005 ETH, seller with a little ETH
 - [x] Get `varad` into `mergedTest`, then `main`: the others need phase 4 and `@ethcm/contracts`
 - [ ] Ask the Kleros sponsor: does a testnet court 8 ruling count, or an open dispute on court 34?
-- [ ] Put Quick Pay on testnet on the deployed backend (booking is live there already)
+- [x] Put Quick Pay on testnet on the deployed backend (booking is live there already)
 - [ ] Agent script on testnet, after booking works
 
 **Piyush**
