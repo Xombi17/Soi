@@ -15,11 +15,11 @@ created: 2026-12-26
 ## Progress
 
 **Phases Complete:** 2
-**Current Plan:** 03-03, task 3 (blocked on Piyush's contract and test ETH)
+**Current Plan:** 03-03, task 3 (code done; Varad runs the payment)
 
 ## Session Continuity
 
-**Stopped At:** Before 03-03 task 3
+**Stopped At:** 03-03 task 3, waiting for the output of `pay-testnet.mjs`. Team view: `.planning/CHECKLIST.md`
 **Resume File:** .planning/workstreams/backend/phases/03-real-optimism-client-settle-sequence-redis-lock-deploy-to-ve/03-03-PLAN.md
 
 **Next, in order:**
@@ -33,4 +33,3 @@ created: 2026-12-26
 
 **Deploying:** Vercel project `ethchiangmai-api`, root directory `backend`, GitHub disconnected. Deploy from a clean worktree at the repo root with `vercel link --yes --project ethchiangmai-api`, then `vercel deploy --prod --yes`. `vercel link` edits `.gitignore` and may add a root `vercel.json`: discard both. After a deploy wait about 30 seconds before `smoke.sh URL` (from a checkout with packages installed): the old deployment still answers some requests at first.
 
-Pull request 5 is merged: `main` has everything up to the QR parser swap.
