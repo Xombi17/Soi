@@ -5,6 +5,8 @@ created: 2026-12-26
 
 # Project State
 
+**Release, 27 Dec 06:24:** PRs #94 and #98 put the website policy fix (Google login, MetaMask phone relay) on `main`, and `DATA_ENCRYPTION_KEY` is set on the live API. Soi is submitted on Devfolio. Open: save a traveller check and finish a Google login on the live site, MetaMask on a real phone, video and code links on Devfolio.
+
 **Local accounts acceptance** · Firebase-shaped Google sign-in tokens are checked with local RSA keys. Account deletion is tested through the Redis adapter against fake Upstash, and account CORS preflights are checked on a built local API. A real Google sign-in through the browser and deletion on deployed Redis remain open. `AUTH_REQUIRED` stays off for the rollout.
 
 **Evidence fixture handoff** · The booking integration test can export a signed request and test booking for Shreysh. Initial and repeat submissions return HTTP 200 and the same evidence URI. Wrong-wallet signatures and changed text return HTTP 403. See `backend/README.md` for regeneration. Browser wallet signing is pending.
