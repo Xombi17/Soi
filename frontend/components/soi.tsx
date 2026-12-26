@@ -1,6 +1,6 @@
-import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
+import { Picture, type StaticImageData } from "@/components/picture";
 import { APP_NAME } from "@/lib/config";
 
 export const Logo = () => <span className="logo">{APP_NAME}<i aria-hidden>{"//"}</i></span>;
@@ -37,8 +37,8 @@ export const Icon = ({ name }: { name: IconName }) => (
 );
 
 /** Rendered objects. They repeat what the text says, so they carry no alt text. */
-export const Art = ({ src, className, first }: { src: StaticImageData; className?: string; first?: boolean }) => (
-  <Image src={src} alt="" className={className ? `art ${className}` : "art"} priority={first} quality={90} sizes="(min-width: 56rem) 46vw, 92vw" />
+export const Art = ({ className, ...rest }: { src: StaticImageData; sizes: string; className?: string; first?: boolean }) => (
+  <Picture {...rest} className={className ? `art ${className}` : "art"} />
 );
 
 const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["bookings", "/bookings", "Bookings"]] as const;

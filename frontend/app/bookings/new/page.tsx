@@ -64,7 +64,7 @@ function Review({ id }: { id: ItemId }) {
         <section className="split-lead">
           <h1>Review booking<Dot /></h1>
           <p className="bk-lead-line">Check the details, then put the payment on hold.</p>
-          <Art src={PICTURES[id]} className="bk-art" first />
+          <Art src={PICTURES[id]} className="bk-art" first sizes="(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)" />
         </section>
         <section className="split-body">
           <div className="bk-item"><h2>{item.name}</h2><p>{item.line}</p></div>

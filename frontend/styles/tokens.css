@@ -9,7 +9,7 @@
   --cobalt: #2348ee;     /* main action, processing and receipt ground */
   --cobalt-deep: #14299a;
   --persimmon: #ff692c;  /* warnings, always with ink on top */
-  --ember: #c23a08;      /* persimmon dark enough for text on paper */
+  --ember: #b23405;      /* persimmon dark enough for text on paper */
   --violet: #bc79ff;     /* landing stage only */
 
   --sans: var(--font-sans), var(--font-thai), system-ui, sans-serif;

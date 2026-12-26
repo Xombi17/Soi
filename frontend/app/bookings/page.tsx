@@ -16,7 +16,7 @@ export default function Bookings() {
         <section className="split-lead">
           <h1>Book local experiences in Chiang Mai<Dot /></h1>
           <p className="bk-lead-line">You pay now. The seller is paid after it happens.</p>
-          <Art src={scooter} className="bk-art" first />
+          <Art src={scooter} className="bk-art" first sizes="(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)" />
         </section>
         <section className="split-body">
           <ul className="bk-choices">

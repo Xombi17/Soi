@@ -27,7 +27,7 @@ export default function RulingScreen() {
         <section className="split-lead">
           <h1>{title}<Dot /></h1>
           <p>{ITEMS[b.itemId].name}. {line}</p>
-          {b.ruling === 3 ? <Art src={torn} first /> : b.ruling === 2 ? <Art src={passes} first /> : <Art src={lock} className="bk-lock" first />}
+          {b.ruling === 3 ? <Art src={torn} first sizes="(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)" /> : b.ruling === 2 ? <Art src={passes} first sizes="(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)" /> : <Art src={lock} className="bk-lock" first sizes="(min-width: 56rem) 13rem, min(52vw, 13rem)" />}
         </section>
         <section className="split-body">
           <dl className="bk-shares">

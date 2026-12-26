@@ -67,7 +67,7 @@ export default function Dispute() {
       <Bar title="Review dispute" back={back} here="bookings" />
       <main>
         <section className="split-lead">
-          <Art src={scales} className="bk-art" first />
+          <Art src={scales} className="bk-art" first sizes="(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)" />
           <h1>Review dispute<Dot /></h1>
         </section>
         <section className="split-body">

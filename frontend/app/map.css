@@ -1,0 +1,52 @@
+/* The street map behind the site. Every colour is chosen so text on that ground keeps 4.5:1 across it. */
+:root { --map-road: #f0eadb; --map-water: #ebecf0; --map-line: #e9e3d3; --map-word: #d5cebc; --map-lens: #fbe5d5; }
+html:has([data-ground="blue"]), .booking { --map-road: #2c50ee; --map-water: #2044e3; --map-line: #3458ef; --map-word: #5a77f2; --map-lens: #3659ef; }
+html:has([data-ground="ink"]) { --map-road: #1e1e1a; --map-water: #1a1d22; --map-line: #23231e; --map-word: #37372f; --map-lens: #30231b; }
+
+.map-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* Large viewport units, so a phone's address bar coming and going does not move the map. */
+.map { position: fixed; top: 0; left: 0; z-index: -1; width: 100vw; height: 100vh; height: 100lvh; overflow: clip; pointer-events: none; transition: opacity 900ms; }
+/* Comes up once it lies in the right place. */
+@media (scripting: enabled) { .map:not([data-ready]) { opacity: 0; } }
+.map-sheet { position: absolute; top: 0; left: 0; width: 3200px; height: 2400px; transform-origin: 0 0; will-change: transform; }
+.map-lens { position: absolute; top: 0; left: 0; width: 420px; height: 420px; overflow: clip; opacity: 0; transition: opacity 500ms; mask: radial-gradient(closest-side, #000 45%, #0000); --map-road: var(--map-lens); }
+.map-lens[data-on] { opacity: 1; transition-duration: 200ms; }
+
+/* The drawing. These reach into every <use> of it. */
+[class^="m-"] { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke var(--page); }
+.m-r1, .m-r2, .m-r3 { stroke: var(--map-road); }
+.m-r1 { stroke-width: 18; }
+.m-r2 { stroke-width: 9; }
+.m-r3 { stroke-width: 4; }
+.m-moat, .m-river { stroke: var(--map-water); }
+.m-moat { stroke-width: 40; stroke-linecap: butt; }
+.m-river { stroke-width: 120; }
+.m-contour { stroke: var(--map-line); stroke-width: 3; }
+.m-mark { stroke: var(--map-word); stroke-width: 3.5; }
+.map-marks > g { transition: opacity 400ms; }
+.m-ties { stroke: var(--map-line); stroke-width: 18; stroke-linecap: butt; stroke-dasharray: 3 19; }
+.m-runway { stroke: var(--map-road); stroke-width: 76; stroke-linecap: butt; }
+.m-centre { stroke: var(--map-line); stroke-width: 5; stroke-dasharray: 26 22; }
+.m-word { fill: var(--map-name, var(--map-word)); stroke: none; font: 700 22px var(--sans); }
+
+/* The walk through the tour, on wide landing pages only. */
+.map-route { display: none; }
+.map-trail { opacity: 0.35; fill: none; stroke: var(--persimmon); stroke-width: 4; stroke-linecap: round; }
+.map-coin { transition: opacity 300ms; }
+.map-coin circle { fill: var(--persimmon); stroke: var(--ink); stroke-width: 1.8; }
+.map-coin text { fill: var(--ink); font: 800 17px var(--sans); text-anchor: middle; }
+
+/* The same drawing inside the cobalt booking section, drifting a little. */
+/* Names would sit among the words of the section. */
+.booking { position: relative; isolation: isolate; --map-name: transparent; }
+.booking-map { position: absolute; inset: -5rem 0; z-index: -1; pointer-events: none; }
+.booking-map > div, .booking-map svg { display: block; width: 100%; height: 100%; }
+
+/* Sand boxes need an edge now that sand-coloured streets pass behind them. */
+.note:not([data-loud]), .timer, .pick > div, .activity i, .shop i { box-shadow: inset 0 0 0 1px var(--line); }
+.slip-foot .note:not([data-loud]) { box-shadow: none; }
+
+/* A narrow screen is all text, so the place names stay off it. */
+@media (max-width: 55.99rem) { .map { --map-name: transparent; } .map-sheet { transform: scale(0.6); } }
+@media (min-width: 56rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) { .map[data-route] .map-route { display: block; } }
+@media print, (forced-colors: active) { .map, .booking-map { display: none; } }
