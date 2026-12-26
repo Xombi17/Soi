@@ -1,6 +1,6 @@
 html:has(.site) { scroll-behavior: smooth; }
 html.lenis { scroll-behavior: auto; }
-.site { --bar: 4.5rem; }
+.site { --bar: 4.5rem; --night: #050e32; }
 .site h2 { font-size: clamp(2.5rem, 6vw, 4.75rem); letter-spacing: -0.055em; line-height: 0.95; max-width: 15ch; }
 .site h3 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.08; text-wrap: balance; }
 
@@ -89,7 +89,7 @@ html.lenis { scroll-behavior: auto; }
 @media (forced-colors: active) { .asked em { color: inherit; background: none; } }
 
 /* Keep the wallet action nearest the footer, clear of the floating bar on phones. */
-.last { background: #050e32; color: var(--paper); border-radius: 2.5rem 2.5rem 0 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 0.5rem; padding: 1.125rem var(--edge) 2rem; overflow: clip; }
+.last { background: var(--night); color: var(--paper); border-radius: 2.5rem 2.5rem 0 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 0.5rem; padding: 1.125rem var(--edge) 2rem; overflow: clip; }
 .last-words { width: 100%; text-align: center; }
 .last h2 { font-size: min(13vw, 4.125rem); line-height: 0.94; letter-spacing: -0.063em; max-width: none; }
 .last h2 span { display: block; font: 600 0.8125rem var(--mono); text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 0.4375rem; }
@@ -117,12 +117,25 @@ html.lenis { scroll-behavior: auto; }
   .last .btn { min-height: 3.125rem; font-size: 1.0625rem; }
 }
 
-.site-foot { background: var(--ink); color: var(--paper); padding: var(--s6) var(--edge) var(--s5); display: grid; gap: var(--s5); }
-.site-foot p { max-width: 34rem; margin-top: var(--s3); }
-.site-foot nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s4); }
-.site-foot nav a { min-height: 2.75rem; display: flex; align-items: center; font-weight: 600; text-underline-offset: 0.3em; }
-.site-foot nav a:not(:hover) { text-decoration: none; }
-.site-foot :focus-visible { outline-color: #fff; }
+.site-foot { background: var(--sand); color: var(--ink); padding-inline: var(--edge); scroll-margin-top: var(--bar); }
+.site-foot-main { display: grid; gap: var(--s4); padding-block: clamp(1.75rem, 4vw, 3.75rem); }
+.site-foot-home { justify-self: start; display: grid; justify-items: start; gap: var(--s3); }
+.site-foot-mark .logo { display: block; font-size: clamp(4.5rem, 21vw, 15rem); line-height: 0.85; }
+.site-foot-mark .logo i { color: var(--cobalt); }
+.site-foot-top { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2.75rem; font-weight: 700; text-underline-offset: 0.3em; }
+.site-foot-home:is(:hover, :focus-visible) .site-foot-top { text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) {
+  .site-foot-mark[data-reveal="go"] .logo i { display: inline-block; animation: footer-slashes 680ms var(--ease) both; }
+  @keyframes footer-slashes { from { transform: translateX(-0.35em); opacity: 0; } }
+}
+.site-foot-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+.site-foot nav h2 { font: 700 var(--t-s) var(--mono); margin-bottom: var(--s1); }
+.site-foot ul { list-style: none; padding: 0; margin: 0; }
+.site-foot a { text-decoration: none; scroll-margin-top: calc(var(--bar) + var(--s3)); }
+.site-foot nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-underline-offset: 0.3em; }
+.site-foot nav a:is(:hover, :focus-visible) { text-decoration: underline; }
+.site-foot a:focus-visible { outline-color: var(--ink); }
+.site-foot-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s4); padding-block: var(--s3) calc(var(--s4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); font-size: var(--t-s); }
 
 /* Too short to hold everything at once: let it scroll, and open the wallet over a little scrolling. */
 @media (max-height: 43rem) and (max-width: 55.99rem) {
@@ -165,7 +178,8 @@ html.lenis { scroll-behavior: auto; }
   .last p { font-size: clamp(1.125rem, 1.6vw, 1.5rem); margin: 1.4375rem 0 1.875rem; max-width: 20em; }
   .last .btn { width: auto; min-height: 4rem; padding-inline: 2rem; font-size: 1.25rem; gap: 1rem; }
   .last-art { width: clamp(32rem, 150svh - 30rem, min(58.8vw, 68.75rem)); margin-inline: auto; left: -1%; }
-  .site-foot { grid-template-columns: 1fr auto; align-items: end; }
+  .site-foot-main { grid-template-columns: 1fr minmax(24rem, 38%); align-items: center; }
+  .site-foot-mark .logo { font-size: min(17vw, 15rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   .open { --strap: 1; --lift: 1; --a: 1; --b: 1; height: auto; }
