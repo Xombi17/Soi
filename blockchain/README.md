@@ -46,6 +46,13 @@ Smoke payment (order `0x64a6693c98dc1384624ab6c43a7b5900dfa5b0ed1765aa9938253b1e
 
 The quoteSigner/operator were rotated to the team addresses from the backend handover after the smoke payment.
 
+Refund timing verified on the live 60-second testnet deployment (26 Dec, 17:43–17:47 +07):
+
+- Order A `0x55d6ea6870e637b0e10475a7e321408f741dcefbe91b37ddca16a0c90bb40085` (0.01 USDC): paid tx `0xddefe38fe05ea93c84d7322b5bd2ae1fcfaaf0327117b089a0d297f710ae04ee`; payer refund before the timer reverted `not authorized`; refund after the 60s timer tx `0x2e47dc8f743db75b849ad467bfaa045139caefb8a6ac2601aa1c6bcf822885f2` set status `Refunded` (4) and restored payer USDC.
+- Order B `0xa6a9836ce0c74ee4b4e5d54969fda5152714f3e24003c85c35224949c299f2c0` (0.01 USDC): paid tx `0xab128508fba19cf47ca1bd7d9ce923520e4158e295554606bb32123b50ffb649`; operator `markProcessing` tx `0xe67e0120b97721784985d64ef6a4a1ac3ffdd51479fb71b64fd964c71db4b6d0`; payer refund while Processing reverted `not authorized`; refund after the processing timeout tx `0x676e7aa4801fbe58879ff838c00bba9fb2557bff64d34aef77c8c6a50d5e7492` set status `Refunded` (4) and restored payer USDC.
+- Test setup intentionally shortened `processingTimeout` to 30s and temporarily used our test quoteSigner/operator; after the test the owner restored team `quoteSigner` `0x0B0D130f8123856c1Bc69E4c8219F51AF74779Bf`, `operator` `0xf9492B2a471Fe73137e5a44431003Be47e3cA670`, and `processingTimeout` 600 (restore txs `0x3b4cbdcf2488d3aac8c6bdfb77a3cc755890d0ec5d178c9a9a41b24249ba4201`, `0x670b752f61226b7cb18f32abb0f8db1322eb0e47d5dda43a87853c0003c6e2fb`, `0xdef4ad809d832a098e2f407909c295a468b8173575f4f12f1e3efbf89ca0bb8b`). `refundDelay` remains 60s; payer USDC 9 USDC before and after.
+- Branch state: open PR #13 `piyush → mergedTest`; `origin/piyush` at `ae2a72a` plus this docs commit.
+
 ## Arbitrum Sepolia deployment
 
 - `ProtectedBooking`: `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`
