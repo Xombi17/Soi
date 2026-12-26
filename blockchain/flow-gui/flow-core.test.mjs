@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   CHAINS,
-  disputeStory,
+  disputeNow,
+  latestSentence,
   loadQuickPay,
   parseBookingLogs,
   parseQuickPayLogs,
-  rulingWords,
+  usdcText,
 } from "./flow-core.mjs";
-import { LAYOUTS, nameAt, tagWidth } from "./map.mjs";
 
 const realFetch = globalThis.fetch;
 afterEach(() => (globalThis.fetch = realFetch));
@@ -23,8 +23,6 @@ const log = (topics, payload, block, index = 0) => ({
   blockNumber: "0x" + block.toString(16),
   logIndex: "0x" + index.toString(16),
   transactionHash: id(block * 100 + index),
-  blockHash: id(block),
-  blockTimestamp: "0x" + (1000 + block).toString(16),
 });
 const paid = (order, block) => log([quick.topics.payment, id(order), id(7)], data(1, 350, 100000, 2000), block);
 const processing = (order, block) => log([quick.topics.processing, id(order)], data(5), block);
@@ -41,7 +39,6 @@ test("Quick Pay tells a refund from paid apart from one from processing", () => 
   assert.equal(fromProcessing.transitions.refundFromPaid, false);
   assert.equal(fromProcessing.transitions.refundFromProcessing, true);
   assert.deepEqual(fromProcessing.orders[0].history.map((step) => step.status), [1, 2, 4]);
-  assert.equal(fromProcessing.orders[0].history[0].timestamp, 1010);
 });
 
 test("Booking logs link the dispute and the ruling to their booking", () => {
@@ -68,26 +65,47 @@ test("an unknown status does not throw", () => {
   assert.equal(parsed.bookings[0].status, 99);
 });
 
-test("ruling wording", () => {
-  assert.match(rulingWords(0), /no decision by the jurors/);
-  assert.equal(rulingWords(1), "pay the seller");
-  assert.equal(rulingWords(2), "refund the payer");
-  assert.match(rulingWords(3), /split/);
-  assert.match(rulingWords(9), /unrecognised/);
-
+test("what a dispute means now", () => {
   const court = { period: 3, ruled: false, ruling: 1, tied: false };
-  assert.match(disputeStory(court, null), /Current ruling, not final: pay the seller\./);
-  assert.match(disputeStory({ ...court, tied: true }, null), /not final: tied/);
-  assert.doesNotMatch(disputeStory({ ...court, period: 2 }, null), /pay the seller/);
-  assert.equal(disputeStory(null, null), "Court status unavailable.");
-  assert.match(
-    disputeStory({ period: 4, ruled: true, ruling: 0 }, { status: 5, ruling: 0, sellerPaid: 100000n, payerPaid: 0n }),
-    /^Final ruling 0, no decision by the jurors: the seller is paid\. Seller received 0\.10 USDC, payer 0\.00 USDC\.$/,
-  );
-  assert.match(
-    disputeStory({ ...court, ruling: 0 }, null),
-    /Current ruling 0, not final: no decision by the jurors, which pays the seller\.$/,
-  );
+  assert.equal(disputeNow({ ...court, period: 0 }), "Waiting for evidence");
+  assert.equal(disputeNow({ ...court, period: 1 }), "Jurors are voting");
+  assert.equal(disputeNow(court), "Seller would be paid, can be appealed");
+  assert.equal(disputeNow({ ...court, ruling: 2, period: 4 }), "Payer would be refunded, not executed yet");
+  assert.equal(disputeNow({ ...court, ruling: 0 }), "No jury decision so far, seller would be paid, can be appealed");
+  assert.equal(disputeNow({ ...court, tied: true }), "Tied, can be appealed");
+  assert.equal(disputeNow({ ...court, ruled: true, ruling: 0 }), "No jury decision, seller was paid");
+  assert.equal(disputeNow({ ...court, ruled: true }), "Seller was paid");
+  assert.equal(disputeNow(null, { status: 4, ruling: null }), "Status unavailable");
+});
+
+test("the latest sentence covers every status", () => {
+  const order = (status) => ({ status, thbSatang: 2000n, tokenAmount: 592739n });
+  assert.deepEqual([1, 2, 3, 4, 9].map((status) => latestSentence("quickPay", order(status))), [
+    "20 baht, paid with 0.59 USDC. Waiting for the payout.",
+    "20 baht, paid with 0.59 USDC. Payout has started.",
+    "20 baht, paid with 0.59 USDC. Settled.",
+    "0.59 USDC went back to the payer.",
+    "20 baht, paid with 0.59 USDC. State unknown.",
+  ]);
+
+  const item = (status, extra) => ({ status, amount: 100000n, disputeId: null, ruling: null, ...extra });
+  const say = (status, extra, court) => latestSentence("booking", item(status, extra), court);
+  assert.equal(say(1), "0.10 USDC booking. Waiting for the seller to accept.");
+  assert.equal(say(2), "0.10 USDC booking. The seller accepted it.");
+  assert.equal(say(3), "0.10 USDC booking. The seller was paid.");
+  assert.equal(say(4, { disputeId: 262 }, { period: 0, ruled: false }), "0.10 USDC booking. In dispute 262: waiting for evidence.");
+  assert.equal(say(4, { disputeId: 262 }, null), "0.10 USDC booking. In dispute 262.");
+  assert.equal(say(5, { disputeId: 260, ruling: 1 }), "0.10 USDC booking. Jurors decided in dispute 260: the seller was paid.");
+  assert.equal(say(5, { disputeId: 260, ruling: 0 }), "0.10 USDC booking. No jury decision in dispute 260: the seller was paid.");
+  assert.equal(say(5, { disputeId: 260, ruling: 2 }), "0.10 USDC booking. Jurors decided in dispute 260: the payer was refunded.");
+  assert.equal(say(6), "0.10 USDC booking. The payer got it back.");
+  assert.equal(say(9), "0.10 USDC booking. State unknown.");
+});
+
+test("a small amount is never shown as nothing", () => {
+  assert.equal(usdcText(1n), "less than 0.01 USDC");
+  assert.equal(usdcText(0n), "0.00 USDC");
+  assert.equal(usdcText(5000000n), "5.00 USDC");
 });
 
 // chainLogs is read on every call, so a test can change the chain between polls.
@@ -124,10 +142,10 @@ test("polling refetches the overlap, drops reorged logs and adds new ones once",
   assert.equal(ranges.length, 1);
   assert.equal(Number(ranges[0].params[0].fromBlock), start + 1000 - quick.overlapBlocks);
   assert.deepEqual(next.orders.map((order) => order.orderId), [id(1), id(3), id(4)]);
-  assert.equal(next.events.length, 4);
 
   const again = await loadQuickPay(quick, next);
-  assert.equal(again.events.filter((event) => event.orderId === id(4)).length, 1);
+  assert.equal(again.orders.filter((order) => order.orderId === id(4)).length, 1);
+  assert.equal(again.orders.find((order) => order.orderId === id(4)).history.length, 1);
 });
 
 test("Refresh and a five minute old snapshot load everything", async () => {
@@ -145,48 +163,13 @@ test("Refresh and a five minute old snapshot load everything", async () => {
   assert.deepEqual(fromBlocks(), [start]);
 });
 
-test("the record id tag touches no line, label, ring or station name", () => {
-  const width = tagWidth("0x2f269a");
-  const box = (x, y, w, h) => ({ x0: x, y0: y, x1: x + w, y1: y + h });
-  const gap = (a, b) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1);
-  for (const [flow, shapes] of Object.entries(LAYOUTS)) {
-    for (const [shape, layout] of Object.entries(shapes)) {
-      // Six rendered pixels on a 320px phone, where a unit is about 0.9px.
-      const clear = shape === "tall" ? 7 : 3;
-      const others = [];
-      for (const line of layout.edges) {
-        for (let i = 1; i < line.points.length; i++) {
-          const [[ax, ay], [bx, by]] = [line.points[i - 1], line.points[i]];
-          others.push(box(Math.min(ax, bx) - 5, Math.min(ay, by) - 5, Math.abs(ax - bx) + 10, Math.abs(ay - by) + 10));
-        }
-        const length = line.label.length * 9.6 + 10;
-        const [w, h] = line.rotate ? [24, length] : [length, 24];
-        others.push(box(line.at[0] - w / 2, line.at[1] - h / 2, w, h));
-      }
-      for (const station of Object.values(layout.stations)) {
-        others.push(box(station.x - 35, station.y - 35, 70, 70));
-        const [nx, ny, tx, ty, anchor] = nameAt(station);
-        for (const [x, y, w, up, down] of [[nx, ny, station.name.length * 13, 18, 6], [tx, ty, station.note.length * 8.2, 13, 4]]) {
-          others.push(box(anchor === "middle" ? x - w / 2 : x, y - up, w, up + down));
-        }
-      }
-      for (const [name, station] of Object.entries(layout.stations)) {
-        if (station.hollow) continue;
-        const tag = box(station.x + station.tag[0] - width / 2 - 1, station.y + station.tag[1] - 13, width + 2, 26);
-        assert.ok(tag.x0 >= 0 && tag.y0 >= 0 && tag.x1 <= layout.size[0] && tag.y1 <= layout.size[1], `${flow} ${shape} ${name} leaves the map`);
-        for (const other of others) assert.ok(gap(tag, other) >= clear, `${flow} ${shape} ${name} is ${gap(tag, other).toFixed(1)} from ${JSON.stringify(other)}`);
-      }
-    }
-  }
-});
-
 test("an inconsistent overlap triggers a full load", async () => {
   const chain = world([paid(1, start + 1)]);
   stubRpc(chain);
   const first = await loadQuickPay(quick);
   chain.logs = [paid(2, start + 2), processing(2, start + 1000)];
   const next = await loadQuickPay(quick, { ...first, logs: [] });
-  assert.equal(next.orders[0].payer !== null, true);
+  assert.equal(next.orders[0].history[0].status, 1);
 });
 
 test("a failing RPC falls back to the backup for the whole load", async () => {

@@ -79,7 +79,6 @@ export const CHAINS = {
   },
 };
 
-const BLOCK_TIME_CACHE = new Map();
 // Catches anything the overlap missed.
 const FULL_LOAD_EVERY_MS = 5 * 60 * 1000;
 
@@ -100,13 +99,6 @@ function wordBig(data, index) {
   return BigInt("0x" + word(data, index));
 }
 
-function wordAddress(data, index) {
-  return ("0x" + word(data, index).slice(24)).toLowerCase();
-}
-
-function topicAddress(topic) {
-  return ("0x" + topic.slice(-40)).toLowerCase();
-}
 
 function asAddressResult(data) {
   if (!data || data === "0x" || data.length < 66) return null;
@@ -135,21 +127,6 @@ export function decodeExtraData(hex) {
     result.kit = Number(BigInt("0x" + raw.slice(128, 192)));
   }
   return result;
-}
-
-function decodeBookingsResult(data) {
-  return {
-    payer: wordAddress(data, 0),
-    seller: wordAddress(data, 1),
-    amount: wordBig(data, 2),
-    serviceTime: Number(wordBig(data, 3)),
-    acceptDeadline: Number(wordBig(data, 4)),
-    complaintWindow: Number(wordBig(data, 5)),
-    termsHash: "0x" + word(data, 6),
-    disputeId: wordBig(data, 7),
-    ruling: wordBig(data, 8),
-    status: Number(wordBig(data, 9)),
-  };
 }
 
 let rpcSequence = 0;
@@ -185,294 +162,89 @@ export function formatUnits(raw, decimals) {
   return `${value / base}.${fraction.replace(/0+$/, "").padEnd(2, "0")}`;
 }
 
+// Two decimals, without ever showing a real amount as nothing.
+export function usdcText(raw) {
+  const cents = (BigInt(raw) + 5000n) / 10000n;
+  return cents === 0n && BigInt(raw) > 0n ? "less than 0.01 USDC" : `${formatUnits(cents, 2)} USDC`;
+}
+
+export const bahtText = (satang) => `${formatUnits(satang, 2).replace(/\.00$/, "")} baht`;
+
 function sortLogs(logs) {
-  return [...logs].sort((a, b) => {
-    const byBlock = Number(BigInt(a.blockNumber)) - Number(BigInt(b.blockNumber));
-    if (byBlock !== 0) return byBlock;
-    return Number(BigInt(a.logIndex)) - Number(BigInt(b.logIndex));
-  });
+  return [...logs].sort(
+    (a, b) => Number(a.blockNumber) - Number(b.blockNumber) || Number(a.logIndex) - Number(b.logIndex),
+  );
+}
+
+// Fetches the record for this id, creating it, and notes the step this log took it to.
+function advance(records, id, status, log, blank) {
+  let record = records.get(id);
+  if (!record) records.set(id, (record = { ...blank(id), history: [] }));
+  record.status = status;
+  record.history.push({ status, txHash: log.transactionHash });
+  record.positionKey = Number(log.blockNumber) * 100000 + Number(log.logIndex);
+  return record;
+}
+
+function summarise(records, size) {
+  const list = [...records.values()].sort((a, b) => b.positionKey - a.positionKey);
+  const statusCounts = new Array(size).fill(0);
+  for (const record of list) if (statusCounts[record.status] !== undefined) statusCounts[record.status]++;
+  return { list, statusCounts };
 }
 
 export function parseQuickPayLogs(chain, logs) {
   const orders = new Map();
-  const events = [];
-  const reached = { quote: false, paid: false, processing: false, settled: false, refunded: false };
   const transitions = { pay: false, mark: false, settle: false, refundFromPaid: false, refundFromProcessing: false };
+  const blank = (orderId) => ({ orderId, thbSatang: null, tokenAmount: null });
 
   for (const log of sortLogs(logs)) {
-    const blockNumber = Number(BigInt(log.blockNumber));
-    const logIndex = Number(BigInt(log.logIndex));
-    const positionKey = blockNumber * 100000 + logIndex;
-    const txHash = log.transactionHash;
-    const stamp = { blockNumber, blockHash: log.blockHash, txHash, timestamp: log.blockTimestamp ? Number(log.blockTimestamp) : null };
-    const base = {
-      flowKey: "quickPay",
-      flow: "Quick Pay",
-      chain: chain.chainName,
-      blockNumber,
-      logIndex,
-      positionKey,
-      ...stamp,
-    };
-
-    const touch = (orderId) => {
-      let order = orders.get(orderId);
-      if (!order) {
-        order = {
-          orderId,
-          payer: null,
-          qrCommitment: null,
-          thbSatang: 0n,
-          tokenAmount: 0n,
-          refundableAt: null,
-          processingAt: null,
-          treasury: null,
-          transRefHash: null,
-          caller: null,
-          status: 0,
-          history: [],
-          lastEvent: "PaymentReceived",
-          lastBlock: blockNumber,
-          lastTxHash: txHash,
-          positionKey,
-        };
-        orders.set(orderId, order);
-      }
-      return order;
-    };
-
-    if (log.topics[0].toLowerCase() === chain.topics.payment) {
-      const orderId = log.topics[1].toLowerCase();
-      const payer = topicAddress(log.topics[2]);
-      const order = touch(orderId);
-      order.payer = payer;
-      order.qrCommitment = "0x" + word(log.data, 0);
+    const topic = log.topics[0].toLowerCase();
+    const orderId = log.topics[1]?.toLowerCase();
+    if (topic === chain.topics.payment) {
+      const order = advance(orders, orderId, 1, log, blank);
       order.thbSatang = wordBig(log.data, 1);
       order.tokenAmount = wordBig(log.data, 2);
-      order.refundableAt = Number(wordBig(log.data, 3));
-      order.status = 1;
-      order.lastEvent = "PaymentReceived";
-      order.lastBlock = blockNumber;
-      order.lastTxHash = txHash;
-      order.positionKey = positionKey;
-      order.history.push({ type: "payment", status: 1, ...stamp });
-      reached.quote = true;
-      reached.paid = true;
       transitions.pay = true;
-      events.push({
-        ...base,
-        type: "payment",
-        label: "Payment received",
-        orderId,
-        payer,
-        tokenAmount: order.tokenAmount,
-        thbSatang: order.thbSatang,
-      });
-    } else if (log.topics[0].toLowerCase() === chain.topics.processing) {
-      const orderId = log.topics[1].toLowerCase();
-      const order = touch(orderId);
-      order.processingAt = Number(wordBig(log.data, 0));
-      order.status = 2;
-      order.lastEvent = "ProcessingStarted";
-      order.lastBlock = blockNumber;
-      order.lastTxHash = txHash;
-      order.positionKey = positionKey;
-      order.history.push({ type: "processing", status: 2, ...stamp });
-      reached.processing = true;
+    } else if (topic === chain.topics.processing) {
+      advance(orders, orderId, 2, log, blank);
       transitions.mark = true;
-      events.push({ ...base, type: "processing", label: "Processing started", orderId });
-    } else if (log.topics[0].toLowerCase() === chain.topics.settled) {
-      const orderId = log.topics[1].toLowerCase();
-      const order = touch(orderId);
-      order.treasury = topicAddress(log.topics[2]);
-      order.tokenAmount = wordBig(log.data, 0);
-      order.transRefHash = "0x" + word(log.data, 1);
-      order.status = 3;
-      order.lastEvent = "Settled";
-      order.lastBlock = blockNumber;
-      order.lastTxHash = txHash;
-      order.positionKey = positionKey;
-      order.history.push({ type: "settled", status: 3, ...stamp });
-      reached.settled = true;
+    } else if (topic === chain.topics.settled) {
+      advance(orders, orderId, 3, log, blank).tokenAmount = wordBig(log.data, 0);
       transitions.settle = true;
-      events.push({
-        ...base,
-        type: "settled",
-        label: "Settlement recorded",
-        orderId,
-        treasury: order.treasury,
-        tokenAmount: order.tokenAmount,
-        transRefHash: order.transRefHash,
-      });
-    } else if (log.topics[0].toLowerCase() === chain.topics.refunded) {
-      const orderId = log.topics[1].toLowerCase();
-      const order = touch(orderId);
-      const previousStatus = order.status;
-      order.caller = wordAddress(log.data, 1);
-      order.tokenAmount = wordBig(log.data, 0);
-      order.status = 4;
-      order.lastEvent = "Refunded";
-      order.lastBlock = blockNumber;
-      order.lastTxHash = txHash;
-      order.positionKey = positionKey;
-      order.history.push({ type: "refunded", status: 4, ...stamp });
-      reached.refunded = true;
-      if (previousStatus === 2) transitions.refundFromProcessing = true;
-      else transitions.refundFromPaid = true;
-      events.push({ ...base, type: "refunded", label: "Refunded", orderId, tokenAmount: order.tokenAmount });
+    } else if (topic === chain.topics.refunded) {
+      const fromProcessing = orders.get(orderId)?.status === 2;
+      advance(orders, orderId, 4, log, blank).tokenAmount = wordBig(log.data, 0);
+      transitions[fromProcessing ? "refundFromProcessing" : "refundFromPaid"] = true;
     }
   }
 
-  const orderList = [...orders.values()].sort((a, b) => b.positionKey - a.positionKey);
-  const statusCounts = [0, 0, 0, 0, 0];
-  for (const order of orderList) {
-    if (statusCounts[order.status] !== undefined) statusCounts[order.status]++;
-  }
-  const latest = orderList[0] || null;
-  return {
-    orders: orderList,
-    events,
-    reached,
-    transitions,
-    statusCounts,
-    latestOrder: latest,
-    latestStatus: latest ? latest.status : 0,
-  };
+  const { list, statusCounts } = summarise(orders, QUICK_PAY_STATUSES.length);
+  return { orders: list, transitions, statusCounts };
 }
 
 export function parseBookingLogs(chain, logs) {
   const bookings = new Map();
   const disputes = [];
-  const events = [];
-  const reached = { offered: false, accepted: false, released: false, disputed: false, ruled: false, refunded: false };
   const transitions = { accept: false, release: false, cancel: false, dispute: false, rule: false };
+  const seenBy = { 2: "accept", 3: "release", 4: "dispute", 5: "rule", 6: "cancel" };
+  const blank = (bookingId) => ({ bookingId, amount: null, disputeId: null, ruling: null, sellerPaid: null, payerPaid: null });
 
   for (const log of sortLogs(logs)) {
-    const blockNumber = Number(BigInt(log.blockNumber));
-    const logIndex = Number(BigInt(log.logIndex));
-    const positionKey = blockNumber * 100000 + logIndex;
-    const txHash = log.transactionHash;
-    const stamp = { blockNumber, blockHash: log.blockHash, txHash, timestamp: log.blockTimestamp ? Number(log.blockTimestamp) : null };
-    const base = {
-      flowKey: "booking",
-      flow: "Protected Booking",
-      chain: chain.chainName,
-      blockNumber,
-      logIndex,
-      positionKey,
-      ...stamp,
-    };
-
-    const touch = (bookingId) => {
-      let booking = bookings.get(bookingId);
-      if (!booking) {
-        booking = {
-          bookingId,
-          payer: null,
-          seller: null,
-          amount: null,
-          serviceTime: null,
-          acceptDeadline: null,
-          complaintWindow: null,
-          termsHash: null,
-          disputeId: null,
-          ruling: null,
-          sellerPaid: null,
-          payerPaid: null,
-          status: 0,
-          history: [],
-          lastEvent: "BookingStatusChanged",
-          lastBlock: blockNumber,
-          lastTxHash: txHash,
-          positionKey,
-        };
-        bookings.set(bookingId, booking);
-      }
-      return booking;
-    };
-
-    const topic0 = log.topics[0].toLowerCase();
-    if (topic0 === chain.topics.status) {
-      const bookingId = log.topics[1].toLowerCase();
+    const topic = log.topics[0].toLowerCase();
+    if (topic === chain.topics.status) {
       const status = Number(wordBig(log.data, 0));
-      const booking = touch(bookingId);
-      booking.status = status;
-      booking.lastEvent = "BookingStatusChanged";
-      booking.lastBlock = blockNumber;
-      booking.lastTxHash = txHash;
-      booking.positionKey = positionKey;
-      booking.history.push({ type: "status", status, ...stamp });
-      if (status === 1) reached.offered = true;
-      if (status === 2) {
-        reached.accepted = true;
-        transitions.accept = true;
-      }
-      if (status === 3) {
-        reached.released = true;
-        transitions.release = true;
-      }
-      if (status === 4) {
-        reached.disputed = true;
-        transitions.dispute = true;
-      }
-      if (status === 5) {
-        reached.ruled = true;
-        transitions.rule = true;
-      }
-      if (status === 6) {
-        reached.refunded = true;
-        transitions.cancel = true;
-      }
-      events.push({
-        ...base,
-        type: "status",
-        label: `Status → ${BOOKING_STATUSES[status] || status}`,
-        bookingId,
-        status,
-      });
-    } else if (topic0 === chain.topics.ruled) {
-      const bookingId = log.topics[1].toLowerCase();
-      const booking = touch(bookingId);
+      advance(bookings, log.topics[1].toLowerCase(), status, log, blank);
+      if (seenBy[status]) transitions[seenBy[status]] = true;
+    } else if (topic === chain.topics.ruled) {
+      const booking = bookings.get(log.topics[1].toLowerCase());
+      if (!booking) continue;
       booking.ruling = Number(wordBig(log.data, 0));
       booking.sellerPaid = wordBig(log.data, 1);
       booking.payerPaid = wordBig(log.data, 2);
-      booking.lastTxHash = txHash;
-      booking.ruledTxHash = txHash;
-      if (!booking.history.some((step) => step.status === 5)) booking.history.push({ type: "status", status: 5, ...stamp });
-      events.push({
-        ...base,
-        type: "ruled",
-        label: `Ruled ${booking.ruling}`,
-        bookingId,
-        ruling: booking.ruling,
-        sellerPaid: booking.sellerPaid,
-        payerPaid: booking.payerPaid,
-      });
-    } else if (topic0 === chain.topics.dispute) {
-      const arbitrator = topicAddress(log.topics[1]);
-      const disputeId = Number(BigInt(log.topics[2]));
-      const templateId = Number(wordBig(log.data, 0));
-      const event = {
-        ...base,
-        type: "dispute",
-        label: `Dispute #${disputeId} filed`,
-        disputeId,
-        templateId,
-        arbitrator,
-        bookingId: null,
-      };
-      events.push(event);
-      disputes.push({
-        disputeId,
-        templateId,
-        arbitrator,
-        bookingId: null,
-        blockNumber,
-        logIndex,
-        positionKey,
-        txHash,
-        event,
-      });
+      booking.ruledTxHash = log.transactionHash;
+    } else if (topic === chain.topics.dispute) {
+      disputes.push({ disputeId: Number(BigInt(log.topics[2])), txHash: log.transactionHash, bookingId: null });
     }
   }
 
@@ -481,48 +253,16 @@ export function parseBookingLogs(chain, logs) {
     const booking = [...bookings.values()].find((item) =>
       item.history.some((step) => step.status === 4 && step.txHash === dispute.txHash));
     if (!booking) continue;
-    dispute.bookingId = dispute.event.bookingId = booking.bookingId;
+    dispute.bookingId = booking.bookingId;
     booking.disputeId = dispute.disputeId;
   }
 
-  const bookingList = [...bookings.values()].sort((a, b) => b.positionKey - a.positionKey);
-  const statusCounts = [0, 0, 0, 0, 0, 0, 0];
-  for (const booking of bookingList) {
-    if (statusCounts[booking.status] !== undefined) statusCounts[booking.status]++;
-  }
-  const latest = bookingList[0] || null;
-  return {
-    bookings: bookingList,
-    disputes: disputes.sort((a, b) => b.positionKey - a.positionKey),
-    events,
-    reached,
-    transitions,
-    statusCounts,
-    latestBooking: latest,
-    latestStatus: latest ? latest.status : 0,
-  };
+  const { list, statusCounts } = summarise(bookings, BOOKING_STATUSES.length);
+  return { bookings: list, disputes: disputes.sort((a, b) => b.disputeId - a.disputeId), transitions, statusCounts };
 }
 
-async function annotateTimestamps(chain, url, items) {
-  const key = (item) => `${chain.chainId}#${item.blockNumber}#${item.blockHash ?? ""}`;
-  const missing = new Map(items.filter((item) => item.timestamp === null && !BLOCK_TIME_CACHE.has(key(item))).map((item) => [key(item), item.blockNumber]));
-  await Promise.all(
-    [...missing].map(async ([id, blockNumber]) => {
-      try {
-        const block = await rpcCall(url, "eth_getBlockByNumber", [hexQty(blockNumber), false]);
-        if (block) BLOCK_TIME_CACHE.set(id, Number(BigInt(block.timestamp)));
-      } catch {
-        // A missing time is shown as such and asked for again on the next poll.
-      }
-    }),
-  );
-  for (const item of items) item.timestamp ??= BLOCK_TIME_CACHE.get(key(item)) ?? null;
-}
-
-const missingOrigin = (parsed) =>
-  parsed.orders
-    ? parsed.orders.some((order) => order.payer === null)
-    : parsed.bookings.some((booking) => booking.history[0]?.status !== 1);
+// A record whose first step is not the opening one means an earlier log is missing.
+const missingOrigin = (parsed) => (parsed.orders ?? parsed.bookings).some((record) => record.history[0].status !== 1);
 
 // A public RPC can report a head from a node ahead of the one that answers eth_getLogs, so a log can turn up late.
 async function loadLogs(chain, url, parse, previous) {
@@ -571,7 +311,6 @@ export function loadQuickPay(chain = CHAINS.quickPay, previous = null, { full = 
       processingTimeout: asUintResult(raw[4]),
       usdc: asAddressResult(raw[5]),
     };
-    await annotateTimestamps(chain, url, [...parsed.events, ...parsed.orders.flatMap((order) => order.history)]);
     return { blockNumber, logs, fullAt, config, ...parsed };
   });
 }
@@ -590,31 +329,62 @@ export function decodeCourtStatus(disputeData, rulingData) {
 
 export const DISPUTE_PERIODS = ["Evidence", "Commit", "Vote", "Appeal", "Execution"];
 
-export function rulingWords(ruling) {
-  return (
-    ["no decision by the jurors, which pays the seller", "pay the seller", "refund the payer", "split between seller and payer"][ruling] ??
-    `unrecognised ruling ${ruling}`
-  );
+const lowerFirst = (text) => text[0].toLowerCase() + text.slice(1);
+const outcome = (ruling) => ["Seller", "Seller", "Payer", "Split"][ruling];
+
+// What a dispute means right now. A ruling is final only once it has been executed.
+export function disputeNow(court, booking) {
+  const final = court?.ruled ? court.ruling : booking?.status === 5 ? booking.ruling : null;
+  if (final !== null && final !== undefined) {
+    const paid = ["No jury decision, seller was paid", "Seller was paid", "Payer was refunded", "Split between both"][final];
+    return paid ?? "Decided, unrecognised ruling";
+  }
+  if (!court) return "Status unavailable";
+  if (court.period < 3) {
+    return ["Waiting for evidence", "Jurors are voting", "Jurors are revealing votes"][court.period] ?? "Status unavailable";
+  }
+  if (court.period > 4) return "Status unavailable";
+  const next = court.period === 3 ? "can be appealed" : "not executed yet";
+  if (court.tied) return `Tied, ${next}`;
+  const would = {
+    Seller: court.ruling === 0 ? "No jury decision so far, seller would be paid" : "Seller would be paid",
+    Payer: "Payer would be refunded",
+    Split: "Would be split",
+  }[outcome(court.ruling)];
+  return would ? `${would}, ${next}` : "Status unavailable";
 }
 
-export function disputeStory(court, booking) {
-  const paid =
-    booking && booking.sellerPaid !== null
-      ? ` Seller received ${formatUnits(booking.sellerPaid, 6)} USDC, payer ${formatUnits(booking.payerPaid, 6)} USDC.`
-      : "";
-  const final = court?.ruled ? court.ruling : booking?.status === 5 ? booking.ruling : null;
-  if (final === 0) return `Final ruling 0, no decision by the jurors: the seller is paid.${paid}`;
-  if (final !== null && final !== undefined) return `Final ruling: ${rulingWords(final)}.${paid}`;
-  if (!court) return "Court status unavailable.";
-  const current = `Current ruling${!court.tied && court.ruling === 0 ? " 0" : ""}, not final: ${court.tied ? "tied" : rulingWords(court.ruling)}.`;
-  const stages = [
-    "Waiting for evidence from both sides.",
-    "Jurors are committing sealed votes.",
-    "Jurors are revealing their votes.",
-    `Open to appeal. ${current}`,
-    `Voting is over, waiting to be executed. ${current}`,
-  ];
-  return stages[court.period] ?? "Court is at an unrecognised stage.";
+// The one sentence a presenter reads out about the newest record.
+export function latestSentence(flow, record, court = null) {
+  if (flow === "quickPay") {
+    const usdc = record.tokenAmount === null ? "USDC" : usdcText(record.tokenAmount);
+    if (record.status === 4) return `${usdc[0].toUpperCase()}${usdc.slice(1)} went back to the payer.`;
+    const state = { 1: "Waiting for the payout.", 2: "Payout has started.", 3: "Settled." }[record.status] ?? "State unknown.";
+    const paid = record.thbSatang === null ? `Paid with ${usdc}.` : `${bahtText(record.thbSatang)}, paid with ${usdc}.`;
+    return `${paid} ${state}`;
+  }
+
+  const subject = record.amount === null ? "A booking." : `${usdcText(record.amount).replace(/^less/, "Less")} booking.`;
+  const id = record.disputeId;
+  const dispute = id === null ? "dispute" : `dispute ${id}`;
+  let state;
+  if (record.status === 4) {
+    const now = disputeNow(court, record);
+    state = now === "Status unavailable" ? `In ${dispute}.` : `In ${dispute}: ${lowerFirst(now)}.`;
+  } else if (record.status === 5) {
+    const got = { 0: "the seller was paid", 1: "the seller was paid", 2: "the payer was refunded", 3: "it was split between both" }[record.ruling];
+    if (!got) state = `The ${dispute} is over.`;
+    else if (record.ruling === 0) state = `No jury decision in ${dispute}: ${got}.`;
+    else state = `Jurors decided in ${dispute}: ${got}.`;
+  } else {
+    state = {
+      1: "Waiting for the seller to accept.",
+      2: "The seller accepted it.",
+      3: "The seller was paid.",
+      6: "The payer got it back.",
+    }[record.status] ?? "State unknown.";
+  }
+  return `${subject} ${state}`;
 }
 
 export function loadBooking(chain = CHAINS.booking, previous = null, { full = false } = {}) {
@@ -641,7 +411,7 @@ export function loadBooking(chain = CHAINS.booking, previous = null, { full = fa
           try {
             const bookingId = "0x" + word(await ethCall(url, chain.contract, chain.selectors.disputeToBooking + id), 0);
             if (!/^0x0+$/.test(bookingId)) {
-              dispute.bookingId = dispute.event.bookingId = bookingId.toLowerCase();
+              dispute.bookingId = bookingId.toLowerCase();
               const booking = parsed.bookings.find((item) => item.bookingId === dispute.bookingId);
               if (booking) booking.disputeId = dispute.disputeId;
             }
@@ -661,21 +431,15 @@ export function loadBooking(chain = CHAINS.booking, previous = null, { full = fa
       }),
       ...parsed.bookings.slice(0, 10).map(async (booking) => {
         try {
-          const detail = decodeBookingsResult(
-            await ethCall(url, chain.contract, chain.selectors.bookings + booking.bookingId.slice(2)),
-          );
-          for (const field of ["payer", "seller", "amount", "serviceTime", "acceptDeadline", "complaintWindow", "termsHash"]) {
-            booking[field] = detail[field];
-          }
-          if (detail.disputeId !== 0n) booking.disputeId = Number(detail.disputeId);
-          if (booking.ruling === null && detail.ruling !== 0n) booking.ruling = Number(detail.ruling);
+          const detail = await ethCall(url, chain.contract, chain.selectors.bookings + booking.bookingId.slice(2));
+          booking.amount = wordBig(detail, 2);
+          if (wordBig(detail, 7) !== 0n) booking.disputeId = Number(wordBig(detail, 7));
         } catch {
           // Log-derived fields stay usable if a per-booking call fails.
         }
       }),
     ]);
 
-    await annotateTimestamps(chain, url, [...parsed.events, ...parsed.bookings.flatMap((booking) => booking.history)]);
     return { blockNumber, logs, fullAt, config, ...parsed };
   });
 }
