@@ -1,8 +1,11 @@
 import type { NextConfig } from "next";
 
+if (process.env.NEXT_PUBLIC_QUICKPAY === "live" && !process.env.NEXT_PUBLIC_API_URL?.trim())
+  throw new Error("NEXT_PUBLIC_QUICKPAY=live needs NEXT_PUBLIC_API_URL, the address of the Quick Pay API.");
+
 // Our agent rules live in the repo root and in frontend/CLAUDE.md.
-// @ethcm/qr ships TypeScript source, so Next has to compile it.
-const config: NextConfig = { agentRules: false, experimental: { agentUpgrade: false }, transpilePackages: ["@ethcm/qr"], images: {
+// The @ethcm packages ship TypeScript source, so Next has to compile them.
+const config: NextConfig = { agentRules: false, experimental: { agentUpgrade: false }, transpilePackages: ["@ethcm/api", "@ethcm/contracts", "@ethcm/qr"], images: {
   // WebP only: Next encodes AVIF at 5/8 of the quality asked, which is visibly softer on these pictures.
   formats: ["image/webp"],
   qualities: [90],

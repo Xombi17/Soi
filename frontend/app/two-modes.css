@@ -1,0 +1,208 @@
+/* One wallet. Two modes. — side-by-side cream & cobalt diorama cards */
+.modes { padding-top: calc(var(--bar) + clamp(0.75rem, 2svh, 1.5rem)); padding-bottom: clamp(1.25rem, 2.5svh, 1.75rem); gap: clamp(1.125rem, 2.4svh, 2rem); scroll-margin-top: 0; }
+.modes-head { display: grid; justify-items: center; text-align: center; gap: 0.5rem; }
+.modes-head h2 { max-width: none; font-size: clamp(2.2rem, 4.6vw, 3.85rem); }
+.modes-kicker { color: var(--ember); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+
+.modes-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.25rem, 2.5vw, 2rem); }
+
+.mode-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 0.625rem;
+  padding: clamp(1.25rem, 2.2vw, 1.875rem);
+  border-radius: 2rem;
+  scroll-margin-top: var(--bar);
+  overflow: clip;
+}
+.mode-card h3 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); letter-spacing: -0.045em; line-height: 1; }
+.mode-pill {
+  justify-self: start;
+  padding: 0.375rem 0.875rem;
+  border-radius: 99rem;
+  font: 700 0.75rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mode-copy { font-size: clamp(1rem, 1.3vw, 1.125rem); line-height: 1.4; max-width: 34ch; }
+
+/* Cream card: Quick Pay */
+.mode-pay {
+  background: var(--card);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  box-shadow: 0.375rem 0.375rem 0 var(--sand);
+}
+.mode-pay .mode-pill { border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }
+.mode-pay .mode-copy { color: var(--quiet); }
+
+/* Cobalt card: Protected Booking */
+.mode-book {
+  background: var(--cobalt);
+  color: #fff;
+  box-shadow: 0.375rem 0.375rem 0 rgb(20 41 154 / 0.16);
+}
+.mode-book .mode-pill { border: 1.5px solid rgb(255 255 255 / 0.45); background: rgb(255 255 255 / 0.12); color: #fff; }
+.mode-book .mode-copy { color: rgb(255 255 255 / 0.88); }
+.mode-book .dot { color: var(--persimmon); }
+.mode-book :focus-visible { outline-color: #fff; }
+
+/* Shared diorama stage */
+.mode-scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(10.5rem, 19svh, 14.25rem);
+  padding-block: 0.25rem 0.5rem;
+}
+
+/* Quick Pay diorama */
+.mode-plinth {
+  position: absolute;
+  width: min(92%, 26rem);
+  height: 3.75rem;
+  bottom: 1.125rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ebe1cf, #f6f1e6 78%, #f6f1e600);
+  box-shadow: 0 0.75rem 1.75rem rgb(23 23 20 / 0.08);
+}
+.mode-pay-items {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(0.4rem, 1.4vw, 1rem);
+  width: min(100%, 25rem);
+  padding-bottom: 1.125rem;
+}
+.mode-cup { width: clamp(6rem, 14vw, 9rem); height: auto; transform: translateY(1rem); }
+.mode-qr { width: clamp(5rem, 10vw, 6.75rem); height: auto; flex: none; transform: translateY(0.9rem); }
+.mode-phone { width: clamp(4.25rem, 8.6vw, 5.75rem); height: auto; flex: none; margin-left: -0.4rem; transform: translateY(0.9rem); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mode-scanline { animation: mode-scan 2.4s var(--ease) infinite alternate; }
+}
+@keyframes mode-scan {
+  from { transform: translateY(-10px); opacity: 0.6; }
+  to { transform: translateY(10px); opacity: 1; }
+}
+
+/* Protected Booking diorama: scooter on ivory pad inside a smooth SVG glass dome */
+.mode-dome-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: min(100%, 22rem);
+  height: clamp(10.5rem, 19svh, 14.25rem);
+  padding-bottom: 0.75rem;
+}
+.mode-pad {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 9%;
+  width: 82%;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fffdf7 0%, #e5ebf7 100%);
+  box-shadow: 0 0.75rem 0 rgb(20 41 154 / 0.42), 0 1.25rem 2rem rgb(5 14 50 / 0.3);
+}
+.mode-scooter {
+  position: relative;
+  z-index: 1;
+  width: 68%;
+  height: auto;
+  margin-bottom: 0.75rem;
+  filter: drop-shadow(0 0.45rem 0.65rem rgb(5 14 50 / 0.18));
+}
+.mode-dome {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 2%;
+  width: 96%;
+  height: 96%;
+  pointer-events: none;
+}
+.mode-shield {
+  position: absolute;
+  z-index: 3;
+  bottom: -0.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2.75rem;
+  height: 3rem;
+  filter: drop-shadow(0 0.3rem 0.65rem rgb(5 14 50 / 0.28));
+}
+.mode-shield svg { width: 100%; height: 100%; display: block; }
+
+/* Card footer bars */
+.mode-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+  padding-top: var(--s2);
+}
+.mode-foot .btn { min-height: 3rem; padding-inline: 1.375rem; white-space: nowrap; }
+
+.mode-rate {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 99rem;
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mode-steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1 1 15rem;
+}
+.mode-steps li {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  flex: 1;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: rgb(255 255 255 / 0.92);
+}
+.mode-steps li:last-child { flex: 1.45; }
+.mode-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0.3125rem;
+  left: 0.625rem;
+  right: -0.1rem;
+  height: 1.5px;
+  background: rgb(255 255 255 / 0.45);
+}
+.mode-steps i {
+  position: relative;
+  z-index: 1;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  border-radius: 99rem;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.22);
+}
+.mode-steps span { padding-right: 0.5rem; white-space: nowrap; }
+
+@media (min-width: 56rem) {
+  .modes { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: calc(var(--bar) + clamp(0.75rem, 2svh, 1.5rem)); padding-bottom: clamp(1.25rem, 2.5svh, 1.75rem); }
+  .modes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -47,7 +47,7 @@ export function TokenPicker({ usdcMicro, usdcHave }: { usdcMicro: bigint; usdcHa
     <>
       <button ref={trigger} type="button" className="tk-row" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
         <TokenCoin id={payWith} />
-        <span className="tk-words"><span>Pay with</span><b>{TOKENS[payWith].name}</b></span>
+        <span className="tk-words"><span>{payWith === "USDC" ? "Pay with" : "Pay with (simulated swap)"}</span><b>{TOKENS[payWith].name}</b></span>
         <b className="tk-amount">{payLabel(usdcMicro, payWith)}</b>
         <svg className="tk-chevron" viewBox="0 0 24 24" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
       </button>

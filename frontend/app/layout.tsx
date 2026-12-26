@@ -17,14 +17,20 @@ const thai = Anuphan({ subsets: ["thai"], variable: "--font-thai", display: "swa
 
 export const metadata: Metadata = {
   title: `${APP_NAME}: one wallet, two ways to travel`,
-  description: "Scan a Thai QR or protect a booking, with the token you already hold. A demo: payouts to shops are simulated.",
+  description: "Scan a Thai QR or protect a booking, and pay in USDC. A demo: payouts to shops are simulated.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f8f5eb" };
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  let app = <StoreProvider><BookingsProvider>{children}</BookingsProvider></StoreProvider>;
+  // Imported here so that mock mode never loads or mounts the wallet code.
+  if (process.env.NEXT_PUBLIC_QUICKPAY === "live") {
+    const { LiveProvider } = await import("@/components/live/provider");
+    app = <LiveProvider>{app}</LiveProvider>;
+  }
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${thai.variable}`}>
-      <body><StoreProvider><BookingsProvider>{children}</BookingsProvider></StoreProvider><Toasts /><MapLayer /></body>
+      <body>{app}<Toasts /><MapLayer /></body>
     </html>
   );
 }
