@@ -60,11 +60,11 @@ export function TusdBridgeScreen() {
   const [amountText, setAmountText] = useState("");
   const [notice, setNotice] = useState<string>();
   const [checkingQuote, setCheckingQuote] = useState(false);
-  const [pending, setPending] = useState<{ sourceTx: Hex; ethWei: string }>();
-  const [payoutError, setPayoutError] = useState<string>();
+  const [pending, setPending] = useState<{ sourceTx: Hex; ethWei: string; startedAt: number }>();
+  const [now, setNow] = useState(() => Date.now());
   const [tokenBusy, setTokenBusy] = useState(false);
   const [tokenNote, setTokenNote] = useState<{ ok: boolean; text: string }>();
-  const [last, setLast] = useState<{ sourceTx: Hex; payoutTxHash: Hex; ethWei: bigint; tusdOut: string }>();
+  const [last, setLast] = useState<{ sourceTx: Hex; payoutTxHash: Hex; ethWei: bigint; tusdOut: string; seconds: number }>();
 
   const tusd = useReadContract({
     address: TUSD_ADDRESS,
@@ -96,13 +96,16 @@ export function TusdBridgeScreen() {
     try {
       const raw = localStorage.getItem(PENDING_KEY);
       if (!raw) return;
-      const saved = JSON.parse(raw) as { sourceTx?: unknown; ethWei?: unknown };
+      const saved = JSON.parse(raw) as { sourceTx?: unknown; ethWei?: unknown; startedAt?: unknown };
       if (
         typeof saved.sourceTx === "string" && /^0x[0-9a-fA-F]{64}$/.test(saved.sourceTx)
         && typeof saved.ethWei === "string" && /^\d{1,30}$/.test(saved.ethWei)
       ) {
         const sourceTx = saved.sourceTx as Hex;
-        setPending((current) => current ?? { sourceTx, ethWei: saved.ethWei as string });
+        const startedAt = typeof saved.startedAt === "number" && Number.isFinite(saved.startedAt) && saved.startedAt <= Date.now()
+          ? saved.startedAt
+          : Date.now();
+        setPending((current) => current ?? { sourceTx, ethWei: saved.ethWei as string, startedAt });
       }
     } catch {
       // Storage can be unavailable in privacy modes; the live page still works.
@@ -129,6 +132,14 @@ export function TusdBridgeScreen() {
     }
   };
 
+  // Tick the elapsed-seconds timer while a bridge is processing.
+  useEffect(() => {
+    if (!pending) return;
+    setNow(Date.now());
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [pending?.sourceTx]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Ask the backend to credit tUSD once the source transaction is mined. It is idempotent, so
   // polling the same transaction is safe; if the operator has no float yet it waits for the ETH.
   useEffect(() => {
@@ -136,11 +147,11 @@ export function TusdBridgeScreen() {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const poll = async () => {
+      let failed = false;
       try {
         const credited = await convertBridge(pending.sourceTx);
         if (stopped) return;
         if (credited.status === "paid" && credited.payoutTxHash && credited.tusdOut) {
-          setPayoutError(undefined);
           setPending(undefined);
           try { localStorage.removeItem(PENDING_KEY); } catch { /* storage unavailable */ }
           setLast({
@@ -148,16 +159,17 @@ export function TusdBridgeScreen() {
             payoutTxHash: credited.payoutTxHash,
             ethWei: BigInt(credited.ethWei),
             tusdOut: credited.tusdOut,
+            seconds: Math.max(0, Math.round((Date.now() - pending.startedAt) / 1000)),
           });
           refresh();
           return;
         }
-        setPayoutError(undefined);
-      } catch (error) {
+      } catch {
+        // Keep the Processing state; transient backend/RPC errors retry silently.
         if (stopped) return;
-        setPayoutError(error instanceof Error ? error.message : "Could not credit tUSD yet.");
+        failed = true;
       }
-      timer = setTimeout(() => { void poll(); }, POLL_MS);
+      timer = setTimeout(() => { void poll(); }, failed ? 5_000 : POLL_MS);
     };
     void poll();
     return () => {
@@ -199,8 +211,10 @@ export function TusdBridgeScreen() {
   const label = bridgeSend.busy === "wallet" ? "Confirm in your wallet"
     : bridgeSend.busy === "mining" ? "Bridging…"
     : bridgeSend.busy === "checking" || checkingQuote ? "Checking…"
-    : pending ? "Converting to tUSD…"
+    : pending ? "Processing…"
     : "Bridge & Convert";
+
+  const elapsedSeconds = pending ? Math.max(0, Math.floor((now - pending.startedAt) / 1000)) : 0;
 
   const setMax = () => {
     if (source.eth === undefined) return;
@@ -213,7 +227,6 @@ export function TusdBridgeScreen() {
     if (!canBridge || ethWei === null || !address || !bridgeQuote.data || !tusdQuote.data) return;
     setNotice(undefined);
     setLast(undefined);
-    setPayoutError(undefined);
     bridgeSend.reset();
     setCheckingQuote(true);
     try {
@@ -232,7 +245,9 @@ export function TusdBridgeScreen() {
       const outcome = await bridgeSend.run(ethBridgeCall(fresh, address));
       if (outcome?.kind === "done") {
         setAmountText("");
-        const next = { sourceTx: outcome.hash, ethWei: ethWei.toString() };
+        const startedAt = Date.now();
+        const next = { sourceTx: outcome.hash, ethWei: ethWei.toString(), startedAt };
+        setNow(startedAt);
         setPending(next);
         try { localStorage.setItem(PENDING_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
         void source.refresh();
@@ -296,7 +311,7 @@ export function TusdBridgeScreen() {
             </div>
             <div className="bridge-amount">
               <input id="bridge-amount" value={amountText}
-                onChange={(event) => { setAmountText(event.target.value); setNotice(undefined); setLast(undefined); setPayoutError(undefined); bridgeSend.reset(); }}
+                onChange={(event) => { setAmountText(event.target.value); setNotice(undefined); setLast(undefined); bridgeSend.reset(); }}
                 placeholder="0.0002" inputMode="decimal" autoComplete="off" spellCheck={false} disabled={busy} />
               <span className="bridge-unit">ETH</span>
               <button type="button" onClick={setMax} disabled={!source.eth || busy}>Max</button>
@@ -324,16 +339,18 @@ export function TusdBridgeScreen() {
           <BridgeFailure outcome={bridgeSend.outcome} hash={bridgeSend.hash} />
 
           {pending && (
-            <div className="bridge-status" role="status">
-              <p><b>Converting {ethText(BigInt(pending.ethWei))} to tUSD…</b></p>
-              <p className="bridge-small">Sent automatically once the bridge lands (~15–20 min). <a href={ethSepoliaTxUrl(pending.sourceTx)} target="_blank" rel="noreferrer">Bridge tx <Icon name="out" /></a></p>
-              {payoutError && <p className="bridge-problem">Payout delayed — retrying automatically.</p>}
+            <div className="bridge-status bridge-processing" role="status" aria-live="polite">
+              <div className="bridge-processing-head">
+                <b>Processing</b>
+                <span>{elapsedSeconds}s</span>
+              </div>
+              <div className="bridge-progress" aria-hidden="true"><i /></div>
             </div>
           )}
 
           {last && !pending && (
             <div className="bridge-status" role="status">
-              <p><b>Received {tusdText(last.tusdOut)}</b></p>
+              <p><b>Received {tusdText(last.tusdOut)} in {last.seconds}s</b></p>
               <p className="bridge-small">For {ethText(last.ethWei)} on Sepolia · <a href={txUrl(last.payoutTxHash)} target="_blank" rel="noreferrer">tUSD tx <Icon name="out" /></a> · <a href={ethSepoliaTxUrl(last.sourceTx)} target="_blank" rel="noreferrer">Bridge tx <Icon name="out" /></a></p>
             </div>
           )}
