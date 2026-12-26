@@ -56,9 +56,17 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Booking ruling payouts** `GET /api/booking/:id` includes optional `rulingPayout` with `payerPaidUsdc`, `sellerPaidUsdc` and `txHash`. Shreysh can display the event amounts when present and keep the existing ruling visible while payout details are unavailable. Changes are on `varad`.
+
+- **Booking evidence authorization** `POST /api/booking/:id/evidence` requires the on-chain payer to sign the exact claim, booking ID, chain, contract and expiry. Authorized retries reuse the evidence record. Telegram opens `/bookings/<bookingId>/dispute` without evidence in the link. Shreysh can use the signing format in `backend/README.md` to complete the browser flow. Changes are on `varad`.
+
+- **Quick Pay recovery** Retry `POST /api/settle` with the original order ID and payment hash. New live payments verified by the backend can resume after a restart and quote expiry, with the same simulated payout reference. Clients can poll `GET /api/order/:id` for status and receipt. This is local work on `varad`.
+
+- **Quick Pay readiness** `GET /api/health` now checks Redis with a bounded read and checks the settlement operator's ETH balance in live mode. The existing response format reports an unavailable dependency with HTTP 503. Booking readiness is separate. Changes are on `varad`.
+
 - **Receipt layout** The main receipt shows the testnet payment amount, parties, fee and time. Transaction details contains the IDs and payout check. Keep the THB simulation disclosure. New payments keep only the masked original PromptPay target on the scanning device. The QR and wallet providers do not verify account names in this flow.
 - **Phase 6 is live since 26 Dec, about 23:45 (PRs #66, #67, `defc1a9`), with the bridge and the seller agent switched off.** Varad approved the `frontend/` edits.
-  - On branch `varad`, not deployed: Move USDC has its own page, `/move`, and live `/top-up` is one short page of test funds.
+  - Live since 27 Dec, about 00:25 (PR #69, `ccbb018`, frontend only): the new `/top-up`, simpler receipts, and `/move`, which answers 404 until `NEXT_PUBLIC_BRIDGE=on`.
   - Move USDC between Optimism Sepolia and Arbitrum Sepolia through Circle, hidden unless `NEXT_PUBLIC_BRIDGE=on`. Do not call it working until one real transfer has arrived. Spec row 9 ("Bridge removed") then needs an update everyone agrees to.
   - A seller agent, `POST /api/booking/:id/seller`: checks a booking by fixed rules and accepts it. Off without `SELLER_AGENT_KEY`. Not yet run on the real chain.
   - **Shreysh:** your PR 55 is merged and live through #66, so #55 can be closed. Please look at `/live` in Chrome. "Jurors" became "a Kleros court" in your screens, because one AI juror cast every vote in our four disputes. `/demo` now starts with the agent's dispute.

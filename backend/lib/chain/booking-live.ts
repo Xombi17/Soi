@@ -6,8 +6,11 @@ import {
   createPublicClient,
   getAbiItem,
   http,
+  isAddressEqual,
+  isHash,
   parseAbi,
   type Transport,
+  zeroHash,
 } from "viem";
 import { arbitrum, arbitrumSepolia } from "viem/chains";
 
@@ -24,6 +27,7 @@ const KLEROS_CORE: Record<number, Hex> = {
 };
 const KLEROS_ABI = parseAbi(["function arbitrationCost(bytes extraData) view returns (uint256)"]);
 const STATUS_CHANGED = getAbiItem({ abi: BOOKING_ABI, name: "BookingStatusChanged" });
+const RULED = getAbiItem({ abi: BOOKING_ABI, name: "Ruled" });
 
 // The status route is polled, so a stuck RPC must not hold it for long.
 const RPC_TIMEOUT_MS = 5_000;
@@ -108,6 +112,39 @@ export function createLiveBooking({ transport }: { transport?: Transport } = {})
     return status;
   }
 
+  async function readRulingPayout(
+    id: Hex,
+    ruling: bigint,
+    amount: bigint,
+  ): Promise<ChainBooking["rulingPayout"]> {
+    try {
+      const logs = await reader.getLogs({
+        address: contract,
+        event: RULED,
+        args: { bookingId: id },
+        fromBlock,
+        toBlock: "latest",
+        strict: true,
+      });
+      const [log] = logs;
+      if (logs.length !== 1 || !log) return;
+      const { blockHash, blockNumber, transactionHash: txHash, args } = log;
+      if (
+        log.removed !== false ||
+        blockNumber === null || blockNumber < fromBlock ||
+        !blockHash || !isHash(blockHash) || blockHash === zeroHash ||
+        !txHash || !isHash(txHash) || txHash === zeroHash ||
+        !isAddressEqual(log.address, contract) ||
+        args.bookingId.toLowerCase() !== id.toLowerCase() ||
+        args.ruling !== ruling ||
+        args.payerPaid + args.sellerPaid !== amount
+      ) return;
+      return { payerPaid: args.payerPaid, sellerPaid: args.sellerPaid, txHash };
+    } catch (e) {
+      console.error(describeError(e));
+    }
+  }
+
   return {
     chainId: chain.id,
     contract,
@@ -133,17 +170,25 @@ export function createLiveBooking({ transport }: { transport?: Transport } = {})
       };
     },
 
-    async getBooking(id): Promise<ChainBooking> {
+    async getBooking(id, { includeTxHashes = true } = {}): Promise<ChainBooking> {
       await confirmChain();
-      const [fields, txHashes] = await Promise.all([readBooking(id), readTxHashes(id)]);
+      const [fields, txHashes] = await Promise.all([
+        readBooking(id),
+        includeTxHashes ? readTxHashes(id) : [],
+      ]);
       const status = statusOf(fields.status);
       const ruled = status === "ruled";
       if (ruled && fields.ruling > 3n) throw chainError("the contract returned an unknown ruling");
+      const rulingPayout = ruled && includeTxHashes
+        ? await readRulingPayout(id, fields.ruling, fields.amount)
+        : undefined;
       return {
         status,
+        ...(status !== "none" && { payer: fields.payer }),
         // 0 is a real dispute id and a real ruling, so only the status says whether they exist.
         ...((ruled || status === "disputed") && { disputeId: fields.disputeId }),
         ...(ruled && { ruling: Number(fields.ruling) }),
+        ...(rulingPayout && { rulingPayout }),
         termsHash: fields.termsHash,
         txHashes,
       };

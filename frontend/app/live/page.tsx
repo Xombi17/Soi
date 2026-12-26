@@ -5,7 +5,7 @@ import "./live.css";
 
 export const metadata: Metadata = {
   title: "Live: how the money moves",
-  description: "Watch real test payments and bookings move on their chains, or play a simulation. Shop payouts are simulated.",
+  description: "Follow testnet payments and bookings or play an example. No money is sent to shops.",
 };
 
 export default function Page() {

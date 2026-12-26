@@ -81,7 +81,7 @@ function Ruling({ id, booking: b, item, who }: Loaded) {
           <p>Kleros ruling on Arbitrum Sepolia. On this test network, one AI juror has cast every vote in our disputes so far.</p>
           <ReferenceDetails rows={[["Kleros dispute ID", String(b.disputeId)], ["Booking ID", id], ["Ruling transaction", proof.tx, proof.tx && bookingTxUrl(proof.tx)]]} />
           <p>The court fee is not returned.</p>
-          {QUICKPAY === "live" && <Link className="btn line wide" href="/demo#kleros">See the demo disputes</Link>}
+          {QUICKPAY === "live" && <Link className="btn line wide" href="/demo#kleros">View testnet disputes</Link>}
           <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
         </section>
       </main>

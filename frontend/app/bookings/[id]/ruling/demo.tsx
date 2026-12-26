@@ -37,7 +37,7 @@ export default function DemoRuling() {
           <div className="bk-bar" aria-hidden>
             <i style={{ flex: Number(paid.payer) }} /><i style={{ flex: Number(paid.seller) }} />
           </div>
-          <p>A Kleros court decides. In this demo you picked the result.</p>
+          <p>You chose this ruling in the practice controls.</p>
           <p>The {COURT_FEE} court fee is not returned.</p>
           <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
         </section>

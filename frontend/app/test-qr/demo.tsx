@@ -36,7 +36,7 @@ export default function DemoTestQr() {
           <h1>Make a test&nbsp;QR<Dot /></h1>
           <label className="field big"><span>Amount in baht</span>
             <input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={over || undefined} data-valid={text ? true : undefined} aria-describedby="limit" />
-            <small id="limit" data-over={over || undefined}>{over ? `Too high. Demo payments stop at ${baht(MAX_SATANG, true)} THB.` : `Up to ${baht(MAX_SATANG, true)} THB in the demo.`}</small>
+            <small id="limit" data-over={over || undefined}>{over ? `Maximum amount: ${baht(MAX_SATANG, true)} THB` : `Up to ${baht(MAX_SATANG, true)} THB`}</small>
           </label>
           <label className="field"><span>What should happen</span>
             <select value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
@@ -46,7 +46,7 @@ export default function DemoTestQr() {
         </section>
         <section className="split-body">
           <div className="ticket">
-            <p className="mono">Demo café</p>
+            <p className="mono">Test café</p>
             {text ? <Qr text={text} label={`Test QR for ${baht(satang!)} baht`} /> : <p className="ticket-empty">Enter an amount and the QR appears here.</p>}
             <p className="ticket-word">Test only</p>
           </div>

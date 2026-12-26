@@ -40,7 +40,7 @@ export function LiveTestQr() {
         </section>
         <section className="split-body">
           <div className="ticket">
-            <p className="mono">Demo shop</p>
+            <p className="mono">Test shop</p>
             {made ? <Qr text={made.payload} label={`Test QR for ${baht(made.satang)} baht`} /> : <p className="ticket-empty">Enter an amount and the QR appears here.</p>}
             <p className="ticket-word">Test only</p>
           </div>

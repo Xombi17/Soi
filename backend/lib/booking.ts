@@ -17,12 +17,15 @@ import {
   parseAbiParameters,
   stringToBytes,
   toHex,
+  verifyMessage,
+  zeroAddress,
 } from "viem";
 
 import { isAllowedSeller } from "@/lib/allowlist";
 import type { ChainClient } from "@/lib/chain";
 import { BOOKING_ABI } from "@/lib/chain/booking-abi";
 import { ApiException } from "@/lib/errors";
+import { evidenceMessage } from "@/lib/evidence-message";
 import { bytes32 } from "@/lib/http";
 import { formatDecimal, parseDecimal } from "@/lib/money";
 import type { Store } from "@/lib/store";
@@ -33,6 +36,7 @@ const MAX_SERVICE_AHEAD_SECONDS = 365 * DAY_SECONDS;
 const DEFAULT_MINUTES = 24 * 60;
 export const RETENTION_SECONDS = 90 * DAY_SECONDS;
 const MAX_EVIDENCE = 20;
+const EVIDENCE_AUTH_SECONDS = 300;
 const JURORS = 3n;
 /** The classic kit. With court and jurors it is what the contract itself sends KlerosCore. */
 const DISPUTE_KIT = 1n;
@@ -171,11 +175,18 @@ export async function bookingStatus(
   bookingId: string,
 ): Promise<BookingStatusResponse> {
   const { id } = await loadBooking(store, bookingId);
-  const { status, disputeId, ruling, txHashes } = await chain.booking.getBooking(id);
+  const { status, disputeId, ruling, rulingPayout, txHashes } = await chain.booking.getBooking(id);
   return {
     status,
     ...(disputeId !== undefined && { disputeId: disputeId.toString() }),
     ...(ruling !== undefined && { ruling: ruling as BookingStatusResponse["ruling"] }),
+    ...(status === "ruled" && rulingPayout !== undefined && {
+      rulingPayout: {
+        payerPaidUsdc: formatDecimal(rulingPayout.payerPaid, 6),
+        sellerPaidUsdc: formatDecimal(rulingPayout.sellerPaid, 6),
+        txHash: rulingPayout.txHash,
+      },
+    }),
     txHashes,
   };
 }
@@ -189,24 +200,57 @@ export async function bookingTerms(store: Store, bookingId: string): Promise<str
 async function claimSlot(store: Store, id: Hex, hash: Hex): Promise<void> {
   for (let slot = 1; slot <= MAX_EVIDENCE; slot++) {
     const key = slotKey(id, slot);
-    if (await store.set(key, hash, { nx: true, ex: RETENTION_SECONDS })) return;
+    await store.set(key, hash, { nx: true, ex: RETENTION_SECONDS });
     if ((await store.get<Hex>(key)) === hash) return;
   }
   throw new ApiException("NOT_ALLOWED", "this booking has the most evidence allowed");
 }
 
 export async function addEvidence(
-  store: Store,
+  { chain, store, now }: BookingDeps,
   bookingId: string,
   text: string,
   base: string,
+  { expiresAt, signature }: { expiresAt: string | null; signature: string | null },
 ): Promise<EvidenceResponse> {
-  const { id } = await loadBooking(store, bookingId);
+  const { id, terms } = await loadBooking(store, bookingId);
+  const denied = () => new ApiException("NOT_ALLOWED", "evidence needs a valid payer signature");
+  if (!expiresAt || !/^[1-9]\d{0,14}$/.test(expiresAt)) throw denied();
+  const expiry = Number(expiresAt);
+  const current = now();
+  if (expiry <= current || expiry > current + EVIDENCE_AUTH_SECONDS) throw denied();
+  if (!signature || !/^0x[0-9a-fA-F]{130}$/.test(signature)) throw denied();
+
+  const booking = chain.booking;
+  const { status, payer, termsHash } = await booking.getBooking(id, { includeTxHashes: false });
+  if (status === "none" || !payer || payer === zeroAddress) throw denied();
+  if (termsHash !== undefined && termsHash !== keccak256(stringToBytes(terms))) {
+    throw new ApiException("NOT_ALLOWED", "the booking on chain does not carry these terms");
+  }
+
   const hash = keccak256(stringToBytes(text));
+  const valid = await verifyMessage({
+    address: payer,
+    message: evidenceMessage({
+      chainId: booking.chainId,
+      contract: booking.contract,
+      bookingId: id,
+      evidenceHash: hash,
+      expiresAt: expiry,
+    }),
+    signature: signature as Hex,
+  }).catch(() => false);
+  if (!valid || expiry <= now()) throw denied();
+
+  const key = evidenceKey(id, hash);
+  const result = { evidenceUri: evidenceUrl(base, id, hash) };
+  if ((await store.get<string>(key)) !== null) return result;
+
   await claimSlot(store, id, hash);
   // NX: what a link already shows must never change.
-  await store.set(evidenceKey(id, hash), text, { nx: true, ex: RETENTION_SECONDS });
-  return { evidenceUri: evidenceUrl(base, id, hash) };
+  await store.set(key, text, { nx: true, ex: RETENTION_SECONDS });
+  if ((await store.get<string>(key)) === null) throw new Error("evidence was not stored");
+  return result;
 }
 
 // Every break a reader might honour, so no payer text starts a line without the mark.

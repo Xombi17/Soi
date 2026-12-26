@@ -6,7 +6,7 @@ import type { FlowId, Step } from "@/lib/flow/types";
 export type Actions = { jump(at: number): void; back(): void; next(): void; toggle(): void; again(): void; choose(choice: string): void; record(by: number): void };
 
 export const CHOICES: Record<FlowId, [string, string][]> = {
-  pay: [["works", "Shop gets paid"], ["fails", "Payout fails"], ["live", "Real payments (live)"]],
+  pay: [["works", "Payout completes"], ["fails", "Payout fails"], ["live", "Testnet payments"]],
   book: [["happens", "All goes well"], ["seller", "Problem: host wins"], ["payer", "Problem: traveller wins"], ["split", "Problem: split"], ["live", "Real bookings (live)"]],
 };
 
@@ -36,7 +36,7 @@ export const Controls = memo(function Controls({ flow, step, at, count, say, nex
       <div className="lv-line">
         <div className="lv-say" aria-live="polite"><p key={say}>{say}</p></div>
         <div className="lv-keys">
-          {offer && <button type="button" onClick={() => actions.choose(CHOICES[flow][0][0])}>Watch a simulation</button>}
+          {offer && <button type="button" onClick={() => actions.choose(CHOICES[flow][0][0])}>Play an example</button>}
           <button type="button" disabled={at === 0 || !count} onClick={actions.back}>Back</button>
           {!still && !(ended && last) && <button type="button" disabled={!count} onClick={actions.toggle}>{playing ? "Pause" : "Play"}</button>}
           <button type="button" className="lv-next" disabled={!count || (!next && !ended && !last)} onClick={next ? actions.next : actions.again}>

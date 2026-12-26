@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "frontend/app/two-modes.css"
+        ],
+        "createdAt": "2026-12-26T18:21:02.074Z",
+        "reason": "False positive at .pass-steps span::after: this underline identifies the selected radio step; it is not a card-side border."
+      }
+    ]
+  }
+}

@@ -10,8 +10,8 @@ import { useStore, type ReadResult } from "@/lib/store";
 
 const PROBLEMS: Record<Exclude<ReadResult, "ok"> | CameraProblem | "no-code", [string, string]> = {
   unsupported: ["This QR is not supported", "It is not a Thai baht payment code. Nothing was sent. Try another one."],
-  "not-listed": ["This shop is not in the demo", "Paying a real shop's QR would not reach them, so we stopped here. Use a test QR."],
-  "too-much": [`Demo payments stop at ${baht(MAX_SATANG, true)} THB`, "Make a test QR with a smaller amount."],
+  "not-listed": ["Use a test QR", "Only test shop codes work in practice checkout."],
+  "too-much": [`Payment limit: ${baht(MAX_SATANG, true)} THB`, "Make a test QR with a smaller amount."],
   "no-code": ["No QR in that picture", "Crop closer to the code, or use a sharper picture."],
   denied: ["Your camera is blocked", "Allow it for this site in your browser settings, or use one of the options below."],
   missing: ["No camera found", "Upload a picture of the QR, or paste its text."],

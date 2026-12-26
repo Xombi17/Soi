@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "@/lib/config";
 
-export const alt = `${APP_NAME}: scan a Thai QR or protect a booking, and pay in USDC. Testnet demo.`;
+export const alt = `${APP_NAME}: scan a Thai QR or protect a booking with test USDC`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -13,15 +13,14 @@ export default function Preview() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", fontSize: 72, letterSpacing: -4 }}>
             {APP_NAME}
-            <span style={{ color: "#ff692c", marginLeft: 6 }}>{"//"}</span>
           </div>
-          <div style={{ display: "flex", fontSize: 32, padding: "12px 32px", borderRadius: 99, background: "#ff692c" }}>Testnet demo</div>
+          <div style={{ display: "flex", fontSize: 32, padding: "12px 32px", borderRadius: 99, background: "#ff692c" }}>Testnet</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 108, lineHeight: 1, letterSpacing: -6 }}>
           <span>One wallet,</span>
           <span style={{ color: "#2348ee" }}>two ways to travel.</span>
         </div>
-        <div style={{ display: "flex", fontSize: 36, color: "#5d5a51" }}>Scan a Thai QR or protect a booking, and pay in test USDC.</div>
+        <div style={{ display: "flex", fontSize: 36, color: "#5d5a51" }}>Scan a Thai QR or protect a booking with test USDC</div>
       </div>
     ),
     size,

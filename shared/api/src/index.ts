@@ -107,6 +107,12 @@ export type BookingStatusResponse = {
   status: BookingStatus;
   disputeId?: string;
   ruling?: 0 | 1 | 2 | 3;
+  /** USDC amounts in decimal units, from the mined Ruled event for this booking. */
+  rulingPayout?: {
+    payerPaidUsdc: string;
+    sellerPaidUsdc: string;
+    txHash: Hex;
+  };
   txHashes: Hex[];
 };
 

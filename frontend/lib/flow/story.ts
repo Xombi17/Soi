@@ -45,7 +45,7 @@ const paidStep = (usdc: bigint): Step => ({
 
 const processingStep = (satang: bigint, usdc: bigint, stops: boolean): Step => ({
   id: "processing", title: "Payout", held: usdc,
-  say: `Soi sends ${bahtText(satang)} to the shop. In this prototype that payout is simulated.`,
+  say: `The payout record shows ${bahtText(satang)}. No baht reaches the shop.`,
   moves: [{ ...move("baht", "soi", "seller", bahtText(satang)), simulated: true, ...(stops && { stops }) }],
   marks: { traveller: "done", contract: "locked", soi: "active", seller: stops ? "stopped" : "active" },
   call: contract("markProcessing", "Soi's server"),

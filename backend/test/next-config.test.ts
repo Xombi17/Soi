@@ -35,7 +35,7 @@ async function sentTo(origin: string | undefined, setting?: string) {
 
 const ALWAYS = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "content-type",
+  "Access-Control-Allow-Headers": "content-type, x-evidence-expires-at, x-evidence-signature",
   Vary: "Origin",
 };
 const allowed = (origin: string) => ({ ...ALWAYS, "Access-Control-Allow-Origin": origin });

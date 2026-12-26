@@ -15,7 +15,7 @@ export const wagmiConfig = createConfig({
           projectId,
           metadata: {
             name: APP_NAME,
-            description: "Pay a Thai QR with test USDC. A demo: payouts to shops are simulated.",
+            description: "Scan a Thai QR with test USDC. No money is sent to shops.",
             url: window.location.origin,
             icons: [],
           },

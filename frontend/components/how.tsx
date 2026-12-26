@@ -28,14 +28,14 @@ const STEPS: { title: string; text: string; screen: ReactNode }[] = [
       : <><h3>Top up<Dot /></h3><p className="how-field how-amount"><span>Add, in USD</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>USDC on Base</b></p><div className="how-route"><span>Base</span><i><span className="how-travel" style={at_(0.8)}><TokenCoin id="USDC" /></span></i><span>Optimism</span></div><div className="how-up" style={at_(1.7)}><Note icon="network">You get about <b>8.00 USDC on Optimism</b>, plus the ETH.</Note></div><span className="btn ink">Add 10.00 USD</span></>,
   },
   {
-    title: "Scan or book", text: "Point your camera at the shop's QR, or upload a picture of it. You can also book a class, a tour or a scooter." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC, and a Kleros court on a test network decides." : LIVE ? " Booking is still a demo on made-up money." : ""),
+    title: "Scan or book", text: "Point your camera at the shop's QR, or upload a picture of it. You can also book a class, a tour or a scooter." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC, and Kleros handles disputes." : LIVE ? " Bookings use practice funds." : ""),
     screen: <><h3>Scan a PromptPay QR</h3><div className="how-finder"><Icon name="qr" /><i className="finder-corners how-corners" /><span className="how-sweep" /><b className="how-ticket">฿60.00</b></div></>,
   },
   {
     title: "Check, then confirm", text: LIVE
       ? "See the baht, the USDC and the rate first. If the payout does not finish, you can take the money back."
       : "See the baht, the USDC, the rate and the network fee first. If the shop is not paid, you can take the money back.",
-    screen: <><p className="how-price how-up" style={at_(0.25)}>฿60.00</p><p className="how-pay how-up" style={at_(0.35)}>{payLabel(satangToUsdcMicro(6000n, LIVE ? 3388n : undefined), "USDC")}</p><div className="how-panel how-bill"><Rows rows={LIVE ? [["rate", "Market rate", "33.88"], ["fee", "Our fee", "0.4%, in the price"], ["network", "Network fee", "in test ETH"]] : [["rate", "Rate", "32.40"], ["fee", "Network fee", "about ฿0.32"], ["wallet", "Total", "฿60.32"]]} /></div><div className="how-swap"><span className="btn go how-press" style={at_(1.2)}>{LIVE ? "Pay" : "Confirm"} <Icon name="go" /></span><Done>{LIVE ? "Sent on testnet" : "Simulated confirmation"}</Done></div></>,
+    screen: <><p className="how-price how-up" style={at_(0.25)}>฿60.00</p><p className="how-pay how-up" style={at_(0.35)}>{payLabel(satangToUsdcMicro(6000n, LIVE ? 3388n : undefined), "USDC")}</p><div className="how-panel how-bill"><Rows rows={LIVE ? [["rate", "Market rate", "33.88"], ["fee", "Our fee", "0.4%, in the price"], ["network", "Network fee", "in test ETH"]] : [["rate", "Rate", "32.40"], ["fee", "Network fee", "about ฿0.32"], ["wallet", "Total", "฿60.32"]]} /></div><div className="how-swap"><span className="btn go how-press" style={at_(1.2)}>{LIVE ? "Pay" : "Confirm"} <Icon name="go" /></span><Done>{LIVE ? "Sent on testnet" : "Practice payment confirmed"}</Done></div></>,
   },
 ];
 

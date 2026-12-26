@@ -136,13 +136,8 @@ html.lenis { scroll-behavior: auto; }
 .site-foot-main { display: grid; gap: var(--s4); padding-block: clamp(1.75rem, 4vw, 3.75rem); }
 .site-foot-home { justify-self: start; display: grid; justify-items: start; gap: var(--s3); }
 .site-foot-mark .logo { display: block; font-size: clamp(4.5rem, 21vw, 15rem); line-height: 0.85; }
-.site-foot-mark .logo i { color: var(--cobalt); }
 .site-foot-top { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2.75rem; font-weight: 700; text-underline-offset: 0.3em; }
 .site-foot-home:is(:hover, :focus-visible) .site-foot-top { text-decoration: underline; }
-@media (prefers-reduced-motion: no-preference) {
-  .site-foot-mark .logo[data-rise="go"] i { display: inline-block; animation: footer-slashes 680ms var(--ease) both; }
-  @keyframes footer-slashes { from { transform: translateX(-0.35em); opacity: 0; } }
-}
 .site-foot-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
 .site-foot nav h2 { font: 700 var(--t-s) var(--mono); margin-bottom: var(--s1); }
 .site-foot ul { list-style: none; padding: 0; margin: 0; }
@@ -163,7 +158,7 @@ html.lenis { scroll-behavior: auto; }
   .hero-act { justify-self: stretch; }
   .hero-act .btn { flex: 1 1 auto; padding-inline: 0.875rem; gap: 0.5rem; font-size: 1rem; white-space: nowrap; }
 }
-/* The narrowest phones: logo, demo and menu still share the pill. */
+/* The narrowest phones: logo, action and menu still share the pill. */
 @media (max-width: 23.5rem) {
   .site-bar { gap: 0.25rem; padding-left: calc(var(--edge) + 0.875rem); padding-right: calc(var(--edge) + 0.25rem); }
   .site-bar > .btn { padding-inline: 0.875rem; font-size: 0.9375rem; }

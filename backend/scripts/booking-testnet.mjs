@@ -15,13 +15,16 @@ import {
   http,
   isAddress,
   isAddressEqual,
+  keccak256,
   parseAbi,
   parseEther,
   parseEventLogs,
   parseUnits,
+  stringToBytes,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { arbitrumSepolia } from "viem/chains";
+import { evidenceMessage } from "../lib/evidence-message.ts";
 
 const USDC = "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d";
 const EVIDENCE_MODULE = "0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397";
@@ -115,11 +118,11 @@ async function confirmChain({ reader }) {
   }
 }
 
-async function get(url, body) {
+async function get(url, body, headers) {
   const res = await fetch(url, {
     ...(body && {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify(body),
     }),
     signal: AbortSignal.timeout(REQUEST_MS),
@@ -131,7 +134,7 @@ async function get(url, body) {
   return res;
 }
 
-const api = ({ apiUrl }, path, body) => get(`${apiUrl}/api/booking${path}`, body);
+const api = ({ apiUrl }, path, body, headers) => get(`${apiUrl}/api/booking${path}`, body, headers);
 
 async function mined({ reader }, label, hash) {
   console.log(`${label}: ${hash}`);
@@ -335,7 +338,19 @@ async function file(plan) {
   if (plan.sellerConfirms) await passServiceTime(run, serviceTime);
 
   step = "evidence";
-  const posted = await api(run, `/${bookingId}/evidence`, { text: plan.claim });
+  const expiresAt = Math.floor(Date.now() / 1000) + 120;
+  const message = evidenceMessage({
+    chainId: arbitrumSepolia.id,
+    contract,
+    bookingId,
+    evidenceHash: keccak256(stringToBytes(plan.claim)),
+    expiresAt,
+  });
+  const signature = await payer.signMessage({ message });
+  const posted = await api(run, `/${bookingId}/evidence`, { text: plan.claim }, {
+    "X-Evidence-Expires-At": String(expiresAt),
+    "X-Evidence-Signature": signature,
+  });
   const { evidenceUri } = await posted.json();
   if (!evidenceUri.startsWith("https://")) stop("evidenceUri is not an https link");
   console.log(`evidenceUri: ${evidenceUri}`);
