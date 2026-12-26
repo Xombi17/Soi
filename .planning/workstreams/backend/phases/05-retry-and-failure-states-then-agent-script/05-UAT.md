@@ -53,4 +53,4 @@ blocked: 0
 
 ## Gaps
 
-None. Open outside this phase's criteria: the ruling and payout of dispute 265.
+None. Dispute 265 was ruled later, at 22:12: ruling 2, payer refunded 1 USDC (`05-02-SUMMARY.md`).

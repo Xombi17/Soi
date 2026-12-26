@@ -29,6 +29,6 @@ Checked apart from Piyush's report, 20:41: all three dispute and evidence txs su
 
 - The decision's reason quoted a sentence that is not in the booking terms. It now names the service time, which is.
 
-## Open
+## The ruling, 26 Dec 22:12
 
-The ruling of 265 was not in at 20:41. Once final: `API_URL=https://ethchiangmai-api.vercel.app BOOKING_ADDRESS=0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e node backend/scripts/booking-testnet.mjs check 0x3d401894c61019a606224249849f95597565d6ed8a5acd90181c78a7b1aa8fea`.
+Ruling 2, final: the payer (the agent's wallet) got the full 1 USDC back in `0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e`. Checked at 22:14: `booking-testnet.mjs check` says the payment matches the ruling, and the deployed API reads `ruled`, ruling 2, with the same transaction. Nothing is open in this plan.
