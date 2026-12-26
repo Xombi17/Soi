@@ -24,10 +24,14 @@ export function bookingMode(): ChainMode {
   return raw ? parseMode("BOOKING_MODE", raw) : chainMode();
 }
 
-/** Off until the login screens are live: switched on earlier, the site could not quote or book. */
+/**
+ * Off in local/preview modes unless switched on. A production deploy that lost the setting
+ * fails closed (requires a login); an explicit `off` is still honoured as the operator's choice.
+ */
 export function authRequired(): boolean {
   const raw = process.env.AUTH_REQUIRED;
-  if (!raw || raw === "off") return false;
+  if (!raw) return process.env.VERCEL_ENV === "production";
+  if (raw === "off") return false;
   if (raw === "on") return true;
   throw new Error("AUTH_REQUIRED must be on or off");
 }

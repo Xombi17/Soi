@@ -11,7 +11,7 @@ export type User = { uid: string; email: string | null; verified: boolean; passw
 /** The last account on this device. It outlives a login that ran out, so that a payment can still be finished. */
 const OWNER_KEY = "soi.account";
 /** Kept per account. Payments, bookings and transfers made before accounts existed go to the first one to log in. */
-const CLAIMED = ["ethcm.payments.v1", "ethcm.bookings.v1", "ethcm.moves.v1"];
+const CLAIMED = ["ethcm.payments.v1", "ethcm.bookings.v1"];
 const PER_ACCOUNT = [...CLAIMED, "soi.traveller-check"];
 
 /** `undefined` until Firebase has answered. */

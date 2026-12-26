@@ -9,7 +9,7 @@ import { Copy } from "@/components/live/copy";
 import { Unfinished } from "@/components/live/unfinished";
 import { Art, Bar, Dot, Icon, Note, Screen, Tabs } from "@/components/soi";
 import { CheckEntry } from "@/components/verify/entry";
-import { BOOKING, BRIDGE, QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
+import { BOOKING, QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
 import { BOOKING_CHAIN_ID } from "@/lib/live/booking/chain";
 import { CHAIN_ID } from "@/lib/live/chain";
 import { format } from "@/lib/tokens";
@@ -88,7 +88,6 @@ export function LiveWallet() {
                 </>
               )}
               {funds}
-              {address && BRIDGE && <Link className="btn line wide" href="/move">Move USDC <Icon name="go" /></Link>}
               {QUICK && outcome === "approved" && <CheckEntry />}
               <AccountEntry onLeave={disconnect} />
             </div>

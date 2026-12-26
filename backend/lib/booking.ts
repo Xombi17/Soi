@@ -30,6 +30,7 @@ import { evidenceMessage } from "@/lib/evidence-message";
 import { bytes32 } from "@/lib/http";
 import { formatDecimal, parseDecimal } from "@/lib/money";
 import type { Store } from "@/lib/store";
+import { isSecureUrl } from "@/lib/url";
 
 const MAX_AMOUNT = 5_000_000n;
 const DAY_SECONDS = 24 * 60 * 60;
@@ -78,9 +79,18 @@ async function readEvidenceText(store: Store, id: Hex, hash: Hex): Promise<strin
   throw new Error("invalid stored evidence");
 }
 
-/** The origin that terms and evidence links are built on. */
+/**
+ * The origin that terms and evidence links are built on. Production must name it, so a request's
+ * Host header can never choose where a juror link (or an on-chain evidence URI) points.
+ */
 export function apiBase(req: Request): string {
-  return (process.env.PUBLIC_API_URL || new URL(req.url).origin).replace(/\/+$/, "");
+  const configured = process.env.PUBLIC_API_URL?.trim();
+  if (configured) {
+    if (!isSecureUrl(configured)) throw new Error("PUBLIC_API_URL must be an https:// URL");
+    return configured.replace(/\/+$/, "");
+  }
+  if (process.env.VERCEL_ENV === "production") throw new Error("PUBLIC_API_URL must be set in production");
+  return new URL(req.url).origin.replace(/\/+$/, "");
 }
 
 const bookingUrl = (base: string, id: Hex) => `${base}/api/booking/${id}`;

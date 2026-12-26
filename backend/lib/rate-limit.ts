@@ -16,6 +16,9 @@ export const LIMITS = {
   settle: 30,
   bridge: 30,
   dispute: 10,
+  admin: 20,
+  activity: 60,
+  activityExport: 10,
   // One counter for all the reads. The app polls them, and a venue shares one address.
   read: 240,
 } as const;

@@ -31,5 +31,9 @@ export const GET = route(async (req) => {
   } catch (error) {
     throw new ApiException("CHAIN_ERROR", "could not read the bridge rate", 502, { cause: error });
   }
-  return Response.json(bridgeQuote(ethWei, rate));
+  const quote = bridgeQuote(ethWei, rate);
+  if (BigInt(quote.tusdOut) === 0n) {
+    throw new ApiException("NOT_ALLOWED", "amount is too small to convert to tUSD", 400);
+  }
+  return Response.json(quote);
 });

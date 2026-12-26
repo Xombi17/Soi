@@ -39,7 +39,8 @@ export async function confirmPayment({ payment, receipt, chainStatus, find, onHa
         if (signal?.aborted) break;
         if (r.hash !== p.txHash) onHash(r.hash);
         if (r.status === "success" && r.replaced !== "cancelled" && r.replaced !== "replaced") return { kind: "mined", hash: r.hash };
-        failed = r.status === "reverted" || r.replaced === "cancelled";
+        // "replaced" is a different tx that took the nonce: this payment tx can never mine.
+        failed = r.status === "reverted" || r.replaced === "cancelled" || r.replaced === "replaced";
       } catch {
         // Not mined yet, or the RPC is down: the order on chain tells which.
       }

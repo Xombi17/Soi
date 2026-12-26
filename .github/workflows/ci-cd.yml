@@ -20,7 +20,7 @@ env:
   VERCEL_BACKEND_PROJECT_ID: prj_KehcaoE3SvTTDdNIvTdlaejOsy8f
   VERCEL_FRONTEND_PROJECT_ID: prj_OGbrmAtpjlplImvIBOWcnUnbDcFg
   API_URL: https://ethchiangmai-api.vercel.app
-  WEB_URL: https://ethchiangmai.vercel.app
+  WEB_URL: https://mysoi.vercel.app
 
 jobs:
   shared-and-agent:
@@ -140,6 +140,15 @@ jobs:
             echo "::error::Missing VERCEL_TOKEN GitHub Actions secret (Settings -> Secrets and variables -> Actions)."
             exit 1
           fi
+
+      - name: Configure production environment (idempotent)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ env.VERCEL_ORG_ID }}
+          VERCEL_BACKEND_PROJECT_ID: ${{ env.VERCEL_BACKEND_PROJECT_ID }}
+          API_URL: ${{ env.API_URL }}
+          AUDIT_ADMIN_KEY: ${{ secrets.AUDIT_ADMIN_KEY }}
+        run: node scripts/configure-vercel-env.mjs
 
       - name: Install Vercel CLI
         run: npm install -g "vercel@${VERCEL_CLI_VERSION}"

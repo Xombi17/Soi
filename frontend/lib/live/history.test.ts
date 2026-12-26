@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { StoredBooking } from "./booking/store.ts";
 import { STATUS, type ChainBooking } from "./booking/view.ts";
-import { bookingEntry, dayHeading, dayKey, inPeriod, matches, ofKind, paymentEntry, spending, timeOfDay } from "./history.ts";
+import { activityBooking, activityBridge, activityPayment, bookingEntry, bridgeEntry, dayHeading, dayKey, inPeriod, matches, ofKind, paymentEntry, spending, timeOfDay } from "./history.ts";
 import type { Payment } from "./payments.ts";
 
 const hex = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as const;
@@ -38,8 +38,9 @@ test("payments: words, state and where each row opens", () => {
 test("bookings: the contract decides the state", () => {
   const state = (c: ChainBooking | null | undefined, t = now) => bookingEntry(stored, c, who, t).state;
   assert.equal(state(chain(STATUS.Released)), "done");
-  for (const ruling of [0, 1, 3]) assert.equal(state(chain(STATUS.Ruled, ruling)), "done");
-  assert.equal(state(chain(STATUS.Ruled, 2)), "refunded");
+  for (const ruling of [0, 1]) assert.equal(state(chain(STATUS.Ruled, ruling)), "done");
+  // Ruling 2 is a full refund; ruling 3 returns half and still belongs under refunds.
+  for (const ruling of [2, 3]) assert.equal(state(chain(STATUS.Ruled, ruling)), "refunded");
   assert.equal(state(chain(STATUS.Refunded)), "refunded");
   assert.equal(state(chain(STATUS.Offered)), "open");
   assert.equal(state(null), "open");
@@ -81,10 +82,35 @@ test("search needs every word, in any case", () => {
 test("kinds", () => {
   const paid = paymentEntry(payment());
   const back = bookingEntry(stored, chain(STATUS.Refunded), who, now);
-  assert.deepEqual([paid, back].map((e) => ofKind(e, "payments")), [true, false]);
-  assert.deepEqual([paid, back].map((e) => ofKind(e, "bookings")), [false, true]);
-  assert.deepEqual([paid, back].map((e) => ofKind(e, "refunds")), [false, true]);
-  assert.ok(ofKind(paid, "all") && ofKind(back, "all"));
+  const bridged = bridgeEntry({
+    sourceTx: hex(5), sender: who, ethWei: "1000000000000000", status: "paid", tusdOut: "1577000",
+    payoutTxHash: hex(6), createdAt: Math.floor(now / 1000), updatedAt: Math.floor(now / 1000),
+  });
+  assert.deepEqual([paid, back, bridged].map((e) => ofKind(e, "payments")), [true, false, false]);
+  assert.deepEqual([paid, back, bridged].map((e) => ofKind(e, "bookings")), [false, true, false]);
+  assert.deepEqual([paid, back, bridged].map((e) => ofKind(e, "bridge")), [false, false, true]);
+  assert.deepEqual([paid, back, bridged].map((e) => ofKind(e, "refunds")), [false, true, false]);
+  assert.ok(ofKind(paid, "all") && ofKind(back, "all") && ofKind(bridged, "all"));
+});
+
+test("bridge rows show both sides of the conversion", () => {
+  const paid = bridgeEntry({
+    sourceTx: hex(5), sender: who, ethWei: "1000000000000000", status: "paid", tusdOut: "1577000",
+    payoutTxHash: hex(6), createdAt: Math.floor(now / 1000), updatedAt: Math.floor(now / 1000),
+  });
+  assert.equal(paid.amount, "0.001 ETH → 1.58 tUSD");
+  assert.equal(paid.status, "Received 1.58 tUSD");
+  assert.equal(paid.state, "done");
+  assert.equal(paid.href, "/bridge");
+  assert.ok(matches(paid, "bridge 1.58"));
+  assert.ok(matches(paid, hex(5).slice(-8)));
+  const pending = bridgeEntry({
+    sourceTx: hex(7), sender: who, ethWei: "200000000000000", status: "pending",
+    createdAt: Math.floor(now / 1000), updatedAt: Math.floor(now / 1000),
+  });
+  assert.equal(pending.amount, "0.0002 ETH");
+  assert.equal(pending.status, "Waiting for the bridged ETH");
+  assert.equal(pending.state, "open");
 });
 
 test("spending counts only settled payments, in whole units", () => {
@@ -101,4 +127,49 @@ test("a fee that cannot be worked out is left out, never guessed", () => {
   assert.equal(spending([payment(), payment({ receipt: undefined })]).fees, undefined);
   assert.equal(spending([payment({ receipt: { ...payment().receipt!, usdc: "9" } }), payment()]).fees, undefined);
   assert.deepEqual(spending([]), { satang: 0n, usdc: 0n, count: 0, average: undefined, fees: 0n, refunded: { count: 0, usdc: 0n } });
+});
+
+test("split rulings show the refunded and seller halves", () => {
+  const split = bookingEntry(stored, chain(STATUS.Ruled, 3), who, now);
+  assert.equal(split.state, "refunded");
+  assert.equal(split.partial, true);
+  assert.equal(split.refundUsdc, 1_500_000n);
+  assert.match(split.status, /1\.50 USDC refunded, 1\.50 USDC to seller/);
+  assert.ok(matches(split, "1.50 refunded"));
+
+  const full = bookingEntry(stored, chain(STATUS.Ruled, 2), who, now);
+  assert.equal(full.state, "refunded");
+  assert.equal(full.partial, undefined);
+  assert.equal(full.refundUsdc, 3_000_000n);
+  assert.doesNotMatch(full.status, /to seller/);
+
+  const sellerWins = bookingEntry(stored, chain(STATUS.Ruled, 1), who, now);
+  assert.equal(sellerWins.state, "done");
+  assert.equal(sellerWins.refundUsdc, undefined);
+});
+
+test("server-backed rows convert to the same entries as local rows", () => {
+  const payment = activityPayment({
+    kind: "payment", id: hex(1), createdAt: now, payer: who, maskedId: "****1234",
+    thbSatang: "6000", tokenAmount: "1778041", thbPerUsdc: "33.88", expiry: "1800000000", status: "settled",
+    receipt: { ref: "DEMO-0007", thb: "60.00", usdc: "1.778041", rate: "33.88", txHash: hex(2), transRefHash: hex(3) },
+  });
+  assert.equal(paymentEntry(payment).status, "Test payment confirmed");
+  assert.equal(paymentEntry(payment).at, now);
+
+  const booking = activityBooking({
+    kind: "booking", id: hex(9), createdAt: now, itemRef: "Cooking class", seller: who, amount: "3000000",
+    serviceTime: String(now / 1000 + 86_400), acceptDeadline: String(now / 1000 + 3600), complaintWindow: "3600",
+    termsHash: hex(4),
+  });
+  const entry = bookingEntry(booking, chain(STATUS.Ruled, 3), who, now);
+  assert.equal(entry.title, "Cooking class");
+  assert.equal(entry.href, `/bookings/${hex(9)}`);
+  assert.equal(entry.partial, true);
+
+  const bridge = activityBridge({
+    kind: "bridge", id: hex(5), createdAt: now, updatedAt: now, sender: who, ethWei: "1000000000000000",
+    status: "paid", tusdOut: "1577000", payoutTxHash: hex(6),
+  });
+  assert.equal(bridgeEntry(bridge).amount, "0.001 ETH → 1.58 tUSD");
 });

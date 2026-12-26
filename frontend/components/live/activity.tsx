@@ -3,31 +3,68 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatUnits } from "viem";
 import { Bar, Dot, Screen, Tabs } from "@/components/soi";
+import { exportActivityCsv } from "@/lib/account/wallets";
 import { QUICKPAY } from "@/lib/flags";
 import { dayHeading, dayKey, inPeriod, matches, ofKind, spending, type Entry, type Filter, type Period } from "@/lib/live/history";
 import type { Payment } from "@/lib/live/payments";
 import { baht, usdc } from "@/lib/money";
 import { Row, useHistory } from "./history";
+import { WalletsPanel } from "./wallets-panel";
 
 const PERIODS: [Period, string][] = [["week", "7 days"], ["month", "This month"], ["all", "All"]];
-const FILTERS: [Filter, string][] = [["all", "All"], ["payments", "Payments"], ["bookings", "Bookings"], ["refunds", "Refunds"]];
+const FILTERS: [Filter, string][] = [["all", "All"], ["payments", "Payments"], ["bookings", "Bookings"], ["bridge", "Bridge"], ["refunds", "Refunds"]];
 
 export default function LiveActivity() {
-  const { entries, payments, now } = useHistory();
+  const { entries, payments, now, serverOn, hasMore, loadingMore, loadMore } = useHistory();
   const [period, setPeriod] = useState<Period>("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportProblem, setExportProblem] = useState(false);
   const shown = entries.filter((e) => inPeriod(e.at, period, now) && ofKind(e, filter) && matches(e, query));
   const days = new Map<string, Entry[]>();
   for (const e of shown) days.set(dayKey(e.at), [...(days.get(dayKey(e.at)) ?? []), e]);
   const clear = () => { setQuery(""); setFilter("all"); setPeriod("all"); };
+  const download = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setExportProblem(false);
+    try {
+      const csv = await exportActivityCsv();
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "activity.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportProblem(true);
+    } finally {
+      setExporting(false);
+    }
+  };
   return (
     <Screen className="split history">
       <Bar here="activity" />
       <main>
         <section className="split-lead">
           <h1>Activity<Dot /></h1>
-          <p className="history-quiet">Saved in this browser only.</p>
+          <p className="history-quiet">
+            {serverOn
+              ? "Payments, bookings and bridge follow your linked wallets and sync across devices."
+              : "Payments and bookings stay in this browser; bridge history follows the connected wallet."}
+          </p>
+          {serverOn && (
+            <div className="activity-actions">
+              <button type="button" className="btn line small" disabled={exporting} aria-busy={exporting} onClick={download}>
+                {exporting ? "Preparing…" : "Export CSV"}
+              </button>
+              {exportProblem && <span className="history-quiet" role="alert">Could not export. Try again.</span>}
+            </div>
+          )}
+          <WalletsPanel />
           <Choice<Period> label="Period" name="period" options={PERIODS} value={period} onChange={setPeriod} />
           {QUICKPAY === "live" && <Summary payments={payments.filter((p) => inPeriod(p.createdAt, period, now))} />}
         </section>
@@ -48,6 +85,13 @@ export default function LiveActivity() {
                       <ul className="activity">{list.map((e) => <Row key={e.kind + e.id} entry={e} time />)}</ul>
                     </div>
                   ))}
+                  {hasMore && (
+                    <p className="activity-actions">
+                      <button type="button" className="btn line small" disabled={loadingMore} aria-busy={loadingMore} onClick={loadMore}>
+                        {loadingMore ? "Loading…" : "Load more"}
+                      </button>
+                    </p>
+                  )}
                 </>
               )}
             </>

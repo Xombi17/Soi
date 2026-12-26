@@ -93,7 +93,11 @@ describe("bridge payout verification", () => {
   const sender = getAddress("0x86c23956e64c9af42df26a83765102da10f0afe1");
   const sourceTx = `0x${"11".repeat(32)}` as const;
 
-  function bridgeInput(recipient: string = BRIDGE_TEAM_RECIPIENT, amount: bigint = 200_000_000_000_000n): `0x${string}` {
+  function bridgeInput(
+    recipient: string = BRIDGE_TEAM_RECIPIENT,
+    amount: bigint = 200_000_000_000_000n,
+    edited: { nonce?: number; refundAddr?: string; relayInstructions?: `0x${string}` } = {},
+  ): `0x${string}` {
     return encodeFunctionData({
       abi: ETH_BRIDGE_ABI,
       functionName: "wrapAndTransferEthWithRelay",
@@ -102,13 +106,13 @@ describe("bridge payout verification", () => {
         amount,
         10005,
         pad(recipient as `0x${string}`, { size: 32 }),
-        0,
+        edited.nonce ?? 0,
         pad(ETH_BRIDGE_DST_RELAYER, { size: 32 }),
         pad(ETH_BRIDGE_DST_RELAYER, { size: 32 }),
         6_980_362_500_000n,
-        sender,
+        (edited.refundAddr ?? sender) as `0x${string}`,
         `0x${"ab".repeat(130)}`,
-        ETH_BRIDGE_RELAY_INSTRUCTIONS,
+        edited.relayInstructions ?? ETH_BRIDGE_RELAY_INSTRUCTIONS,
         {
           transferTokenFee: 0n,
           nativeTokenFee: 0n,
@@ -117,6 +121,15 @@ describe("bridge payout verification", () => {
       ],
     });
   }
+
+  const signedQuote = `0x${"ab".repeat(130)}` as const;
+  const issuedQuote = (recipient: string = BRIDGE_TEAM_RECIPIENT) =>
+    buildEthBridgeQuote(
+      200_000_000_000_000n,
+      19_400_000_000n,
+      { signedQuote, estimatedCost: "6980362500000" },
+      recipient as `0x${string}`,
+    );
 
   it("extracts the sender and ETH amount from a valid source bridge call", () => {
     expect(verifySourceBridgeTx(
@@ -173,5 +186,34 @@ describe("bridge payout verification", () => {
       { from: sender, to: ETH_BRIDGE_RELAYER_WITH_REFERRER, input: bridgeInput(BRIDGE_TEAM_RECIPIENT, BRIDGE_MAX_ETH_WEI), value: BRIDGE_MAX_ETH_WEI },
       "success",
     ).ethWei).toBe(BRIDGE_MAX_ETH_WEI);
+  });
+
+  it("accepts the exact call the server quoted and rejects any edited field", () => {
+    const tx = {
+      from: sender,
+      to: ETH_BRIDGE_RELAYER_WITH_REFERRER,
+      input: bridgeInput(),
+      value: 206_999_762_500_000n,
+    };
+    expect(verifySourceBridgeTx(sourceTx, tx, "success", BRIDGE_TEAM_RECIPIENT, issuedQuote()).sender).toBe(sender);
+    expect(() => verifySourceBridgeTx(sourceTx, { ...tx, value: tx.value + 1n }, "success", BRIDGE_TEAM_RECIPIENT, issuedQuote()))
+      .toThrow(/does not match its quote/);
+    expect(() => verifySourceBridgeTx(sourceTx, tx, "success", BRIDGE_TEAM_RECIPIENT, { ...issuedQuote(), executionFee: "1" }))
+      .toThrow(/does not match its quote/);
+    expect(() => verifySourceBridgeTx(sourceTx, tx, "success", BRIDGE_TEAM_RECIPIENT, { ...issuedQuote(), signedQuote: `0x${"cd".repeat(130)}` }))
+      .toThrow(/does not match its quote/);
+    const other = getAddress("0x001bc7be5e724a04b48f331c43c84079705bf601");
+    expect(() => verifySourceBridgeTx(sourceTx, tx, "success", BRIDGE_TEAM_RECIPIENT, issuedQuote(other)))
+      .toThrow(/does not match its quote/);
+  });
+
+  it("refuses calls whose nonce, refund address or relay instructions were changed", () => {
+    const base = { from: sender, to: ETH_BRIDGE_RELAYER_WITH_REFERRER, value: 206_999_762_500_000n };
+    expect(() => verifySourceBridgeTx(sourceTx, { ...base, input: bridgeInput(BRIDGE_TEAM_RECIPIENT, undefined, { nonce: 1 }) }, "success"))
+      .toThrow(/unexpected parameters/);
+    expect(() => verifySourceBridgeTx(sourceTx, { ...base, input: bridgeInput(BRIDGE_TEAM_RECIPIENT, undefined, { refundAddr: ETH_BRIDGE_SOURCE_RELAYER }) }, "success"))
+      .toThrow(/unexpected parameters/);
+    expect(() => verifySourceBridgeTx(sourceTx, { ...base, input: bridgeInput(BRIDGE_TEAM_RECIPIENT, undefined, { relayInstructions: "0x" }) }, "success"))
+      .toThrow(/unexpected parameters/);
   });
 });

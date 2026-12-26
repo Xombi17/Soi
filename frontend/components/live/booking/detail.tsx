@@ -18,7 +18,6 @@ import { actions, shares, STATUS, statusWords } from "@/lib/live/booking/view";
 import { usdc } from "@/lib/money";
 import { shortAddress, useWallet } from "../connect";
 import { Copy } from "../copy";
-import { MoveLink } from "../move-link";
 import { Evidence, useEvidence } from "./evidence";
 import { BookingScreen, reportUntil, when, type Loaded } from "./parts";
 import { SellerAgent, SellerChecks, useSellerAgent, type Asked } from "./seller";
@@ -169,7 +168,7 @@ function Hold({ stored, refresh }: { stored: StoredBooking; refresh: Loaded["ref
   const short = wallet.usdc !== undefined && wallet.usdc < amount;
   return (
     <Gate wallet={wallet}>
-      {short && !hold.busy ? <Stopped title={`You need ${usdc(amount - wallet.usdc!)} more test USDC`} action={<><MoveLink to="arbitrum" short={amount - wallet.usdc!} /><Link className="btn ink" href="/top-up#bookings">Get test USDC</Link><button type="button" className="btn line" onClick={() => wallet.refresh()}>Check again</button></>}>Nothing was sent for this booking.</Stopped>
+      {short && !hold.busy ? <Stopped title={`You need ${usdc(amount - wallet.usdc!)} more test USDC`} action={<><Link className="btn ink" href="/top-up#bookings">Get test USDC</Link><button type="button" className="btn line" onClick={() => wallet.refresh()}>Check again</button></>}>Nothing was sent for this booking.</Stopped>
         : allowance.isError && !allowed ? <Stopped title="Could not read your wallet" action={<button type="button" className="btn ink" onClick={() => allowance.refetch()}>Check again</button>}>Check your connection.</Stopped>
         : seeing || (allowance.data === undefined && !allowed) ? <button type="button" className="btn go wide" disabled aria-busy>{seeing ? "Checking the approval" : "Checking your wallet"} <span className="spin" aria-hidden /></button>
         : !allowed ? <>

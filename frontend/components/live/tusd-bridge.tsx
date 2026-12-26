@@ -7,6 +7,7 @@ import type { Hex } from "@ethcm/api";
 import { ConnectButton, shortAddress, useWallet } from "@/components/live/connect";
 import { Copy } from "@/components/live/copy";
 import { Bar, Dot, Icon, Screen } from "@/components/soi";
+import { deviceStorage, keyFor } from "@/lib/account/session";
 import { ethSepoliaTxUrl, txUrl } from "@/lib/live/chain";
 import { useAction } from "@/lib/live/booking/use-action";
 import {
@@ -32,10 +33,43 @@ const ETH_STEP = 100_000_000_000_000n; // 0.0001 ETH: compact, roughly $0.30 at 
 const trim = (value: string) => value.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") || "0";
 type CodedError = { code?: unknown; message?: unknown };
 const coded = (error: unknown): CodedError | null => (error && typeof error === "object" ? error as CodedError : null);
+const VISIBLE_CODES = new Set([
+  "OVER_CAP", "NOT_ALLOWED", "BUSY", "UNAUTHENTICATED", "EMAIL_NOT_VERIFIED", "APP_NOT_VERIFIED", "INVALID_ACCOUNT",
+]);
 const apiMessage = (error: unknown, fallback: string) => {
   const e = coded(error);
-  return e && ["OVER_CAP", "NOT_ALLOWED", "BUSY"].includes(String(e.code)) && typeof e.message === "string" ? e.message : fallback;
+  return e && VISIBLE_CODES.has(String(e.code)) && typeof e.message === "string" ? e.message : fallback;
 };
+
+// Kept with the account, so a shared browser never resumes another person's bridge.
+function readPendingRaw(): string | null {
+  try {
+    const scoped = deviceStorage()?.getItem(PENDING_KEY) ?? null;
+    if (scoped) return scoped;
+    const legacy = localStorage.getItem(PENDING_KEY);
+    if (!legacy) return null;
+    deviceStorage()?.setItem(PENDING_KEY, legacy);
+    localStorage.removeItem(PENDING_KEY);
+    return legacy;
+  } catch {
+    return null;
+  }
+}
+function savePendingRaw(value: string) {
+  try {
+    deviceStorage()?.setItem(PENDING_KEY, value);
+  } catch {
+    // Storage can be unavailable in privacy modes; the page still works while open.
+  }
+}
+function clearPendingRaw() {
+  try {
+    localStorage.removeItem(keyFor(PENDING_KEY));
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Nothing else to clear.
+  }
+}
 
 const ethText = (wei: bigint | undefined) => (wei === undefined ? "…" : `${formatMoney(wei, 18, 4)} ETH`);
 const tusdText = (raw: bigint | string | undefined) =>
@@ -68,6 +102,8 @@ export function TusdBridgeScreen() {
   const [notice, setNotice] = useState<string>();
   const [checkingQuote, setCheckingQuote] = useState(false);
   const [pending, setPending] = useState<{ sourceTx: Hex; ethWei: string; startedAt: number }>();
+  const [pendingProblem, setPendingProblem] = useState<string>();
+  const [pollRound, setPollRound] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [tokenBusy, setTokenBusy] = useState(false);
   const [tokenNote, setTokenNote] = useState<{ ok: boolean; text: string }>();
@@ -100,9 +136,9 @@ export function TusdBridgeScreen() {
 
   // Keep polling the same bridge payout after a page reload so a paid request is never lost.
   useEffect(() => {
+    const raw = readPendingRaw();
+    if (!raw) return;
     try {
-      const raw = localStorage.getItem(PENDING_KEY);
-      if (!raw) return;
       const saved = JSON.parse(raw) as { sourceTx?: unknown; ethWei?: unknown; startedAt?: unknown };
       if (
         typeof saved.sourceTx === "string" && /^0x[0-9a-fA-F]{64}$/.test(saved.sourceTx)
@@ -115,7 +151,7 @@ export function TusdBridgeScreen() {
         setPending((current) => current ?? { sourceTx, ethWei: saved.ethWei as string, startedAt });
       }
     } catch {
-      // Storage can be unavailable in privacy modes; the live page still works.
+      // A corrupt pending record is ignored; the live page still works.
     }
   }, []);
 
@@ -160,7 +196,8 @@ export function TusdBridgeScreen() {
         if (stopped) return;
         if (credited.status === "paid" && credited.payoutTxHash && credited.tusdOut) {
           setPending(undefined);
-          try { localStorage.removeItem(PENDING_KEY); } catch { /* storage unavailable */ }
+          setPendingProblem(undefined);
+          clearPendingRaw();
           setLast({
             sourceTx: pending.sourceTx,
             payoutTxHash: credited.payoutTxHash,
@@ -174,12 +211,23 @@ export function TusdBridgeScreen() {
       } catch (error) {
         if (stopped) return;
         const failure = coded(error);
-        const blocked = failure?.code === "NOT_ALLOWED" && String(failure.message ?? "").toLowerCase().includes("block list");
-        if (failure?.code === "OVER_CAP" || blocked) {
-          // A permanent demo refusal: stop processing instead of polling forever.
+        const code = String(failure?.code ?? "");
+        const words = String(failure?.message ?? "").toLowerCase();
+        // These can clear up after the person signs in again, completes the check, or the pause ends.
+        const waitsForPerson = code === "UNAUTHENTICATED" || code === "EMAIL_NOT_VERIFIED" || code === "APP_NOT_VERIFIED"
+          || (code === "NOT_ALLOWED" && (words.includes("paused") || words.includes("traveller check")));
+        if (waitsForPerson) {
+          // Keep the request so the payment is not lost; stop the timer and let them retry.
+          setPendingProblem(apiMessage(error, "Sign in again, then check this bridge again."));
+          return;
+        }
+        const refused = code === "OVER_CAP" || code === "NOT_ALLOWED" || code === "INVALID_ACCOUNT";
+        if (refused) {
+          // A permanent refusal for this transaction: stop instead of polling forever.
           setPending(undefined);
-          try { localStorage.removeItem(PENDING_KEY); } catch { /* storage unavailable */ }
-          setNotice(apiMessage(error, failure?.code === "OVER_CAP" ? "Daily bridge limit reached." : "This address is on the demo block list."));
+          setPendingProblem(undefined);
+          clearPendingRaw();
+          setNotice(apiMessage(error, code === "OVER_CAP" ? "Daily bridge limit reached." : "This bridge transaction could not be converted."));
           return;
         }
         // Keep the Processing state; transient backend/RPC errors retry silently.
@@ -192,7 +240,7 @@ export function TusdBridgeScreen() {
       stopped = true;
       if (timer) clearTimeout(timer);
     };
-  }, [pending?.sourceTx]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pending?.sourceTx, pollRound]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ethWei = parseEthInput(amountText);
   const bridgeQuote = useQuery({
@@ -223,7 +271,7 @@ export function TusdBridgeScreen() {
   const invalid = amountText.trim() !== "" && ethWei === null;
   const busy = checkingQuote || !!bridgeSend.busy || !!pending;
   const canBridge = !!address && source.rightChain && ethWei !== null && bridgeReady && tusdReady
-    && !shortGas && !busy;
+    && BigInt(tusdQuote.data.tusdOut) > 0n && !shortGas && !busy;
   const label = bridgeSend.busy === "wallet" ? "Confirm in your wallet"
     : bridgeSend.busy === "mining" ? "Bridging…"
     : bridgeSend.busy === "checking" || checkingQuote ? "Checking…"
@@ -244,19 +292,33 @@ export function TusdBridgeScreen() {
     if (!canBridge || ethWei === null || !address || !bridgeQuote.data || !tusdQuote.data) return;
     setNotice(undefined);
     setLast(undefined);
+    setPendingProblem(undefined);
     bridgeSend.reset();
     setCheckingQuote(true);
     try {
       let fresh: EthBridgeQuote;
+      let freshTusd: Awaited<ReturnType<typeof quoteBridge>>;
       try {
-        fresh = await quoteEthBridge(ethWei, address);
+        [fresh, freshTusd] = await Promise.all([
+          quoteEthBridge(ethWei, address),
+          quoteBridge(ethWei),
+        ]);
       } catch (error) {
         setNotice(apiMessage(error, "Could not refresh the quote. Try again."));
         return;
       }
-      if (fresh.totalValueWei !== bridgeQuote.data.totalValueWei) {
+      if (
+        fresh.totalValueWei !== bridgeQuote.data.totalValueWei
+        || freshTusd.tusdOut !== tusdQuote.data.tusdOut
+        || freshTusd.tusdPerEth !== tusdQuote.data.tusdPerEth
+      ) {
         void bridgeQuote.refetch();
-        setNotice("The bridge fee changed. Check the new total and try again.");
+        void tusdQuote.refetch();
+        setNotice("The quote changed. Check the new numbers and try again.");
+        return;
+      }
+      if (BigInt(freshTusd.tusdOut) <= 0n) {
+        setNotice("Too small to convert to tUSD. Enter a larger amount.");
         return;
       }
       const outcome = await bridgeSend.run(ethBridgeCall(fresh, address));
@@ -266,7 +328,7 @@ export function TusdBridgeScreen() {
         const next = { sourceTx: outcome.hash, ethWei: ethWei.toString(), startedAt };
         setNow(startedAt);
         setPending(next);
-        try { localStorage.setItem(PENDING_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+        savePendingRaw(JSON.stringify(next));
         void source.refresh();
       }
     } finally {
@@ -359,9 +421,21 @@ export function TusdBridgeScreen() {
             <div className="bridge-status bridge-processing" role="status" aria-live="polite">
               <div className="bridge-processing-head">
                 <b>Processing</b>
-                <span>{elapsedSeconds}s</span>
+                <span>{Math.round(elapsedSeconds)}s</span>
               </div>
               <div className="bridge-progress" aria-hidden="true"><i /></div>
+              {pendingProblem && (
+                <>
+                  <p className="bridge-problem" role="alert">{pendingProblem}</p>
+                  <button
+                    type="button"
+                    className="btn line small"
+                    onClick={() => { setPendingProblem(undefined); setPollRound((round) => round + 1); }}
+                  >
+                    Check again
+                  </button>
+                </>
+              )}
             </div>
           )}
 
