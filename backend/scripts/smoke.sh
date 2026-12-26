@@ -49,7 +49,7 @@ if [[ -z $BASE ]]; then
     cd "$BACKEND_DIR"
     next_bin=$(node -p 'require.resolve("next/dist/bin/next")')
     # Set but empty, so Next does not fill them from .env.local and write to the real database.
-    CHAIN_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
+    CHAIN_MODE=mock BOOKING_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
       UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= \
       exec node "$next_bin" start -H 127.0.0.1 -p "$port"
   ) >"$TMP/server.log" 2>&1 &
@@ -220,7 +220,9 @@ expect "evidence stored" 200 '.evidenceUri | length > 0'
 evidence_uri=$(field .evidenceUri)
 
 request GET "$evidence_uri"
-expect "evidence URI opens" 200 '.description == $t' --arg t "$text"
+expect "evidence URI opens" 200 \
+  '(.description | contains($t)) and (.description | contains("Protected booking terms"))' \
+  --arg t "$text"
 
 request POST "$BASE/api/booking/$BOOKING/dispute" \
   "$(jq -nc --arg u "$evidence_uri" '{evidenceUri: $u}')"

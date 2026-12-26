@@ -36,7 +36,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Success Criteria** (what must be TRUE):
   1. one real payment reaches `Settled`
 **Window**: 18:30-22:30
-**Plans**: 3 (03-01 and 03-02 in parallel, then 03-03)
+**Plans**: 3 (03-01 and 03-02 done; 03-03 has the testnet and mainnet payments left)
 
 ### Phase 4: Booking routes on Arbitrum, evidence, ruling poller
 **Goal**: Booking routes on Arbitrum, evidence, ruling poller
@@ -44,7 +44,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Success Criteria** (what must be TRUE):
   1. dispute tx confirmed; ruling shows
 **Window**: 22:30-03:00
-**Plans**: TBD
+**Plans**: 3 (04-01, then 04-03: need nothing from others; 04-02 last: needs Piyush's contract)
 
 ### Phase 5: Retry and failure states, then agent script
 **Goal**: Retry and failure states, then agent script

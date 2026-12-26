@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as postBooking } from "@/app/api/booking/route";
 import { getChain } from "@/lib/chain";
-import { chainMode } from "@/lib/env";
+import { bookingMode, chainMode } from "@/lib/env";
 import { getStore } from "@/lib/store";
 
 describe("chainMode", () => {
@@ -42,6 +42,31 @@ describe("chainMode", () => {
   it.each(["LIVE", "off", " mock"])("throws on %j", (value) => {
     vi.stubEnv("CHAIN_MODE", value);
     expect(() => chainMode()).toThrow(/CHAIN_MODE/);
+  });
+});
+
+describe("bookingMode", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    [undefined, undefined, "mock"],
+    [undefined, "live", "live"],
+    ["", "live", "live"],
+    ["", "mock", "mock"],
+    ["live", "mock", "live"],
+    ["mock", "live", "mock"],
+  ])("reads BOOKING_MODE=%j with CHAIN_MODE=%j as %s", (booking, chain, expected) => {
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("BOOKING_MODE", booking);
+    vi.stubEnv("CHAIN_MODE", chain);
+    expect(bookingMode()).toBe(expected);
+  });
+
+  it.each(["LIVE", "off"])("throws on %j", (value) => {
+    vi.stubEnv("BOOKING_MODE", value);
+    expect(() => bookingMode()).toThrow("BOOKING_MODE must be one of: mock, live");
   });
 });
 
