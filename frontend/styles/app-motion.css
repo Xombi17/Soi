@@ -64,7 +64,7 @@
 /* Receipt: the paper prints out of the header, then the stamp lands. The stamp is only ever
    scaled, never hidden, so no frame shows the amount without it. */
 .receipt .slip { animation: print var(--reveal) var(--ease) backwards; }
-@keyframes print { from { transform: translateY(-100%); clip-path: inset(100% -3rem 0 -3rem); } to { transform: none; clip-path: inset(0 -3rem 0 -3rem); } }
+@keyframes print { from { transform: translateY(-100%); clip-path: inset(100% -6rem 0 -6rem); } to { transform: none; clip-path: inset(0 -6rem 0 -6rem); } }
 .receipt .stamp { animation: land var(--hover) var(--ease-in) 450ms backwards; }
 @keyframes land { from { scale: 1.25; } }
 .receipt > main > .btn.copy { margin-top: 0; }
