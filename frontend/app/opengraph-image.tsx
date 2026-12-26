@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { Mark } from "@/components/mark";
 import { APP_NAME } from "@/lib/config";
 
 export const alt = `${APP_NAME}: scan a Thai QR and pay with test USDC`;
@@ -11,7 +12,8 @@ export default function Preview() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 80, background: "#f8f5eb", color: "#171714" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", fontSize: 72, letterSpacing: -4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 72, letterSpacing: -4 }}>
+            <Mark size={76} />
             {APP_NAME}
           </div>
           <div style={{ display: "flex", fontSize: 32, padding: "12px 32px", borderRadius: 99, background: "#ff692c" }}>Testnet</div>

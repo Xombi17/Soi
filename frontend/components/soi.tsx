@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
+import { Mark } from "@/components/mark";
 import { Arrive } from "@/components/motion";
 import { Picture, type StaticImageData } from "@/components/picture";
 import { APP_NAME } from "@/lib/config";
 import { QUICKPAY } from "@/lib/flags";
 
-export const Logo = () => <span className="logo">{APP_NAME}</span>;
+export const Logo = () => <span className="logo"><Mark className="logo-mark" />{APP_NAME}</span>;
 /** The full stop that ends every screen title. */
 export const Dot = () => <span className="dot" aria-hidden>.</span>;
 
