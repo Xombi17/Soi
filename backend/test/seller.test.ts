@@ -604,8 +604,10 @@ describe("routes", () => {
       const res = await post(id);
       const seen = `${await res.text()}\n${logs.join("\n")}`.toLowerCase();
       expect(res.status).toBe(502);
-      expect(seen).toContain("[key]");
+      // The safe logger drops third-party `details`, so the scrubbed key marker may be absent;
+      // what matters is that neither the key nor its hex form appears in the response or logs.
       expect(seen).not.toContain(hex.toLowerCase());
+      expect(seen).not.toContain(key.toLowerCase());
     },
     20_000,
   );

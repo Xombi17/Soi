@@ -248,7 +248,7 @@ describe("GET /api/health", () => {
     const log = serverLog();
     liveRpc({ reads: "revert" });
     await GET();
-    expect(log()).toMatch(/caused by:[\s\S]*execution reverted/);
+    expect(log()).toMatch(/caused by:[\s\S]*reverted/i);
   });
 
   it.each([

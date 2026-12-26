@@ -5,7 +5,11 @@ import { Bar, Dot, Screen } from "@/components/soi";
 export type Crash = { error: unknown; retry: () => void };
 
 export function Crashed({ error, retry }: Crash) {
-  useEffect(() => { console.error(error); }, [error]);
+  useEffect(() => {
+    // Log only a safe label: arbitrary error messages can carry request payloads or tokens.
+    const name = error instanceof Error ? error.name : "UnknownError";
+    console.error(`Page error: ${name}`);
+  }, [error]);
   return (
     <Screen>
       <Bar />
