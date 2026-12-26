@@ -23,6 +23,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | Route | Note |
 | --- | --- |
 | `GET /api/health` | In live mode, 503 unless the RPC is on the chain, the address has code and both keys are the ones the contract names. The log says which failed. |
+| `POST /api/quote/preview` | Send `{qrPayload, thbAmount?}` without a wallet to estimate any valid tag 29 THB transfer. Returns `thbSatang`, `tokenAmount` and included `feeMicro` as decimal strings, plus `rate` and `eligible`. Both USDC fields use micro-units. Eligibility requires an approved recipient and at most 5 USDC. No order or signature is created. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
 | `GET /api/order/:id/payout` | The stored ref and transRefHash plus current rail settings and simulation metadata including `provider`, `mode`, `ref`, `simulated`, `message`. Always `SIMULATED: no money was sent`. |
@@ -33,7 +34,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/booking/:id/evidence` | Up to 20 per booking. `GET` on the returned URI serves `{name, description}`: the description is Markdown, the payer's text quoted line by line, then the stored terms. |
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 
-Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
+Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
 
 ## After a lost connection
 
@@ -62,7 +63,7 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | Name | Default | Note |
 | --- | --- | --- |
 | `CHAIN_MODE` | `mock` | `mock` or `live`. Must be set in a Vercel production deployment. |
-| `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. Empty: every quote is NOT_ALLOWED. |
+| `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. An empty list blocks signed quotes and leaves previews available. |
 | `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
 | `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. |
 | `TREASURY_CHAIN_ID` | `10` | Mainnet. `11155420` is Optimism Sepolia. |

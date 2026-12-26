@@ -10,7 +10,9 @@ created: 2026-12-26
 **Status:** All five phases done on testnet; phase 5 verified (`05-UAT.md`, 6 of 6)
 **Current Phase:** 5
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Tested a static phone QR from an image. Added masked review details and opt-in payload display. Typecheck, live build and 15 frontend test files passed. The deployed API correctly refused a non-team recipient. No new allowlist entries.
+**Last Activity Description:** Added /api/quote/preview and wallet-free estimates on /pay. Browser checked external, approved and over-cap scans locally. Signed quotes still require the allowlist.
+
+**QR release:** PRs #56 and #57 merged. Frontend deployed from 2df4f12. Production Paste text, privacy toggle, team QR manual entry and separate sandbox verification passed. All 65 frontend tests passed. Tested a static phone QR from an image. Added masked review details and opt-in payload display. Typecheck, live build and 15 frontend test files passed. The deployed API correctly refused a non-team recipient. No new allowlist entries.
 
 **Previous release:** Varad authorized the live frontend and backend rollout. The /demo page checks the KBank sandbox separately from simulated payouts and links to testnet payment and booking examples. PRs #53 and #54 merged. Both Vercel projects deployed from main ebabbde. Both builds and typechecks passed with 613 backend tests, 23 smoke checks and 64 frontend tests.
 
@@ -34,7 +36,7 @@ created: 2026-12-26
 4. 05-01 is done (`05-01-SUMMARY.md`), not deployed. 05-02 is built with rules, no AI model; see `05-02-SUMMARY.md`.
 5. 04-02 is unblocked on Piyush's side: `ProtectedBooking` is at `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` on Arbitrum Sepolia, deploy block 341183149, ABI in `@ethcm/contracts`, merged into `varad`. Task 1 is done (`04-02-SUMMARY.md`, in progress). Task 2: Varad approved the deploy to the same project and the test spending. Deployed about 17:45: remote smoke 19 checks, 1 failed, the expected one (dispute tx of a booking never offered on chain). Wallets are funded and their keys are in `backend/.env.testnet.local`. Task 3 is done: dispute 261, ids in `04-02-SUMMARY.md`. Next is task 4: the ruling. A hook stops agents from loading the keys file, so Varad runs scripts that need it. File the dispute by 02:00, 04:00 at the latest: court 8 usually rules in 60 to 95 min. Court 34 on Arbitrum One needs about 18 h for the appeal period alone, so not before the deadline.
 
-**Deploying the frontend:** deployed from `main` at `ebabbde` with both flags live. Vercel project `ethchiangmai`, root directory `frontend`, https://ethchiangmai.vercel.app, GitHub not connected. Same steps as the backend, with that project name.
+**Deploying the frontend:** deployed from `main` at `2df4f12` with both flags live. Vercel project `ethchiangmai`, root directory `frontend`, https://ethchiangmai.vercel.app, GitHub not connected. Same steps as the backend, with that project name.
 
 **Deploying:** Vercel project `ethchiangmai-api`, root directory `backend`, GitHub disconnected. The seller `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795` is only in the running deployment: until it is in the saved `ALLOWED_QR_OR_WALLETS`, each deploy needs `-e ALLOWED_QR_OR_WALLETS=0066000000000,0x000000000000000000000000000000000000dEaD,0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`. Undo live booking with `BOOKING_MODE=mock` and a redeploy. Deploy from a clean worktree at the repo root with `vercel link --yes --project ethchiangmai-api`, then `vercel deploy --prod --yes`. `vercel link` edits `.gitignore` and may add a root `vercel.json`: discard both. After a deploy wait about 30 seconds before `smoke.sh URL` (from a checkout with packages installed): the old deployment still answers some requests at first.
 

@@ -29,6 +29,25 @@ function need(ok: boolean, problem: string): asserts ok {
 /** Whole seconds until the quote runs out; `now` is in milliseconds. */
 export const secondsLeft = (expiry: bigint, now: number) => Number(expiry) - Math.ceil(now / 1000);
 
+export type Preview = {
+  thbSatang: string;
+  tokenAmount: string;
+  feeMicro: string;
+  rate: QuoteResponse["rate"];
+  eligible: boolean;
+};
+
+export function checkPreview(value: Preview, satang: bigint) {
+  need(value?.thbSatang === satang.toString() && satang > 0n, "preview amount");
+  need(isDecimal(value.tokenAmount) && isDecimal(value.feeMicro), "preview units");
+  const total = BigInt(value.tokenAmount);
+  const fee = BigInt(value.feeMicro);
+  need(total > 0n && fee < total, "preview fee");
+  need(typeof value.rate?.thbPerUsdc === "string" && /^\d+(\.\d+)?$/.test(value.rate.thbPerUsdc)
+    && value.rate.spreadBps === 40, "preview rate");
+  return { total, fee, rate: value.rate, eligible: value.eligible === true && total <= MAX_USDC_MICRO };
+}
+
 export function checkQuote(
   response: QuoteResponse,
   { payer, satang, now }: { payer: Hex; satang: bigint; now: number },
