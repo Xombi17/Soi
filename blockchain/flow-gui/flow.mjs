@@ -1,19 +1,24 @@
 import {
   BOOKING_STATUSES,
   CHAINS,
+  DISPUTE_PERIODS,
   QUICK_PAY_STATUSES,
+  disputeStory,
+  formatUnits,
   loadBooking,
   loadQuickPay,
 } from "./flow-core.mjs";
+import { createMap } from "./map.mjs";
 
-const state = {
-  quickPay: null,
-  booking: null,
-  errors: { quickPay: null, booking: null },
-  loading: false,
-};
+const POLL_MS = 10000;
+const MAX_BACKOFF_MS = 60000;
+const LOADERS = { quickPay: loadQuickPay, booking: loadBooking };
+const KEYS = Object.keys(LOADERS);
 
 const $ = (selector, root = document) => root.querySelector(selector);
+const state = Object.fromEntries(KEYS.map((key) => [key, { data: null, failed: false, running: null, wantFull: false, failures: 0, timer: 0 }]));
+const board = (key) => $(`[data-board="${key}"]`);
+const maps = Object.fromEntries(KEYS.map((key) => [key, createMap(key, $('[data-f="map"]', board(key)))]));
 
 function esc(value) {
   return String(value ?? "")
@@ -24,469 +29,390 @@ function esc(value) {
     .replaceAll("'", "&#39;");
 }
 
-function short(value, head = 6, tail = 4) {
-  if (!value) return "—";
-  const text = String(value);
-  if (text.length <= head + tail + 1) return text;
-  return `${text.slice(0, head)}…${text.slice(-tail)}`;
+const short = (value, head = 6, tail = 4) =>
+  !value ? "–" : String(value).length <= head + tail + 1 ? String(value) : `${String(value).slice(0, head)}…${String(value).slice(-tail)}`;
+const missing = (value) => value === null || value === undefined;
+const usdc = (raw) => (missing(raw) ? "–" : `${formatUnits(raw, 6)} USDC`);
+const thb = (raw) => (missing(raw) ? "–" : `${formatUnits(raw, 2)} THB`);
+const clock = (ms) => `${new Date(ms).toISOString().slice(11, 19)} UTC`;
+const dateTime = (seconds) => (seconds ? `${new Date(seconds * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC` : "Time unavailable");
+const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const statusName = (key, status) => (key === "quickPay" ? QUICK_PAY_STATUSES : BOOKING_STATUSES)[status] ?? "Unknown";
+
+function ago(ms) {
+  const seconds = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  return seconds < 60 ? `${seconds} s ago` : `${Math.floor(seconds / 60)} min ago`;
 }
 
-function fmtUnits(raw, decimals) {
-  if (raw === null || raw === undefined) return "—";
-  const value = BigInt(raw);
-  const base = 10n ** BigInt(decimals);
-  const whole = value / base;
-  const fraction = (value % base).toString().padStart(decimals, "0");
-  const trimmed = fraction.replace(/0+$/, "").padEnd(2, "0");
-  return `${whole}.${trimmed}`;
+function link(key, kind, value, text) {
+  if (!value) return "–";
+  return `<a href="${esc(`${CHAINS[key].explorer}/${kind}/${value}`)}" target="_blank" rel="noreferrer" title="${esc(value)}">${esc(text ?? short(value))}</a>`;
 }
 
-function fmtUsdc(raw) {
-  return raw === null || raw === undefined ? "—" : `${fmtUnits(raw, 6)} USDC`;
+function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
 }
 
-function fmtThb(raw) {
-  return raw === null || raw === undefined ? "—" : `${fmtUnits(raw, 2)} THB`;
-}
-
-function fmtTime(ts) {
-  if (ts === null || ts === undefined) return "--:--:--";
-  return `${new Date(ts * 1000).toISOString().slice(11, 19)} UTC`;
-}
-
-function fmtDateTime(ts) {
-  if (ts === null || ts === undefined) return "—";
-  return `${new Date(ts * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC`;
-}
-
-function statusName(flowKey, status) {
-  const list = flowKey === "quickPay" ? QUICK_PAY_STATUSES : BOOKING_STATUSES;
-  return list[status] ?? "Unknown";
-}
-
-function statusPill(flowKey, status) {
-  const name = statusName(flowKey, status);
-  return `<span class="pill pill-${name.toLowerCase()}">${esc(name)}</span>`;
-}
-
-function txLink(chain, txHash, text) {
-  if (!txHash) return "";
-  return `<a class="tx-link" href="${chain.explorer}/tx/${txHash}" target="_blank" rel="noreferrer" title="${esc(txHash)}">${esc(text || short(txHash, 8, 6))} ↗</a>`;
-}
-
-function addressLink(chain, address, text) {
-  if (!address) return "—";
-  return `<a class="tx-link" href="${chain.explorer}/address/${address}" target="_blank" rel="noreferrer" title="${esc(address)}">${esc(text || short(address))} ↗</a>`;
-}
-
-function eqValue(actual, expected) {
-  if (actual === null || actual === undefined || expected === null || expected === undefined) return false;
-  return String(actual).toLowerCase() === String(expected).toLowerCase();
-}
-
-function renderConfig(target, rows) {
-  $(target).innerHTML = rows
-    .map(
-      (row) => `
-      <div class="config-row ${row.ok ? "is-ok" : "is-warn"}" title="${esc(row.title || row.value || "")}">
-        <span class="config-led" aria-hidden="true"></span>
-        <span class="config-label">${esc(row.label)}</span>
-        <span class="config-value">${row.html ?? esc(row.value)}</span>
-        <span class="config-flag">${row.ok ? "OK" : "CHECK"}</span>
-      </div>`,
-    )
-    .join("");
-}
-
-function paintSvg(svgSelector, nodes, reached, active, counts, edges) {
-  const svg = $(svgSelector);
-  if (!svg) return;
-  for (const nodeName of nodes) {
-    const node = svg.querySelector(`[data-node="${nodeName}"]`);
-    if (!node) continue;
-    node.classList.toggle("reached", Boolean(reached[nodeName]));
-    node.classList.toggle("active", active === nodeName);
-    const badge = node.querySelector(`[data-count="${nodeName}"]`);
-    if (badge) badge.textContent = String(counts[nodeName] ?? 0);
-  }
-  for (const [edgeName, on] of Object.entries(edges)) {
-    const edge = svg.querySelector(`[data-edge="${edgeName}"]`);
-    if (edge) edge.classList.toggle("flowed", Boolean(on));
+// Untouched when nothing changed, so focus and hover survive a poll.
+function setHTML(el, html) {
+  if (el.lastHTML === html) return;
+  const focused = el.contains(document.activeElement) ? document.activeElement.getAttribute("href") : null;
+  const known = el.lastHTML === undefined ? null : new Set([...el.querySelectorAll("[data-key]")].map((node) => node.dataset.key));
+  el.lastHTML = html;
+  el.innerHTML = html;
+  if (focused) el.querySelector(`a[href="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  if (known?.size) {
+    for (const node of el.querySelectorAll("[data-key]")) if (!known.has(node.dataset.key)) node.classList.add("is-new");
   }
 }
 
-function renderQuickPay(data) {
-  const chain = data.chain;
-  state.quickPay = data;
-  $("#qp-block").textContent = `block #${data.blockNumber.toLocaleString("en-US")}`;
-  $("#chain-quickpay").classList.remove("is-error");
-  $("#chain-quickpay").classList.add("is-online");
-
-  const reached = {
-    "qp-quote": data.reached.quote,
-    "qp-paid": data.reached.paid,
-    "qp-processing": data.reached.processing,
-    "qp-settled": data.reached.settled,
-    "qp-refunded": data.reached.refunded,
-  };
-  const activeByStatus = { 1: "qp-paid", 2: "qp-processing", 3: "qp-settled", 4: "qp-refunded" };
-  paintSvg(
-    "#qp-svg",
-    ["qp-quote", "qp-paid", "qp-processing", "qp-settled", "qp-refunded"],
-    reached,
-    activeByStatus[data.latestStatus] || null,
-    {
-      "qp-quote": data.orders.length,
-      "qp-paid": data.statusCounts[1] || 0,
-      "qp-processing": data.statusCounts[2] || 0,
-      "qp-settled": data.statusCounts[3] || 0,
-      "qp-refunded": data.statusCounts[4] || 0,
-    },
-    {
-      "qp-pay": data.transitions.pay,
-      "qp-mark": data.transitions.mark,
-      "qp-settle": data.transitions.settle,
-      "qp-refund-paid": data.transitions.refundFromPaid,
-      "qp-refund-processing": data.transitions.refundFromProcessing,
-    },
-  );
-
-  $("#qp-kpi-orders").textContent = data.orders.length;
-  $("#qp-kpi-inflight").textContent = (data.statusCounts[1] || 0) + (data.statusCounts[2] || 0);
-  $("#qp-kpi-settled").textContent = data.statusCounts[3] || 0;
-  $("#qp-kpi-refunded").textContent = data.statusCounts[4] || 0;
-
-  const config = data.config;
-  const expected = chain.expected;
-  renderConfig("#qp-config", [
-    {
-      label: "CONTRACT",
-      value: short(chain.contract, 8, 6),
-      title: chain.contract,
-      html: addressLink(chain, chain.contract, short(chain.contract, 8, 6)),
-      ok: true,
-    },
-    { label: "USDC", value: short(config.usdc), title: config.usdc || "", ok: eqValue(config.usdc, expected.usdc) },
-    {
-      label: "QUOTE SIGNER",
-      value: short(config.quoteSigner),
-      title: config.quoteSigner || "",
-      ok: eqValue(config.quoteSigner, expected.quoteSigner),
-    },
-    {
-      label: "OPERATOR",
-      value: short(config.operator),
-      title: config.operator || "",
-      ok: eqValue(config.operator, expected.operator),
-    },
-    {
-      label: "TREASURY",
-      value: short(config.treasury),
-      title: config.treasury || "",
-      ok: eqValue(config.treasury, expected.treasury),
-    },
-    { label: "REFUND DELAY", value: config.refundDelay !== null ? `${config.refundDelay}s` : "—", ok: config.refundDelay === expected.refundDelay },
-    {
-      label: "PROCESSING TIMEOUT",
-      value: config.processingTimeout !== null ? `${config.processingTimeout}s` : "—",
-      ok: config.processingTimeout === expected.processingTimeout,
-    },
-  ]);
-
-  const order = data.latestOrder;
-  $("#qp-latest").innerHTML = order
-    ? `
-      <div class="latest-head">
-        <div><span class="eyebrow">LATEST ORDER</span> <code title="${esc(order.orderId)}">${esc(short(order.orderId, 14, 8))}</code></div>
-        ${statusPill("quickPay", order.status)}
-      </div>
-      <div class="detail-grid">
-        <div><span>Amount</span><b>${fmtUsdc(order.tokenAmount)}</b></div>
-        <div><span>THB quote</span><b>${fmtThb(order.thbSatang)}</b></div>
-        <div><span>Payer</span><b title="${esc(order.payer)}">${esc(short(order.payer))}</b></div>
-        <div><span>Refundable at</span><b>${fmtDateTime(order.refundableAt)}</b></div>
-        <div><span>Processing at</span><b>${order.processingAt ? fmtDateTime(order.processingAt) : "—"}</b></div>
-        <div><span>Last event</span><b>${esc(order.lastEvent)} · #${order.lastBlock}</b></div>
-      </div>
-      <div class="latest-foot">${txLink(chain, order.lastTxHash, "latest tx " + short(order.lastTxHash, 8, 6))}${
-        order.transRefHash ? ` <span class="sep">/</span> transRef ${esc(short(order.transRefHash, 10, 6))}` : ""
-      }</div>`
-    : `<div class="empty-state">No Quick Pay payments observed yet. The blueprint will light up on the first PaymentReceived event.</div>`;
-
-  $("#qp-records").innerHTML = data.orders.length
-    ? data.orders
-        .slice(0, 8)
-        .map(
-          (item) => `
-          <div class="record-row">
-            <div class="record-main"><code title="${esc(item.orderId)}">${esc(short(item.orderId, 12, 6))}</code>${statusPill("quickPay", item.status)}</div>
-            <div class="record-meta"><span>${fmtUsdc(item.tokenAmount)}</span><span>#${item.lastBlock}</span>${txLink(chain, item.lastTxHash, "tx")}</div>
-          </div>`,
-        )
-        .join("")
-    : `<div class="empty-state small">No orders yet.</div>`;
+function chainStatus(key) {
+  const { data, failed } = state[key];
+  const name = CHAINS[key].chainName;
+  // The header gets the short word so it stays one row; the board has room for the sentence.
+  if (failed) {
+    return data
+      ? { status: "stale", short: "Not updating", long: `Not updating. Showing data from ${clock(data.fetchedAt)}` }
+      : { status: "down", short: "Cannot connect", long: `Cannot reach ${name}` };
+  }
+  const word = !data ? "Connecting" : data.backup ? "Live, backup RPC" : "Live";
+  return { status: data ? "live" : "waiting", short: word, long: word };
 }
 
-function renderBooking(data) {
-  const chain = data.chain;
-  state.booking = data;
-  $("#bk-block").textContent = `block #${data.blockNumber.toLocaleString("en-US")}`;
-  $("#chain-booking").classList.remove("is-error");
-  $("#chain-booking").classList.add("is-online");
+function renderStatus(key) {
+  const { data, failed } = state[key];
+  const { status, short: word } = chainStatus(key);
+  const header = $(`[data-chain="${key}"]`);
+  header.dataset.status = status;
+  board(key).dataset.status = status;
+  setText($('[data-f="state"]', header), word);
+  setText($('[data-f="block"]', header), data ? `block ${data.blockNumber.toLocaleString("en-US")}` : "block –");
+  $('[data-f="retry"]', board(key)).hidden = !(failed && !data);
+  renderAges();
+}
 
-  const reached = {
-    "bk-offered": data.reached.offered,
-    "bk-accepted": data.reached.accepted,
-    "bk-released": data.reached.released,
-    "bk-disputed": data.reached.disputed,
-    "bk-ruled": data.reached.ruled,
-    "bk-refunded": data.reached.refunded,
+function renderAges() {
+  for (const key of KEYS) {
+    const { data, failed } = state[key];
+    setText($(`[data-chain="${key}"] [data-f="ago"]`), !data ? "" : failed ? ago(data.fetchedAt) : `updated ${ago(data.fetchedAt)}`);
+    const { long } = chainStatus(key);
+    setText($('[data-f="boardState"]', board(key)), data && failed ? `${long} (${ago(data.fetchedAt)})` : long);
+  }
+}
+
+function mapModel(key, data) {
+  const quick = key === "quickPay";
+  const records = quick ? data.orders : data.bookings;
+  const latest = records[0];
+  const id = latest && (quick ? latest.orderId : latest.bookingId);
+  const names = (quick ? QUICK_PAY_STATUSES : BOOKING_STATUSES).map((name) => name.toLowerCase());
+  const counts = Object.fromEntries(names.slice(1).map((name, i) => [name, data.statusCounts[i + 1]]));
+  const station = latest && latest.status > 0 ? names[latest.status] : null;
+  const summary = [
+    `${CHAINS[key].flow} map. ${totals(key, data)}`,
+    Object.entries(counts).map(([name, n]) => `${name} ${n}`).join(", "),
+    station ? `Latest record ${short(id)} is at ${station}.` : "",
+  ].join(". ");
+  return {
+    counts,
+    seen: data.transitions,
+    summary,
+    latest: station ? { id, station, tag: id.slice(0, 8), warn: ["refunded", "disputed", "ruled"].includes(station) } : null,
   };
-  const activeByStatus = {
-    1: "bk-offered",
-    2: "bk-accepted",
-    3: "bk-released",
-    4: "bk-disputed",
-    5: "bk-ruled",
-    6: "bk-refunded",
-  };
-  paintSvg(
-    "#bk-svg",
-    ["bk-offered", "bk-accepted", "bk-released", "bk-disputed", "bk-ruled", "bk-refunded"],
-    reached,
-    activeByStatus[data.latestStatus] || null,
-    {
-      "bk-offered": data.statusCounts[1] || 0,
-      "bk-accepted": data.statusCounts[2] || 0,
-      "bk-released": data.statusCounts[3] || 0,
-      "bk-disputed": data.statusCounts[4] || 0,
-      "bk-ruled": data.statusCounts[5] || 0,
-      "bk-refunded": data.statusCounts[6] || 0,
-    },
-    {
-      "bk-accept": data.transitions.accept,
-      "bk-release": data.transitions.release,
-      "bk-cancel": data.transitions.cancel,
-      "bk-dispute": data.transitions.dispute,
-      "bk-rule": data.transitions.rule,
-    },
+}
+
+function totals(key, data) {
+  const n = data.statusCounts;
+  if (key === "quickPay") {
+    if (!data.orders.length) return "No orders yet";
+    return `${count(data.orders.length, "order")}: ${n[3]} settled, ${n[4]} refunded, ${n[1] + n[2] || "none"} in flight`;
+  }
+  if (!data.bookings.length) return "No bookings yet";
+  const parts = BOOKING_STATUSES.map((name, i) => (i && n[i] ? `${n[i]} ${name.toLowerCase()}` : null)).filter(Boolean);
+  return `${count(data.bookings.length, "booking")}: ${parts.join(", ")}`;
+}
+
+function stops(key, record) {
+  return `<ol class="stops">${record.history
+    .map((step) => `<li>${link(key, "tx", step.txHash, statusName(key, step.status))}</li>`)
+    .join("")}</ol>`;
+}
+
+function fact(label, html) {
+  return `<div><dt>${label}</dt><dd>${html}</dd></div>`;
+}
+
+function record(key, item, first) {
+  const quick = key === "quickPay";
+  const id = quick ? item.orderId : item.bookingId;
+  const amount = quick ? item.tokenAmount : item.amount;
+  const noun = quick ? "Order" : "Booking";
+  const head = `<div class="record-head"><h3>${noun} <span class="mono" title="${esc(id)}">${esc(short(id))}</span></h3><span>${esc(statusName(key, item.status))}</span>${
+    first ? "" : `<strong>${usdc(amount)}</strong>`
+  }</div>`;
+  if (!first) return `<li class="record" data-key="${esc(id)}">${head}${stops(key, item)}</li>`;
+
+  const history = (status) => item.history.find((step) => step.status === status);
+  const facts = quick
+    ? [
+        fact("Baht quote", thb(item.thbSatang)),
+        fact("Payer", link(key, "address", item.payer)),
+        fact("Paid", dateTime(history(1)?.timestamp)),
+        fact("Refundable from", dateTime(item.refundableAt)),
+        item.transRefHash ? fact("Payout reference hash", `<span class="mono">${esc(short(item.transRefHash, 10, 6))}</span>`) : "",
+      ]
+    : [
+        fact("Payer", link(key, "address", item.payer)),
+        fact("Seller", link(key, "address", item.seller)),
+        fact("Offered", dateTime(history(1)?.timestamp)),
+        fact("Service time", dateTime(item.serviceTime)),
+        fact("Accept by", dateTime(item.acceptDeadline)),
+        missing(item.disputeId) ? "" : fact("Dispute", `#${esc(item.disputeId)}`),
+        missing(item.sellerPaid) ? "" : fact("Paid out", `Seller ${usdc(item.sellerPaid)}, payer ${usdc(item.payerPaid)}`),
+      ];
+  return `<li class="record is-first" data-key="${esc(id)}">${head}<p class="amount">${usdc(amount)}</p><dl class="facts">${facts.join("")}</dl>${stops(key, item)}</li>`;
+}
+
+function renderRecords(key, target, data) {
+  const items = key === "quickPay" ? data.orders : data.bookings;
+  setHTML(
+    $(target),
+    items.length
+      ? `<ol>${items.slice(0, 8).map((item, i) => record(key, item, i === 0)).join("")}</ol>`
+      : `<p class="empty">${key === "quickPay" ? "No orders yet." : "No bookings yet."}</p>`,
   );
+}
 
-  $("#bk-kpi-bookings").textContent = data.bookings.length;
-  $("#bk-kpi-active").textContent = (data.statusCounts[1] || 0) + (data.statusCounts[2] || 0);
-  $("#bk-kpi-released").textContent = data.statusCounts[3] || 0;
-  $("#bk-kpi-disputed").textContent = data.statusCounts[4] || 0;
-  $("#bk-kpi-ruled").textContent = data.statusCounts[5] || 0;
+function renderDisputes(data) {
+  const { courtId, minJurors } = data.config;
+  setText($("#disputes-title"), missing(courtId) ? "Kleros court disputes" : `Kleros court ${courtId} disputes`);
+  setText($("#disputes-note"), missing(minJurors) ? "" : `Each dispute is decided by at least ${minJurors} jurors.`);
+  const rows = [...data.disputes]
+    .sort((a, b) => b.disputeId - a.disputeId)
+    .map((dispute) => {
+      const booking = data.bookings.find((item) => item.bookingId === dispute.bookingId);
+      const court = dispute.court;
+      const steps = court
+        ? `<ol class="steps">${DISPUTE_PERIODS.map((name, i) => {
+            const now = !court.ruled && i === court.period;
+            const done = court.ruled || i < court.period;
+            return `<li data-state="${now ? "now" : done ? "done" : "next"}"${now ? ' aria-current="step"' : ""}>${name}<span class="sr">${now ? ", current" : done ? ", done" : ""}</span></li>`;
+          }).join("")}</ol>`
+        : `<p>Court status unavailable</p>`;
+      return `<article class="dispute" data-key="${esc(dispute.disputeId)}">
+        <div class="dispute-id"><h3><b>${esc(dispute.disputeId)}</b><span class="sr">dispute number</span></h3><p>Booking <span class="mono" title="${esc(dispute.bookingId)}">${esc(short(dispute.bookingId))}</span></p></div>
+        ${steps}
+        <p class="dispute-story">${court || booking?.status === 5 ? esc(disputeStory(court, booking)) : ""}</p>
+        <p class="links">${link("booking", "tx", dispute.txHash, "Filed tx")}${booking?.ruledTxHash ? link("booking", "tx", booking.ruledTxHash, "Ruled tx") : ""}</p>
+      </article>`;
+    });
+  setHTML($("#disputes"), rows.join("") || `<p class="empty">No disputes filed yet.</p>`);
+}
 
-  const config = data.config;
-  const expected = chain.expected;
+// What to say in place of data that has not arrived.
+function pending(key, what) {
+  const name = CHAINS[key].chainName;
+  return state[key].failed ? `Could not load ${what} from ${name}.` : `Loading ${what} from ${name}.`;
+}
+
+function configRows(key) {
+  const { data } = state[key];
+  if (!data) return [];
+  const { config } = data;
+  const want = CHAINS[key].expected;
+  const address = (label, field) => ({ label, live: config[field], expected: want[field], link: true });
+  const plain = (label, field, format = String) => ({
+    label,
+    live: missing(config[field]) ? null : format(config[field]),
+    expected: format(want[field]),
+  });
+  if (key === "quickPay") {
+    const seconds = (v) => `${v} seconds`;
+    return [
+      address("USDC token", "usdc"),
+      address("Quote signer", "quoteSigner"),
+      address("Operator", "operator"),
+      address("Treasury", "treasury"),
+      plain("Refund delay", "refundDelay", seconds),
+      plain("Processing timeout", "processingTimeout", seconds),
+    ];
+  }
   const extra = config.extraData;
-  const extraOk =
-    extra &&
-    extra.bytes === 96 &&
-    extra.courtId === Number(expected.courtId) &&
-    extra.minJurors === Number(expected.minJurors) &&
-    extra.kit === 1;
-  const extraText = extra
-    ? extra.bytes === 96
-      ? `${extra.bytes} bytes · court ${extra.courtId} · ${extra.minJurors} jurors · kit ${extra.kit}`
-      : `${extra.bytes} bytes · unexpected layout`
-    : "—";
-
-  renderConfig("#bk-config", [
+  const layout = (courtId, jurors, kit) => `court ${courtId}, ${jurors} jurors, kit ${kit}`;
+  return [
+    address("USDC token", "usdc"),
+    address("Kleros core", "arbitrator"),
+    plain("Court", "courtId"),
+    plain("Minimum jurors", "minJurors"),
+    plain("Dispute template", "templateId"),
     {
-      label: "CONTRACT",
-      value: short(chain.contract, 8, 6),
-      title: chain.contract,
-      html: addressLink(chain, chain.contract, short(chain.contract, 8, 6)),
-      ok: true,
+      label: "Extra data",
+      live: !extra ? null : extra.bytes === 96 ? layout(extra.courtId, extra.minJurors, extra.kit) : `${extra.bytes} bytes, unexpected layout`,
+      expected: layout(want.courtId, want.minJurors, want.kit),
     },
-    { label: "USDC", value: short(config.usdc), title: config.usdc || "", ok: eqValue(config.usdc, expected.usdc) },
-    {
-      label: "KLEROS CORE",
-      value: short(config.arbitrator),
-      title: config.arbitrator || "",
-      ok: eqValue(config.arbitrator, expected.arbitrator),
-    },
-    {
-      label: "COURT / JURORS",
-      value: `${config.courtId ?? "—"} / ${config.minJurors ?? "—"}`,
-      ok: eqValue(config.courtId, expected.courtId) && eqValue(config.minJurors, expected.minJurors),
-    },
-    {
-      label: "TEMPLATE",
-      value: config.templateId !== null ? `#${config.templateId}` : "—",
-      ok: eqValue(config.templateId, expected.templateId),
-    },
-    { label: "EXTRA DATA", value: extraText, title: extra?.raw || "", ok: Boolean(extraOk) },
-    { label: "MAX AMOUNT", value: fmtUsdc(config.maxAmount), ok: eqValue(config.maxAmount, expected.maxAmount) },
-  ]);
-
-  const booking = data.latestBooking;
-  $("#bk-latest").innerHTML = booking
-    ? `
-      <div class="latest-head">
-        <div><span class="eyebrow">LATEST BOOKING</span> <code title="${esc(booking.bookingId)}">${esc(short(booking.bookingId, 14, 8))}</code></div>
-        ${statusPill("booking", booking.status)}
-      </div>
-      <div class="detail-grid">
-        <div><span>Amount</span><b>${booking.amount !== null ? fmtUsdc(booking.amount) : "—"}</b></div>
-        <div><span>Seller</span><b title="${esc(booking.seller || "")}">${booking.seller ? esc(short(booking.seller)) : "—"}</b></div>
-        <div><span>Payer</span><b title="${esc(booking.payer || "")}">${booking.payer ? esc(short(booking.payer)) : "—"}</b></div>
-        <div><span>Dispute</span><b>${booking.disputeId !== null ? `#${booking.disputeId}` : "—"}</b></div>
-        <div><span>Ruling</span><b>${
-          booking.ruling !== null
-            ? `${booking.ruling} · seller ${fmtUsdc(booking.sellerPaid)} / payer ${fmtUsdc(booking.payerPaid)}`
-            : "—"
-        }</b></div>
-        <div><span>Last event</span><b>${esc(booking.lastEvent)} · #${booking.lastBlock}</b></div>
-      </div>
-      <div class="latest-foot">${txLink(chain, booking.lastTxHash, "latest tx " + short(booking.lastTxHash, 8, 6))}</div>`
-    : `<div class="empty-state">No booking activity yet. Offer, accept, dispute and ruling will trace here.</div>`;
-
-  $("#bk-disputes").innerHTML = data.disputes.length
-    ? data.disputes
-        .slice(0, 8)
-        .map(
-          (dispute) => `
-          <a class="dispute-chip" href="${chain.explorer}/tx/${dispute.txHash}" target="_blank" rel="noreferrer" title="Dispute #${dispute.disputeId} · template ${dispute.templateId}">
-            <b>#${dispute.disputeId}</b><span>template ${dispute.templateId}</span>${
-              dispute.bookingId ? `<span>booking ${esc(short(dispute.bookingId, 8, 4))}</span>` : ""
-            }<span class="arrow">↗</span>
-          </a>`,
-        )
-        .join("")
-    : `<span class="muted">No Court 8 dispute events observed yet.</span>`;
-
-  $("#bk-records").innerHTML = data.bookings.length
-    ? data.bookings
-        .slice(0, 8)
-        .map(
-          (item) => `
-          <div class="record-row">
-            <div class="record-main"><code title="${esc(item.bookingId)}">${esc(short(item.bookingId, 12, 6))}</code>${statusPill("booking", item.status)}</div>
-            <div class="record-meta"><span>${item.amount !== null ? fmtUsdc(item.amount) : "—"}</span><span>#${item.lastBlock}</span>${txLink(chain, item.lastTxHash, "tx")}</div>
-          </div>`,
-        )
-        .join("")
-    : `<div class="empty-state small">No bookings yet.</div>`;
+    plain("Maximum amount", "maxAmount", usdc),
+  ];
 }
 
-function eventDetail(event) {
+function renderConfig() {
+  const groups = KEYS.map((key) => ({
+    key,
+    rows: configRows(key).map((row) => ({ ...row, ok: !missing(row.live) && String(row.live).toLowerCase() === String(row.expected).toLowerCase() })),
+  }));
+  const rows = groups.flatMap((group) => group.rows);
+  const bad = rows.filter((row) => !row.ok).length;
+  const absent = KEYS.filter((key) => !state[key].data);
+  const gaps = absent.map((key) => `${CHAINS[key].chainName} ${state[key].failed ? "could not be loaded" : "is still loading"}`).join(", ");
+  const verdict = bad
+    ? `${bad} of ${rows.length} settings ${bad === 1 ? "needs" : "need"} a look`
+    : absent.length
+      ? rows.length ? `${rows.length} loaded settings match` : "Contract settings"
+      : `All ${rows.length} settings match`;
+  setText($("#config-title"), gaps ? `${verdict}. ${gaps}` : verdict);
+
+  const columns = ["Setting", "Live value", ...(bad ? ["Expected"] : []), "Result"];
+  setHTML($("#config-head"), columns.map((name) => `<th scope="col">${name}</th>`).join(""));
+
+  setHTML(
+    $("#config"),
+    groups
+      .map(({ key, rows: list }) => {
+        const head = `<tr><th colspan="${columns.length}" scope="colgroup">${CHAINS[key].flow}, ${CHAINS[key].chainName}</th></tr>`;
+        if (!list.length) return `${head}<tr><td colspan="${columns.length}">${esc(pending(key, "settings"))}</td></tr>`;
+        const show = (row, value) => (row.link && value ? link(key, "address", value) : esc(value ?? "No value"));
+        return head + list
+          .map((row) => `<tr><th scope="row">${row.label}</th><td>${show(row, row.live)}</td>${bad ? `<td>${row.ok ? '<span class="sr">Same as live</span>' : show(row, row.expected)}</td>` : ""}<td data-result="${row.ok ? "match" : "check"}">${row.ok ? "Matches" : "Check"}</td></tr>`)
+          .join("");
+      })
+      .join(""),
+  );
+}
+
+function sentence(event) {
+  const order = `Order ${short(event.orderId)}`;
+  const booking = `Booking ${short(event.bookingId)}`;
   switch (event.type) {
     case "payment":
-      return `${short(event.payer)} paid ${fmtUsdc(event.tokenAmount)} · quoted ${fmtThb(event.thbSatang)}`;
+      return `${short(event.payer)} paid ${usdc(event.tokenAmount)} for a ${thb(event.thbSatang)} quote`;
     case "processing":
-      return `order ${short(event.orderId, 10, 6)}`;
+      return `${order} started processing`;
     case "settled":
-      return `${fmtUsdc(event.tokenAmount)} → treasury ${short(event.treasury)}`;
+      return `${order} settled, ${usdc(event.tokenAmount)} sent to the treasury`;
     case "refunded":
-      return `${fmtUsdc(event.tokenAmount)} → payer`;
+      return `${order} refunded, ${usdc(event.tokenAmount)} back to the payer`;
     case "status":
-      return `booking ${short(event.bookingId, 10, 6)} → ${BOOKING_STATUSES[event.status] ?? event.status}`;
+      return `${booking} is now ${statusName("booking", event.status).toLowerCase()}`;
     case "ruled":
-      return `booking ${short(event.bookingId, 10, 6)} · ruling ${event.ruling} · seller ${fmtUsdc(event.sellerPaid)} / payer ${fmtUsdc(event.payerPaid)}`;
+      return `${booking} ruled: seller ${usdc(event.sellerPaid)}, payer ${usdc(event.payerPaid)}`;
     case "dispute":
-      return `dispute #${event.disputeId} · template ${event.templateId}${
-        event.bookingId ? ` · booking ${short(event.bookingId, 8, 4)}` : ""
-      }`;
+      return `Dispute ${event.disputeId} filed${event.bookingId ? ` for booking ${short(event.bookingId)}` : ""}`;
     default:
-      return "";
+      return "Contract event";
   }
 }
 
-function renderTrace() {
-  const events = [
-    ...(state.quickPay?.events || []),
-    ...(state.booking?.events || []),
-  ]
-    .sort((a, b) => {
-      const ta = a.timestamp ?? 0;
-      const tb = b.timestamp ?? 0;
-      if (tb !== ta) return tb - ta;
-      return b.positionKey - a.positionKey;
-    })
-    .slice(0, 28);
-
-  $("#trace-count").textContent = events.length
-    ? `${events.length} most recent event${events.length === 1 ? "" : "s"}`
-    : "";
-
-  $("#trace-list").innerHTML = events.length
-    ? events
-        .map((event) => {
-          const chain = CHAINS[event.flowKey];
-          return `
-            <div class="trace-row">
-              <div class="trace-time"><b>${fmtTime(event.timestamp)}</b><span>${esc(event.chain)} · #${event.blockNumber}</span></div>
-              <div class="trace-flow"><span class="flow-chip ${event.flowKey === "quickPay" ? "qp" : "bk"}">${
-                event.flowKey === "quickPay" ? "QUICK PAY" : "BOOKING"
-              }</span></div>
-              <div class="trace-event"><b>${esc(event.label)}</b><span>${esc(eventDetail(event))}</span></div>
-              <div class="trace-tx">${txLink(chain, event.txHash, short(event.txHash, 10, 6))}</div>
-            </div>`;
-        })
-        .join("")
-    : `<div class="empty-state small">Loading live events…</div>`;
+function renderTimeline() {
+  const events = KEYS.flatMap((key) => state[key].data?.events ?? [])
+    .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0) || b.positionKey - a.positionKey)
+    .slice(0, 30);
+  const gaps = KEYS.filter((key) => !state[key].data)
+    .map((key) => `<p class="empty">${esc(pending(key, "events"))}</p>`)
+    .join("");
+  setHTML(
+    $("#timeline"),
+    gaps + (events.length
+      ? `<ol>${events
+          .map((event) => `<li class="event" data-key="${esc(`${event.txHash}-${event.logIndex}`)}">
+            <time>${dateTime(event.timestamp)}</time><span>${esc(event.chain)}</span><p>${esc(sentence(event))}</p>${link(event.flowKey, "tx", event.txHash, "View tx")}</li>`)
+          .join("")}</ol>`
+      : gaps ? "" : `<p class="empty">No events yet.</p>`),
+  );
 }
 
-function renderErrors() {
-  const messages = [];
-  for (const key of ["quickPay", "booking"]) {
-    if (state.errors[key]) {
-      messages.push(`${CHAINS[key].chainName}: ${state.errors[key]}`);
-      const pill = $(`#chain-${key === "quickPay" ? "quickpay" : "booking"}`);
-      pill.classList.remove("is-online");
-      pill.classList.add("is-error");
+function renderFooter() {
+  const rpcs = KEYS.map((key) => `${CHAINS[key].chainName} from ${new URL(state[key].data?.rpcUrl ?? CHAINS[key].rpcs[0]).host}`);
+  setText($("#footer"), `Reads contract settings and events directly, with no backend or wallet: ${rpcs.join(", ")}.`);
+}
+
+function renderChain(key) {
+  const { data } = state[key];
+  renderStatus(key);
+  renderConfig();
+  renderFooter();
+  if (!data) {
+    if (state[key].failed) {
+      const unavailable = (what) => `<p class="empty">${esc(pending(key, what))}</p>`;
+      setText($('[data-f="totals"]', board(key)), "Counts unavailable");
+      if (key === "quickPay") setHTML($("#orders"), unavailable("orders"));
+      else {
+        setHTML($("#bookings"), unavailable("bookings"));
+        setHTML($("#disputes"), unavailable("disputes"));
+      }
+      renderTimeline();
     }
+    return;
   }
-  const banner = $("#error-banner");
-  banner.hidden = messages.length === 0;
-  banner.textContent = messages.join(" · ");
+  maps[key](mapModel(key, data));
+  setText($('[data-f="totals"]', board(key)), totals(key, data));
+  renderRecords(key, key === "quickPay" ? "#orders" : "#bookings", data);
+  if (key === "booking") renderDisputes(data);
+  renderTimeline();
 }
 
-function renderAll() {
-  if (state.booking) renderBooking(state.booking);
-  if (state.quickPay) renderQuickPay(state.quickPay);
-  renderTrace();
-  renderErrors();
+async function load(key) {
+  const chain = state[key];
+  clearTimeout(chain.timer);
+  // A full load asked for while another load is running follows it.
+  do {
+    const full = chain.wantFull;
+    chain.wantFull = false;
+    try {
+      chain.data = await LOADERS[key](CHAINS[key], chain.data, { full });
+      chain.failed = false;
+      chain.failures = 0;
+    } catch (error) {
+      console.warn(`${CHAINS[key].chainName} did not load: ${error.message}`);
+      chain.failed = true;
+      chain.failures++;
+    }
+    renderChain(key);
+  } while (chain.wantFull);
 }
 
-async function refresh() {
-  if (state.loading) return;
-  state.loading = true;
-  const button = $("#refresh-btn");
-  button.disabled = true;
-  button.textContent = "↻ Syncing…";
-  const results = await Promise.allSettled([loadQuickPay(), loadBooking()]);
-  if (results[0].status === "fulfilled") {
-    state.errors.quickPay = null;
-    state.quickPay = results[0].value;
-  } else {
-    state.errors.quickPay = results[0].reason?.message || String(results[0].reason);
-  }
-  if (results[1].status === "fulfilled") {
-    state.errors.booking = null;
-    state.booking = results[1].value;
-  } else {
-    state.errors.booking = results[1].reason?.message || String(results[1].reason);
-  }
-  renderAll();
-  const now = new Date();
-  $("#updated").textContent = `SYNC ${now.toTimeString().slice(0, 8)} · AUTO 10s`;
-  button.disabled = false;
-  button.textContent = "↻ Refresh";
-  state.loading = false;
+function refresh(key, full = false) {
+  const chain = state[key];
+  chain.wantFull ||= full;
+  chain.running ??= load(key).finally(() => {
+    chain.running = null;
+    schedule(key);
+  });
+  return chain.running;
 }
 
-$("#refresh-btn").addEventListener("click", refresh);
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") refresh();
+function schedule(key) {
+  const { failures } = state[key];
+  const delay = failures ? Math.min(POLL_MS * 2 ** (failures - 1), MAX_BACKOFF_MS) : POLL_MS;
+  state[key].timer = setTimeout(() => {
+    // A hidden tab stops here; becoming visible starts it again.
+    if (document.visibilityState === "visible") refresh(key);
+  }, delay);
+}
+
+for (const key of KEYS) {
+  const contract = $('[data-f="contract"]', board(key));
+  contract.href = `${CHAINS[key].explorer}/address/${CHAINS[key].contract}`;
+  contract.textContent = `Contract ${short(CHAINS[key].contract)}`;
+  $('[data-f="retry"]', board(key)).addEventListener("click", () => refresh(key, true));
+}
+$("#refresh").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.textContent = "Refreshing";
+  await Promise.all(KEYS.map((key) => refresh(key, true)));
+  button.textContent = "Refresh";
 });
-renderTrace();
-refresh();
-setInterval(() => {
-  if (document.visibilityState === "visible") refresh();
-}, 10000);
-
-export { refresh };
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") KEYS.forEach((key) => refresh(key));
+});
+renderFooter();
+KEYS.forEach((key) => refresh(key));
+setInterval(renderAges, 1000);

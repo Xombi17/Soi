@@ -3,353 +3,98 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Chain Flow Check · Testnet Blueprint</title>
+    <title>Chain flow check | Soi</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ff692c' stroke='%23171714' stroke-width='3'/%3E%3C/svg%3E" />
+    <link rel="preload" href="./fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./flow.css" />
+    <script type="module" src="./flow.mjs"></script>
   </head>
   <body>
-    <div class="app">
-      <header class="topbar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 40 40" role="presentation">
-              <rect x="4" y="4" width="32" height="32" rx="3" />
-              <path d="M4 14h32M4 26h32M14 4v32M26 4v32" />
-              <circle cx="20" cy="20" r="5" />
-            </svg>
-          </div>
-          <div>
-            <h1>CHAIN FLOW CHECK</h1>
-            <p>TESTNET BLUEPRINT · READ-ONLY CONTRACT MONITOR</p>
-          </div>
-        </div>
-        <div class="top-actions">
-          <span class="live-tag"><span class="live-dot"></span>LIVE TESTNET</span>
-          <button id="refresh-btn" class="refresh-btn" type="button">↻ Refresh</button>
-        </div>
-      </header>
+    <header class="top">
+      <div class="brand">
+        <span class="logo">Soi<i>//</i></span>
+        <h1>Chain flow check</h1>
+      </div>
+      <p class="promise">Live from two test networks. Read-only: nothing here can move money.</p>
+      <div class="chains">
+        <p class="chain" data-chain="quickPay">
+          <b>Optimism Sepolia</b>
+          <span class="mono" data-f="block">block –</span>
+          <span data-f="ago"></span>
+          <span class="state" role="status" data-f="state">Connecting</span>
+        </p>
+        <p class="chain" data-chain="booking">
+          <b>Arbitrum Sepolia</b>
+          <span class="mono" data-f="block">block –</span>
+          <span data-f="ago"></span>
+          <span class="state" role="status" data-f="state">Connecting</span>
+        </p>
+        <button class="btn" id="refresh" type="button">Refresh</button>
+      </div>
+    </header>
 
-      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+    <main>
+      <noscript><p class="empty">This page reads the chains with JavaScript. Turn it on to see the live data.</p></noscript>
 
-      <section class="chain-strip" aria-label="Chain status">
-        <div class="chain-pill" id="chain-quickpay">
-          <span class="status-dot"></span>
-          <span class="chain-name">Optimism Sepolia</span>
-          <span class="chain-id">11155420</span>
-          <span class="chain-block" id="qp-block">block —</span>
+      <section class="board board-quick" data-board="quickPay" aria-labelledby="quick-title">
+        <div class="board-info">
+          <h2 id="quick-title">Quick Pay</h2>
+          <p>Optimism Sepolia</p>
+          <p><a data-f="contract" target="_blank" rel="noreferrer">Contract</a></p>
+          <p class="totals" data-f="totals">Loading orders</p>
+          <p class="board-state" data-f="boardState">Connecting</p>
+          <button class="btn" type="button" data-f="retry" hidden>Try again</button>
         </div>
-        <div class="chain-pill" id="chain-booking">
-          <span class="status-dot"></span>
-          <span class="chain-name">Arbitrum Sepolia</span>
-          <span class="chain-id">421614</span>
-          <span class="chain-block" id="bk-block">block —</span>
-        </div>
-        <span class="strip-spacer"></span>
-        <span class="readonly-chip">READ-ONLY · NO WALLET</span>
-        <span class="updated" id="updated">SYNC —</span>
+        <div class="board-map" data-f="map"></div>
       </section>
 
-      <main>
-        <section class="intro">
-          <div>
-            <p class="kicker">TESTNET FLOW VERIFIER / v1.0 / 26 DEC 2026</p>
-            <h2>Two contracts. One live blueprint.</h2>
-            <p class="lede">
-              Every line below is a transition the contracts enforce. Live events from the public testnet RPCs light up the
-              nodes, counters and edges. Nothing here signs or sends a transaction.
-            </p>
-          </div>
-          <div class="legend" aria-label="Legend">
-            <div><span class="legend-swatch legend-edge"></span><span>observed transition</span></div>
-            <div><span class="legend-swatch legend-node"></span><span>state node</span></div>
-            <div><span class="legend-swatch legend-active"></span><span>latest record</span></div>
-            <div><span class="legend-swatch legend-badge">0</span><span>current count</span></div>
-          </div>
-        </section>
-
-        <div class="blueprints">
-          <article class="panel quickpay" id="panel-quickpay">
-            <header class="panel-head">
-              <div>
-                <div class="panel-kicker">01 / QUICK PAY</div>
-                <h3>USDC → PromptPay blueprint</h3>
-              </div>
-              <div class="panel-chain">Optimism Sepolia · 11155420</div>
-            </header>
-
-            <div class="blueprint-wrap">
-              <svg class="blueprint-svg quickpay" id="qp-svg" viewBox="0 0 760 380" role="img" aria-label="Quick Pay state blueprint">
-                <defs>
-                  <pattern id="qp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                    <path d="M20 0H0V20" fill="none" stroke="rgba(97,213,255,.075)" stroke-width="1" />
-                  </pattern>
-                  <marker id="qp-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-                    <path d="M0 0 L8 4 L0 8 z" fill="#4c7899" />
-                  </marker>
-                  <marker id="qp-arrow-lit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-                    <path d="M0 0 L8 4 L0 8 z" fill="#61d5ff" />
-                  </marker>
-                </defs>
-                <rect width="760" height="380" fill="url(#qp-grid)" />
-                <path class="bp-crop" d="M14 32 V14 H32 M728 14 H746 V32 M14 348 V366 H32 M728 366 H746 V348" />
-
-                <path class="bp-edge" data-edge="qp-pay" d="M120 68 V112" marker-end="url(#qp-arrow)" />
-                <text class="bp-edge-label" x="132" y="96">signed quote</text>
-
-                <path class="bp-edge" data-edge="qp-mark" d="M200 152 H292" marker-end="url(#qp-arrow)" />
-                <text class="bp-edge-label" x="246" y="141" text-anchor="middle">markProcessing</text>
-
-                <path class="bp-edge" data-edge="qp-settle" d="M460 152 H552" marker-end="url(#qp-arrow)" />
-                <text class="bp-edge-label" x="506" y="141" text-anchor="middle">recordSettlement</text>
-
-                <path class="bp-edge" data-edge="qp-refund-paid" d="M120 184 V312 H292" marker-end="url(#qp-arrow)" />
-                <text class="bp-edge-label" x="132" y="300">payer refund after delay</text>
-
-                <path class="bp-edge" data-edge="qp-refund-processing" d="M380 184 V272" marker-end="url(#qp-arrow)" />
-                <text class="bp-edge-label" x="390" y="234">refund after timeout</text>
-
-                <g class="bp-node bp-offchain" data-node="qp-quote" transform="translate(40 16)">
-                  <rect width="160" height="52" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">QUOTE</text>
-                  <text class="bp-node-sub" x="12" y="39">EIP-712 · off-chain</text>
-                  <g class="bp-badge" transform="translate(140 17)">
-                    <circle r="11" />
-                    <text data-count="qp-quote" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="qp-paid" transform="translate(40 120)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">PAID</text>
-                  <text class="bp-node-sub" x="12" y="39">PaymentReceived</text>
-                  <text class="bp-node-sub" x="12" y="53">status 1 · USDC in</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="qp-paid" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="qp-processing" transform="translate(300 120)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">PROCESSING</text>
-                  <text class="bp-node-sub" x="12" y="39">ProcessingStarted</text>
-                  <text class="bp-node-sub" x="12" y="53">status 2 · payout began</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="qp-processing" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="qp-settled" transform="translate(560 120)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">SETTLED</text>
-                  <text class="bp-node-sub" x="12" y="39">Settled · final</text>
-                  <text class="bp-node-sub" x="12" y="53">status 3 · USDC → treasury</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="qp-settled" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="qp-refunded" transform="translate(300 280)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">REFUNDED</text>
-                  <text class="bp-node-sub" x="12" y="39">Refunded · final</text>
-                  <text class="bp-node-sub" x="12" y="53">status 4 · USDC → payer</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="qp-refunded" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <text class="bp-meta" x="744" y="368" text-anchor="end">USDC / 6 DECIMALS · THB / SATANG</text>
-              </svg>
-            </div>
-
-            <div class="panel-body">
-              <div class="kpi-row">
-                <div class="kpi"><span>ORDERS</span><b id="qp-kpi-orders">0</b></div>
-                <div class="kpi"><span>IN FLIGHT</span><b id="qp-kpi-inflight">0</b></div>
-                <div class="kpi"><span>SETTLED</span><b id="qp-kpi-settled">0</b></div>
-                <div class="kpi"><span>REFUNDED</span><b id="qp-kpi-refunded">0</b></div>
-              </div>
-
-              <div class="section-label">ON-CHAIN CONFIG CHECK</div>
-              <div class="config-grid" id="qp-config"></div>
-
-              <div class="section-label">LATEST RECORD</div>
-              <div class="latest-card" id="qp-latest"><div class="empty-state small">Loading live chain data…</div></div>
-
-              <div class="section-label">RECENT ORDERS</div>
-              <div class="record-list" id="qp-records"></div>
-
-              <p class="panel-note">
-                <span class="note-dot"></span>
-                Quote signed off-chain → Paid → operator markProcessing → operator recordSettlement → treasury. Refund branches
-                are available from Paid after refundDelay, or from Processing after processingTimeout; operator may refund while
-                unsettled. Pause stops new payments only.
-              </p>
-            </div>
-          </article>
-
-          <article class="panel booking" id="panel-booking">
-            <header class="panel-head">
-              <div>
-                <div class="panel-kicker">02 / PROTECTED BOOKING</div>
-                <h3>USDC escrow → Kleros blueprint</h3>
-              </div>
-              <div class="panel-chain">Arbitrum Sepolia · 421614</div>
-            </header>
-
-            <div class="blueprint-wrap">
-              <svg class="blueprint-svg booking" id="bk-svg" viewBox="0 0 760 380" role="img" aria-label="Protected Booking state blueprint">
-                <defs>
-                  <pattern id="bk-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                    <path d="M20 0H0V20" fill="none" stroke="rgba(97,213,255,.075)" stroke-width="1" />
-                  </pattern>
-                  <marker id="bk-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-                    <path d="M0 0 L8 4 L0 8 z" fill="#4c7899" />
-                  </marker>
-                  <marker id="bk-arrow-lit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-                    <path d="M0 0 L8 4 L0 8 z" fill="#61d5ff" />
-                  </marker>
-                </defs>
-                <rect width="760" height="380" fill="url(#bk-grid)" />
-                <path class="bp-crop" d="M14 32 V14 H32 M728 14 H746 V32 M14 348 V366 H32 M728 366 H746 V348" />
-
-                <path class="bp-edge" data-edge="bk-accept" d="M200 147 H292" marker-end="url(#bk-arrow)" />
-                <text class="bp-edge-label" x="246" y="136" text-anchor="middle">accept</text>
-
-                <path class="bp-edge" data-edge="bk-release" d="M460 147 H552" marker-end="url(#bk-arrow)" />
-                <text class="bp-edge-label" x="506" y="136" text-anchor="middle">release</text>
-
-                <path class="bp-edge" data-edge="bk-cancel" d="M120 179 V277" marker-end="url(#bk-arrow)" />
-                <text class="bp-edge-label" x="132" y="232">cancel after deadline</text>
-
-                <path class="bp-edge" data-edge="bk-dispute" d="M380 179 V277" marker-end="url(#bk-arrow)" />
-                <text class="bp-edge-label" x="392" y="232">dispute + ETH fee</text>
-
-                <path class="bp-edge" data-edge="bk-rule" d="M460 317 H552" marker-end="url(#bk-arrow)" />
-                <text class="bp-edge-label" x="506" y="306" text-anchor="middle">rule()</text>
-
-                <g class="bp-node" data-node="bk-offered" transform="translate(40 115)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">OFFERED</text>
-                  <text class="bp-node-sub" x="12" y="39">USDC in escrow</text>
-                  <text class="bp-node-sub" x="12" y="53">status 1</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="bk-offered" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="bk-accepted" transform="translate(300 115)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">ACCEPTED</text>
-                  <text class="bp-node-sub" x="12" y="39">seller accepted</text>
-                  <text class="bp-node-sub" x="12" y="53">status 2</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="bk-accepted" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="bk-released" transform="translate(560 115)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">RELEASED</text>
-                  <text class="bp-node-sub" x="12" y="39">Released · final</text>
-                  <text class="bp-node-sub" x="12" y="53">status 3 · USDC → seller</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="bk-released" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="bk-disputed" transform="translate(300 285)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">DISPUTED</text>
-                  <text class="bp-node-sub" x="12" y="39">Kleros dispute filed</text>
-                  <text class="bp-node-sub" x="12" y="53">status 4</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="bk-disputed" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="bk-ruled" transform="translate(560 285)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">RULED</text>
-                  <text class="bp-node-sub" x="12" y="39">ruling executed · final</text>
-                  <text class="bp-node-sub" x="12" y="53">status 5</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="bk-ruled" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <g class="bp-node" data-node="bk-refunded" transform="translate(40 285)">
-                  <rect width="160" height="64" rx="4" />
-                  <text class="bp-node-title" x="12" y="22">REFUNDED</text>
-                  <text class="bp-node-sub" x="12" y="39">Refunded · final</text>
-                  <text class="bp-node-sub" x="12" y="53">status 6 · USDC → payer</text>
-                  <g class="bp-badge" transform="translate(140 18)">
-                    <circle r="11" />
-                    <text data-count="bk-refunded" y="4" text-anchor="middle">0</text>
-                  </g>
-                </g>
-
-                <text class="bp-meta" x="744" y="368" text-anchor="end">COURT 8 · MIN JURORS 3 · 3-WORD EXTRADATA</text>
-              </svg>
-            </div>
-
-            <div class="panel-body">
-              <div class="kpi-row five">
-                <div class="kpi"><span>BOOKINGS</span><b id="bk-kpi-bookings">0</b></div>
-                <div class="kpi"><span>ACTIVE</span><b id="bk-kpi-active">0</b></div>
-                <div class="kpi"><span>RELEASED</span><b id="bk-kpi-released">0</b></div>
-                <div class="kpi"><span>DISPUTED</span><b id="bk-kpi-disputed">0</b></div>
-                <div class="kpi"><span>RULED</span><b id="bk-kpi-ruled">0</b></div>
-              </div>
-
-              <div class="section-label">ON-CHAIN CONFIG CHECK</div>
-              <div class="config-grid" id="bk-config"></div>
-
-              <div class="section-label">COURT 8 DISPUTES</div>
-              <div class="dispute-list" id="bk-disputes"><span class="muted">Loading…</span></div>
-
-              <div class="section-label">LATEST RECORD</div>
-              <div class="latest-card" id="bk-latest"><div class="empty-state small">Loading live chain data…</div></div>
-
-              <div class="section-label">RECENT BOOKINGS</div>
-              <div class="record-list" id="bk-records"></div>
-
-              <p class="panel-note">
-                <span class="note-dot"></span>
-                accept by seller before deadline · release by payer or anyone after complaint window · dispute by payer with
-                ETH fee · rule 0/1 pays seller, 2 refunds payer, 3 splits 50/50 · cancel only from Offered after deadline.
-              </p>
-            </div>
-          </article>
+      <section class="board board-booking" data-board="booking" aria-labelledby="booking-title">
+        <div class="board-info">
+          <h2 id="booking-title">Protected Booking</h2>
+          <p>Arbitrum Sepolia</p>
+          <p><a data-f="contract" target="_blank" rel="noreferrer">Contract</a></p>
+          <p class="totals" data-f="totals">Loading bookings</p>
+          <p class="board-state" data-f="boardState">Connecting</p>
+          <button class="btn" type="button" data-f="retry" hidden>Try again</button>
         </div>
+        <div class="board-map" data-f="map"></div>
+      </section>
 
-        <section class="panel trace-panel">
-          <header class="panel-head">
-            <div>
-              <div class="panel-kicker">03 / LIVE TRACE</div>
-              <h3>On-chain event timeline</h3>
-            </div>
-            <div class="panel-chain" id="trace-count"></div>
-          </header>
-          <div class="trace-list" id="trace-list">
-            <div class="empty-state small">Loading live events…</div>
-          </div>
+      <section class="section" aria-labelledby="disputes-title">
+        <h2 id="disputes-title">Kleros court disputes</h2>
+        <p class="lede" id="disputes-note"></p>
+        <div id="disputes"><p class="empty">Loading disputes</p></div>
+      </section>
+
+      <div class="records">
+        <section class="section" aria-labelledby="orders-title">
+          <h2 id="orders-title">Latest orders</h2>
+          <div id="orders"><p class="empty">Loading orders</p></div>
         </section>
+        <section class="section" aria-labelledby="bookings-title">
+          <h2 id="bookings-title">Latest bookings</h2>
+          <div id="bookings"><p class="empty">Loading bookings</p></div>
+        </section>
+      </div>
 
-        <footer class="footer">
-          <span>ETHChiangMAi · blockchain/flow-gui · testnet only</span>
-          <span>eth_call · eth_getLogs · eth_blockNumber · no wallet · no writes</span>
-        </footer>
-      </main>
-    </div>
-    <script type="module" src="./flow.mjs"></script>
+      <section class="section" aria-labelledby="config-title">
+        <h2 id="config-title">Checking contract settings</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr id="config-head"><th scope="col">Setting</th><th scope="col">Live value</th><th scope="col">Result</th></tr>
+            </thead>
+            <tbody id="config"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">Timeline</h2>
+        <div id="timeline"><p class="empty">Loading events</p></div>
+      </section>
+    </main>
+
+    <footer id="footer"></footer>
   </body>
 </html>
