@@ -1,4 +1,5 @@
 import { chainMode } from "@/lib/env";
+import { getStore } from "@/lib/store";
 
 import { createLiveChain, type LiveChainClient } from "./live";
 import { createMockChain, type MockChainClient } from "./mock";
@@ -18,6 +19,7 @@ export function getLiveChain(): LiveChainClient {
 
 export function getChain(): ChainClient {
   if (chainMode() === "live") return getLiveChain();
-  // Kept on globalThis because Next dev reloads modules, which would drop every order.
-  return (globals.ethcmMockChain ??= createMockChain());
+  // lib/store imports this file back. That is safe while neither uses the other at import time:
+  // getStore is passed on, not called, and it asks here for the contract address.
+  return (globals.ethcmMockChain ??= createMockChain({ store: getStore }));
 }
