@@ -1,15 +1,13 @@
 import { z } from "zod";
 
+import { requireAccount, requireApp } from "@/lib/auth";
 import { apiBase, createBooking } from "@/lib/booking";
-import { address, decimalString, readJson, route } from "@/lib/http";
-import { rateLimit } from "@/lib/rate-limit";
+import { address, decimalString, readJson, route, UNSAFE_TEXT } from "@/lib/http";
+import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
 import { getBookingStore, getStore } from "@/lib/store";
 import { unixNow } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
-
-// A line break in itemRef could forge a line of the terms, and bidi marks could reorder one.
-const UNSAFE_IN_TERMS = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/u;
 
 const minutes = (max: number) => z.number().int().min(1).max(max).optional();
 
@@ -18,7 +16,7 @@ const Body = z.object({
     .string()
     .min(1)
     .max(120)
-    .refine((v) => !UNSAFE_IN_TERMS.test(v)),
+    .refine((v) => !UNSAFE_TEXT.test(v)),
   seller: address,
   amountUsdc: decimalString,
   serviceTime: z.number().int(),
@@ -28,6 +26,9 @@ const Body = z.object({
 
 export const POST = route(async (req) => {
   await rateLimit(getStore(), req, "booking");
+  await requireApp(req);
+  const account = await requireAccount(req);
+  if (account) await rateLimitAccount(getStore(), account.uid, "booking");
   const input = await readJson(req, Body, "NOT_ALLOWED");
   const deps = { store: getBookingStore(), now: unixNow };
   return Response.json(await createBooking(deps, input, apiBase(req)));

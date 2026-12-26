@@ -1,10 +1,13 @@
-import type { ErrorCode, Hex } from "@ethcm/api";
+import type { AccountErrorCode, ErrorCode, Hex } from "@ethcm/api";
 import { getAddress, isAddress } from "viem";
 import { z } from "zod";
 
 import { ApiException, errorResponse } from "@/lib/errors";
 
 const MAX_BODY_BYTES = 16 * 1024;
+
+// A line break could forge a line of stored terms, and bidi marks could reorder one.
+export const UNSAFE_TEXT = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/u;
 
 /** Lower-cased, so one id cannot become two store keys. */
 export const bytes32 = z
@@ -45,7 +48,7 @@ async function readLimited(req: Request): Promise<string | null> {
 export async function readJson<T extends z.ZodType>(
   req: Request,
   schema: T,
-  code: ErrorCode,
+  code: ErrorCode | AccountErrorCode,
 ): Promise<z.output<T>> {
   const fail = (message: string): never => {
     throw new ApiException(code, message, 400);
@@ -76,5 +79,15 @@ export function route<Context>(handler: (req: Request, context: Context) => Prom
     } catch (e) {
       return errorResponse(e);
     }
+  };
+}
+
+/** For answers about one person, which no cache may keep. Errors included. */
+export function privateRoute<Context>(handler: (req: Request, context: Context) => Promise<Response>) {
+  const answer = route(handler);
+  return async (req: Request, context: Context): Promise<Response> => {
+    const res = await answer(req, context);
+    res.headers.set("Cache-Control", "no-store");
+    return res;
   };
 }

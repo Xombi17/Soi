@@ -82,7 +82,14 @@ function world({
     const path = pathname.replace("/api/booking", "") + search;
     const method = init?.method ?? "GET";
     const body = init?.body && JSON.parse(init.body);
-    calls.push({ method, path, body, time: time / 1000 });
+    calls.push({
+      method,
+      path,
+      body,
+      time: time / 1000,
+      agentKey: new Headers(init?.headers).get("x-agent-key"),
+      redirect: init?.redirect,
+    });
     const key = `${method} ${path.replace(`/${ID}`, "/:id").split("?")[0]}`;
     if (api[key]) return api[key]();
     if (key === "POST ") {
@@ -243,6 +250,26 @@ describe("dispute path", () => {
     expect(out).toContain(`booking-testnet.mjs seller ${ID}`);
     expect(out).toContain("TEST_SELLER_KEY");
     expect(out.indexOf("booking-testnet.mjs evidence")).toBeLessThan(out.indexOf("\ndispute: "));
+  });
+
+  it("sends AGENT_API_KEY to the booking API, never with the evidence link, and never prints it", async () => {
+    const key = "agent-api-key-".padEnd(40, "0");
+    const w = world();
+    w.env.AGENT_API_KEY = key;
+    expect(await w.run()).toBe(0);
+    const posts = w.calls.filter((c) => c.method === "POST");
+    expect(posts.length).toBeGreaterThan(0);
+    for (const c of posts) expect(c).toMatchObject({ agentKey: key, redirect: "error" });
+    const link = w.calls.find((c) => c.method === "GET" && c.path.includes("/evidence"));
+    expect(link.agentKey).toBeNull();
+    expect(w.output()).not.toContain(key);
+    expect(JSON.stringify(w.sends, (_, v) => (typeof v === "bigint" ? `${v}` : v))).not.toContain(key);
+  });
+
+  it("sends no agent header without AGENT_API_KEY", async () => {
+    const w = world();
+    await w.run();
+    for (const c of w.calls) expect(c.agentKey).toBeNull();
   });
 
   it("accepts dispute id 0", async () => {

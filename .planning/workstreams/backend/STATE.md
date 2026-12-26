@@ -5,6 +5,10 @@ created: 2026-12-26
 
 # Project State
 
+**Phase 8, audit:** findings 1 to 6 fixed (`08-01`), 887 backend tests, 122 frontend tests, builds and 28 smoke checks pass. Open: App Check setup, protection of `main`, pnpm 12.10, website CSP.
+
+**Phase 7, accounts:** plan 07-01 is built on `varad`, not deployed. 822 backend tests, 63 agent tests, typechecks, build and 27 smoke checks pass. Checked against the real `soi-chiangmai` Firebase project with throwaway accounts, since removed: an unverified user is refused a quote, a verified one gets a quote and a booking, altered and unsigned tokens are refused, the 21st quote in a minute is 429. Not tested yet: a Google sign-in token, a browser calling across origins, delete on the real Redis. To deploy: set `FIREBASE_PROJECT_ID=soi-chiangmai` and `AGENT_API_KEY` on the API's Vercel project; set `AUTH_REQUIRED=on` only once the login screens are live. Next: Shreysh's screens (`07-FRONTEND.md`), then the audit (phase 8). Firebase's packaged CLI fails on `auth:import`; `npx firebase-tools` works.
+
 **Booking dispute integration** · The local fixture test exercises signed evidence, an idempotent retry, dispute transaction preparation, the transition to a mined ruling fixture, and the exact Telegram reply. It uses fake Redis and Arbitrum RPC responses. Browser wallet authorization and live Telegram delivery remain separate checks.
 
 **Booking ruling reconciliation** · The `varad` API reads the contract ruling and includes the payer and seller USDC payouts from a matching mined `Ruled` event. Event read failures leave the ruling visible with payout details unavailable. The new response field is optional for existing clients.

@@ -12,6 +12,8 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 - [x] **Phase 4: Booking routes on Arbitrum, evidence, ruling poller** - 22:30-03:00
 - [x] **Phase 5: Retry and failure states, then agent script** - 03:00-05:00
 - [ ] **Phase 6: Move USDC between Optimism and Arbitrum** and a seller agent - built, waits for one real transfer and one real accept
+- [ ] **Phase 7: Accounts** - Firebase login, `/api/me`, login needed for quotes and bookings behind `AUTH_REQUIRED`; frontend half handed to Shreysh (`07-FRONTEND.md`)
+- [ ] **Phase 8: Security and best-practices audit** - after accounts work. Only our own app may use the API, even for someone with a verified account (look at Firebase App Check); review every rate limit; what stays open without a login; logout and disabled accounts take up to an hour to be noticed. Password minimum stays 6 (Varad, 27 Dec)
 
 ## Phase Details
 

@@ -41,6 +41,8 @@ export function createFakeUpstash(now: () => number) {
         entries.set(key, { value: String(value), expiresAt: entry?.expiresAt ?? null });
         return { result: value };
       }
+      case "del":
+        return { result: live(key) && entries.delete(key) ? 1 : 0 };
       case "eval": {
         const [script, , target, token] = args.map(String);
         if (script !== RELEASE_LOCK_SCRIPT) return { error: "ERR unknown script" };
