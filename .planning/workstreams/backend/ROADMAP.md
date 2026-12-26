@@ -1,0 +1,55 @@
+# Roadmap: backend (Varad)
+
+## Overview
+
+Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md` sections 3 and 4.2.
+
+## Phases
+
+- [ ] **Phase 1: App scaffold, `shared/api` types, `ChainClient` and mock, `/api/health`** - 14:00-15:00
+- [ ] **Phase 2: All routes on the mock client: quote, settle, order, booking, dispute; rate; receipts; allowlist** - 15:00-18:30
+- [ ] **Phase 3: Real Optimism client, settle sequence, Redis lock, deploy to Vercel** - 18:30-22:30
+- [ ] **Phase 4: Booking routes on Arbitrum, evidence, ruling poller** - 22:30-03:00
+- [ ] **Phase 5: Retry and failure states, then agent script** - 03:00-05:00
+
+## Phase Details
+
+### Phase 1: App scaffold, `shared/api` types, `ChainClient` and mock, `/api/health`
+**Goal**: App scaffold, `shared/api` types, `ChainClient` and mock, `/api/health`
+**Depends on**: Nothing
+**Success Criteria** (what must be TRUE):
+  1. health returns the mode
+**Window**: 14:00-15:00
+**Plans**: TBD
+
+### Phase 2: All routes on the mock client: quote, settle, order, booking, dispute; rate; receipts; allowlist
+**Goal**: All routes on the mock client: quote, settle, order, booking, dispute; rate; receipts; allowlist
+**Depends on**: Phase 1
+**Success Criteria** (what must be TRUE):
+  1. `backend/scripts/smoke.sh` passes on mock
+**Window**: 15:00-18:30
+**Plans**: TBD
+
+### Phase 3: Real Optimism client, settle sequence, Redis lock, deploy to Vercel
+**Goal**: Real Optimism client, settle sequence, Redis lock, deploy to Vercel
+**Depends on**: Phase 2
+**Success Criteria** (what must be TRUE):
+  1. one real payment reaches `Settled`
+**Window**: 18:30-22:30
+**Plans**: TBD
+
+### Phase 4: Booking routes on Arbitrum, evidence, ruling poller
+**Goal**: Booking routes on Arbitrum, evidence, ruling poller
+**Depends on**: Phase 3
+**Success Criteria** (what must be TRUE):
+  1. dispute tx confirmed; ruling shows
+**Window**: 22:30-03:00
+**Plans**: TBD
+
+### Phase 5: Retry and failure states, then agent script
+**Goal**: Retry and failure states, then agent script
+**Depends on**: Phase 4
+**Success Criteria** (what must be TRUE):
+  1. restart mid-`Processing` gives no double payout; agent files a testnet dispute
+**Window**: 03:00-05:00
+**Plans**: TBD
