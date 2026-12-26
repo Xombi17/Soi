@@ -1,5 +1,5 @@
 import { getChain } from "@/lib/chain";
-import { chainMode } from "@/lib/env";
+import { bookingMode, chainMode } from "@/lib/env";
 
 import { createMemoryStore } from "./memory";
 import { createRedisClient, createRedisStore } from "./redis";
@@ -13,16 +13,21 @@ export interface Store {
   releaseLock(key: string, token: string): Promise<void>;
 }
 
-const globals = globalThis as typeof globalThis & { ethcmStore?: Store };
+const globals = globalThis as typeof globalThis & {
+  ethcmStore?: Store;
+  ethcmBookingStore?: Store;
+};
 
-function createStore(): Store {
-  const mode = chainMode();
+/** `prefix` runs only for Redis, after the settings are checked. */
+function createStore(prefix: () => string): Store {
+  // Both first, so a production deploy that lost CHAIN_MODE fails whatever BOOKING_MODE says.
+  const live = [chainMode(), bookingMode()].includes("live");
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
   if (!url && !token) {
     // Memory is lost on restart and is per instance, so one order could be paid out twice.
-    if (mode === "live") {
+    if (live) {
       throw new Error("live mode needs UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN");
     }
     return createMemoryStore();
@@ -39,12 +44,21 @@ function createStore(): Store {
     throw new Error("UPSTASH_REDIS_REST_URL is not a valid https URL");
   }
 
-  const { chainId, contract } = getChain().treasury;
-  // So mock data, another chain or a replaced contract never share order or payout keys.
-  return createRedisStore(client, `${mode}:${chainId}:${contract.toLowerCase()}:`);
+  return createRedisStore(client, prefix());
 }
 
 export function getStore(): Store {
   // Kept on globalThis because Next dev reloads modules.
-  return (globals.ethcmStore ??= createStore());
+  return (globals.ethcmStore ??= createStore(() => {
+    const { chainId, contract } = getChain().treasury;
+    // So mock data, another chain or a replaced contract never share order or payout keys.
+    return `${chainMode()}:${chainId}:${contract.toLowerCase()}:`;
+  }));
+}
+
+/** Terms and evidence. */
+export function getBookingStore(): Store {
+  // No chain or contract here: booking ids are random 32 bytes, and links already on chain must
+  // open after a contract is replaced.
+  return (globals.ethcmBookingStore ??= createStore(() => `${bookingMode()}:shared:`));
 }
