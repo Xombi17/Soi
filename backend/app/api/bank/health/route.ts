@@ -1,9 +1,14 @@
 import { getBankRail } from "@/lib/bank";
 import { describeError, errorResponse } from "@/lib/errors";
+import { sharedHealth } from "@/lib/health";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<Response> {
+export function GET(): Promise<Response> {
+  return sharedHealth("bank", check);
+}
+
+async function check(): Promise<Response> {
   let rail;
   try {
     rail = getBankRail();

@@ -17,6 +17,7 @@ import { createMemoryStore } from "@/lib/store/memory";
 
 const globals = globalThis as {
   ethcmBankRail?: unknown;
+  ethcmHealth?: unknown;
   ethcmStore?: unknown;
   ethcmMockChain?: unknown;
   ethcmMockSignerKey?: unknown;
@@ -106,6 +107,7 @@ function scbFetch() {
 
 afterEach(() => {
   delete globals.ethcmBankRail;
+  delete globals.ethcmHealth;
   delete globals.ethcmStore;
   delete globals.ethcmMockChain;
   delete globals.ethcmMockSignerKey;
@@ -454,6 +456,23 @@ describe("bank routes", () => {
       mode: "sandbox",
       detail: "oauth token acquired, expires in 1799s",
     });
+  });
+
+  it("GET /api/bank/health asks the bank once for 50 callers, and again 10 s later", async () => {
+    vi.useFakeTimers({ now: 1_000_000, toFake: ["Date"] });
+    vi.stubEnv("BANK_MODE", "sandbox");
+    vi.stubEnv("BANK_PROVIDER", "kbank");
+    vi.stubEnv("KBANK_BASE_URL", "https://openapi-sandbox.kasikornbank.com");
+    // A failed token is not cached by the rail, so each check is one request.
+    const fetch = vi.fn(async () => new Response("no", { status: 500 }));
+    vi.stubGlobal("fetch", fetch);
+    const callers = await Promise.all(Array.from({ length: 50 }, () => getBankHealth()));
+    expect(callers.map((res) => res.status)).toEqual(Array(50).fill(503));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(1_010_000);
+    expect((await getBankHealth()).status).toBe(503);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 
   it("GET /api/bank/health answers 503 when SCB credentials are missing", async () => {
