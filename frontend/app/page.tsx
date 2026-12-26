@@ -4,13 +4,15 @@ import classArt from "@/art/class.webp";
 import cup from "@/art/cup.webp";
 import lock from "@/art/lock-cut.webp";
 import passes from "@/art/passes.webp";
-import { Facts, HowTabs, PriceTry, Questions, SiteBar } from "@/components/landing";
+import { Bits } from "@/components/bits";
+import { HowTabs } from "@/components/how";
+import { Facts, PriceTry, Questions, SiteBar } from "@/components/landing";
 import { Drift, Reveal, SmoothScroll } from "@/components/motion";
-import { Qr } from "@/components/qr";
 import { Art, Dot, Icon, Logo, PageMotion, Track } from "@/components/soi";
-import { TokenCoin } from "@/components/token";
 import { WalletHero } from "@/components/wallet-open";
 import "./landing.css";
+import "./bits.css";
+import "./how.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -35,33 +37,12 @@ export default function Landing() {
 
           <section className="band local">
             <Reveal><h2>Made for travellers. Spend like a local<Dot /></h2></Reveal>
-            <Reveal className="bits">
-              <article data-bit="scan">
-                <div><h3>The QR already on the counter</h3><p>Thai shops print one PromptPay code and everybody pays it. Soi reads the same code.</p></div>
-                <div className="bit-qr" aria-hidden><Qr text="Soi demo" label="" quiet={2} /><i className="finder-corners" /><i className="scan-line" /></div>
-              </article>
-              <article data-bit="token">
-                <div className="bit-coins" aria-hidden>{["ETH", "DAI", "USDT", "USDC"].map((t) => <TokenCoin key={t} id={t} />)}</div>
-                <h3>Pay with what you hold</h3><p>Pick a token. It is swapped as you pay.</p>
-              </article>
-              <article data-bit="hold">
-                <p className="bit-time" aria-hidden>2:00</p>
-                <h3>A price that waits</h3><p>The rate is held for two minutes while you decide.</p>
-              </article>
-              <article data-bit="own">
-                <Icon name="wallet" />
-                <h3>Your wallet stays yours</h3><p>No account and no deposit with us. Soi asks before each payment.</p>
-              </article>
-              <article data-bit="back">
-                <Icon name="rate" />
-                <h3>A way back, every time</h3><p>If the shop is not paid, the contract lets you take your money back.</p>
-              </article>
-            </Reveal>
+            <Bits />
           </section>
 
           <section className="band how" id="how">
             <Reveal><h2>How it works<Dot /></h2></Reveal>
-            <Reveal><HowTabs /></Reveal>
+            <HowTabs />
           </section>
 
           <section className="band any">
@@ -125,7 +106,7 @@ export default function Landing() {
           </section>
 
           <section className="band questions" id="questions">
-            <Reveal><h2>Questions<Dot /></h2></Reveal>
+            <Reveal><h2><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
             <Reveal><Questions /></Reveal>
           </section>
 
