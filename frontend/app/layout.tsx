@@ -17,7 +17,7 @@ const thai = Anuphan({ subsets: ["thai"], variable: "--font-thai", display: "swa
 
 export const metadata: Metadata = {
   title: `${APP_NAME}: one wallet, two ways to travel`,
-  description: "Scan a Thai QR or protect a booking, with the token you already hold. A demo: payouts to shops are simulated.",
+  description: "Scan a Thai QR or protect a booking, and pay in USDC. A demo: payouts to shops are simulated.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f8f5eb" };
 

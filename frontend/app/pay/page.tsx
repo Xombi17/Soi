@@ -104,7 +104,7 @@ export default function Pay() {
       <main>
         <section className="split-lead">
           <div className="shop"><i aria-hidden><Icon name="cup" /></i><p><b>Demo café</b><span>From a test QR, not a real shop</span></p></div>
-          <div className="price"><h1 key={order.expiresAt} className={order.expiresAt !== firstQuote ? "pop" : undefined}><span className="sr">{baht(order.satang)} Thai baht</span><span aria-hidden>฿{baht(order.satang)}</span></h1><p>{price}{swapped && <span className="tk-also">Paid with {pay}</span>}</p><Art src={cup} first sizes="(min-width: 56rem) 15rem, clamp(5.5rem, 27vw, 8rem)" /></div>
+          <div className="price"><h1 key={order.expiresAt} className={order.expiresAt !== firstQuote ? "pop" : undefined}><span className="sr">{baht(order.satang)} Thai baht</span><span aria-hidden>฿{baht(order.satang)}</span></h1><p>{price}{swapped && <span className="tk-also">Paid with {pay} (simulated swap)</span>}</p><Art src={cup} first sizes="(min-width: 56rem) 15rem, clamp(5.5rem, 27vw, 8rem)" /></div>
         </section>
         <section className="split-body">
           <Rows rows={[

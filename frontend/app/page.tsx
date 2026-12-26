@@ -29,7 +29,7 @@ export default function Landing() {
           <WalletHero>
             <div className="hero-words">
               <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
-              <p>Scan a Thai QR or protect a booking, with the token you already hold.</p>
+              <p>Scan a Thai QR or protect a booking, and pay in USDC.</p>
               <div className="hero-act">
                 <Link className="btn go" href="/wallet">Try the demo <Icon name="out" /></Link>
                 <a className="btn line" href="#how">How it works</a>
@@ -49,8 +49,8 @@ export default function Landing() {
 
           <section className="band any" data-place="thaphae">
             <Reveal>
-              <h2>Any token in. Baht on the bill<Dot /></h2>
-              <p>You should not have to hold the right coin to buy a coffee. Try it with what is in your wallet.</p>
+              <h2>USDC in. Baht on the bill<Dot /></h2>
+              <p>The shop asks in baht and you pay in USDC. Hold something else? Try the sample below. In this demo, swaps are simulated.</p>
             </Reveal>
             <Reveal><PriceTry /></Reveal>
           </section>
@@ -59,7 +59,7 @@ export default function Landing() {
             <Drift className="way-art" by={90}><Art src={cup} sizes="(min-width: 56rem) min(28vw, 20rem), min(56vw, 14rem)" /></Drift>
             <Reveal>
               <h2>Pay like a local<Dot /></h2>
-              <p>Point your camera at a PromptPay QR, see the price in baht and in your token, and confirm. If the price runs out while you order, you get a new one before anything is sent.</p>
+              <p>Point your camera at a PromptPay QR, see the price in baht and in USDC, and confirm. If the price runs out while you order, you get a new one before anything is sent.</p>
               <p>In this demo the shop is not paid, and every receipt says so.</p>
               <Link className="btn ink" href="/scan">Scan to pay <Icon name="go" /></Link>
             </Reveal>

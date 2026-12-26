@@ -60,7 +60,7 @@ export function PriceTry() {
       <div className="try-answer" aria-live="polite">
         <p>The shop asks for <b>฿{baht(satang, true)}</b>. You pay</p>
         <p className="try-amount pop" key={token + thing}><TokenCoin id={token} />{payLabel(micro, token)}</p>
-        <p>{token === "USDC" ? "No swap needed." : `Swapped to ${usdc(micro)} USDC as you pay.`} Sample prices.</p>
+        <p>{token === "USDC" ? "No swap needed." : `Swapped to ${usdc(micro)} USDC as you pay (simulated).`} Sample prices.</p>
       </div>
     </div>
   );
@@ -69,12 +69,12 @@ export function PriceTry() {
 /** The words between asterisks carry the colour. */
 const ASKED: [string, ReactNode][] = [
   ["Can I use it in a *real shop* today?", "No. This is a hackathon prototype without a payment licence, so payouts to shops are simulated and every receipt says so."],
-  ["Which *tokens* can I use?", "The demo has USDC, USDT, DAI and ETH. You pay with the one you hold, and it is swapped to USDC as you pay, because that is what our contracts hold. Refunds come back as USDC."],
+  ["Which *tokens* can I use?", "USDC. It is the only token our contracts hold. The demo also lets you pick USDT, DAI or ETH, but that swap to USDC is simulated. Refunds come back as USDC."],
   ["What does it *cost*?", "The plan is 0.4% inside the exchange rate you see, plus a network fee paid in ETH, usually under one baht. The demo uses a fixed sample rate."],
   ["Is there a *limit*?", "Yes. 5 USDC for each payment, about 162 baht. It is deliberately low while this is a prototype."],
   ["What if the shop *never gets paid*?", "The contract holds your USDC until the payout is done. If ten minutes pass without one, you can take the money back without asking us. The demo shortens the wait to a few seconds."],
   ["What if my *booking* goes wrong?", "Report it within 24 hours of the start time. Independent Kleros jurors read both sides and decide who gets the money. Reporting costs a court fee of 0.00081 ETH, and you pay it even if you win."],
-  ["Do I need a Thai *bank account*?", "No. You need a wallet with one of the tokens above in it. In the demo, the wallet and its balances are made up for you."],
+  ["Do I need a Thai *bank account*?", "No. You need a wallet with USDC in it, and a little ETH for fees. In the demo, the wallet and its balances are made up for you."],
 ];
 export const Questions = () => (
   <div className="asked">
