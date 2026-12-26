@@ -5,11 +5,14 @@
   --hover: 200ms;
   --drop: 220ms;     /* accordions, pickers */
   --sheet: 280ms;    /* dialogs */
-  --page: 320ms;     /* screen to screen */
-  --reveal: 560ms;   /* sections arriving on scroll */
-  --stagger: 60ms;
+  --page: 380ms;     /* screen to screen */
+  --reveal: 900ms;   /* sections arriving on scroll */
+  --printing: 560ms; /* the receipt and the ruling bar */
+  --stagger: 70ms;
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.9, 0.4);
+  --glide: cubic-bezier(0.16, 1, 0.3, 1);  /* long, soft landing */
+  --scan: cubic-bezier(0.65, 0, 0.35, 1);
   --spring: linear(0, 0.21 7%, 0.67 18%, 0.93 27%, 1.04 36%, 1.06 44%, 1.02 60%, 1);
   interpolate-size: allow-keywords;
 }
@@ -17,11 +20,11 @@ html { transition: background-color var(--page); }
 
 /* Screen to screen: deeper moves left, back moves right, the three main places cross-fade. */
 ::view-transition-old(.page-on), ::view-transition-old(.page-back), ::view-transition-old(.page-tab) { animation: leave 130ms var(--ease-in) both; }
-::view-transition-new(.page-on), ::view-transition-new(.page-back), ::view-transition-new(.page-tab) { animation: arrive var(--page) 60ms var(--ease) both; }
-::view-transition-old(.page-on) { --to: -1.5rem; }
-::view-transition-new(.page-on) { --from: 2.5rem; }
-::view-transition-old(.page-back) { --to: 1.5rem; }
-::view-transition-new(.page-back) { --from: -2.5rem; }
+::view-transition-new(.page-on), ::view-transition-new(.page-back), ::view-transition-new(.page-tab) { animation: arrive var(--page) 60ms var(--glide) both; }
+::view-transition-old(.page-on) { --to: -1rem; }
+::view-transition-new(.page-on) { --from: 1.5rem; }
+::view-transition-old(.page-back) { --to: 1rem; }
+::view-transition-new(.page-back) { --from: -1.5rem; }
 ::view-transition-group(.bar) { animation-duration: var(--page); z-index: 2; }
 ::view-transition-group(.here), ::view-transition-group(.object) { animation-duration: var(--page); animation-timing-function: var(--ease); z-index: 3; }
 @keyframes leave { to { opacity: 0; transform: translateX(var(--to, 0)); } }
@@ -52,11 +55,47 @@ details[open]::details-content { block-size: auto; opacity: 1; }
   :is(a, button):hover > .icon[data-icon="plus"] { rotate: 90deg; }
 }
 
-/* `Reveal` marks only what is still below the fold, so nothing is ever hidden without JavaScript. */
-[data-reveal] > * { opacity: 0; translate: 0 1.75rem; }
-[data-reveal="go"] > * { opacity: 1; translate: 0; transition: opacity var(--reveal) var(--ease), translate var(--reveal) var(--ease); transition-delay: calc(var(--i, 0) * var(--stagger)); }
-[data-reveal] > :nth-child(2) { --i: 1; } [data-reveal] > :nth-child(3) { --i: 2; } [data-reveal] > :nth-child(4) { --i: 3; }
-[data-reveal] > :nth-child(5) { --i: 4; } [data-reveal] > :nth-child(6) { --i: 5; } [data-reveal] > :nth-child(n + 7) { --i: 6; }
+/* Arrivals. `lift` is for everything, `scan` for titles: the line that reads the QR runs across and leaves the words behind it. */
+/* `--dir` is -1 for what comes in from above, while scrolling back up. */
+@keyframes lift { from { opacity: 0; translate: 0 calc(var(--lift-by, 1.25rem) * var(--dir, 1)); rotate: calc(var(--turn, 0deg) * var(--dir, 1)); } }
+@keyframes scan { from { clip-path: inset(-0.25em 100% -0.25em -0.1em); } to { clip-path: inset(-0.25em -0.1em -0.25em -0.1em); } }
+@keyframes scan-line { from { opacity: 1; transform: translateX(-100%); } 80% { opacity: 1; } to { opacity: 0; transform: none; } }
+@keyframes set-down { from { opacity: 0; translate: 0 1.75rem; scale: 0.92; rotate: -2deg; } }
+
+/* An app screen settles in from the top down. `:where` keeps this weaker than any animation of its own a block has. */
+:where(.screen > main > :not(section, dialog), .screen > main > section > :not(ul, dl.rows, form, .tk-held, dialog), .screen > main > section > :is(ul, dl.rows, form, .tk-held) > :not(dialog)) {
+  --n: 0;
+  animation: lift 700ms calc(var(--from-top, 60ms) + var(--n) * 50ms) var(--glide) backwards;
+  &:nth-child(2) { --n: 1; }
+  &:nth-child(3) { --n: 2; }
+  &:nth-child(4) { --n: 3; }
+  &:nth-child(5) { --n: 4; }
+  &:nth-child(6) { --n: 5; }
+  &:nth-child(7) { --n: 6; }
+  &:nth-child(n + 8) { --n: 7; }
+}
+:where(.split-body, .home-body) { --from-top: 160ms; }
+:where(.screen > main > section > .art) { animation: set-down 1000ms 120ms var(--glide) backwards; }
+/* The hourglass would arrive a second time when it stops turning. */
+:where(.progress > main > section > .art) { animation: none; }
+:where(.screen > main > h1, .screen > main > section > h1, .bk-head > h1) { position: relative; width: fit-content; max-width: 100%; animation: scan 800ms 80ms var(--scan) backwards; }
+/* `both` and a resting opacity of 0: the line is seen only while it runs. */
+:where(.screen > main > h1, .screen > main > section > h1, .bk-head > h1)::after { content: ""; position: absolute; inset: -0.05em 0; pointer-events: none; opacity: 0; background: linear-gradient(90deg, #0000 calc(100% - 1.5em), color-mix(in srgb, var(--persimmon) 30%, #0000) calc(100% - 4px), var(--persimmon) calc(100% - 4px)); animation: scan-line 800ms 80ms var(--scan) both; }
+
+/* Only JavaScript sets data-rise, and it hides only what is out of sight, so nothing is ever hidden without it. A block waits again
+   each time it has left the screen. An animation, not a transition, so it never fights an element's own hover. */
+:where([data-rise]) { --lift-by: 2rem; }
+/* A block's direction is its own: nothing mounting inside it is flipped. */
+:where([data-rise] > *) { --dir: 1; }
+[data-rise][data-rise] { animation: none; }
+[data-rise][data-rise="wait"] { opacity: 0; }
+[data-rise][data-rise="go"] { animation: lift var(--reveal) calc(var(--i, 0) * var(--stagger)) var(--glide) backwards; }
+[data-scan] { position: relative; width: fit-content; }
+/* Titles are scanned in again. The line's animation is taken away between runs, or it could not start over. */
+:is(.screen > main > h1, .screen > main > section > h1, .bk-head > h1, [data-scan])[data-rise="go"] { animation: scan 900ms calc(var(--i, 0) * var(--stagger)) var(--scan) backwards; }
+:is(.screen > main > h1, .screen > main > section > h1, .bk-head > h1, [data-scan])[data-rise]::after { animation: none; }
+:is(.screen > main > h1, .screen > main > section > h1, .bk-head > h1, [data-scan])[data-rise="go"]::after { content: ""; position: absolute; inset: -0.05em 0; pointer-events: none; opacity: 0; background: linear-gradient(90deg, #0000 calc(100% - 1.5em), color-mix(in srgb, var(--persimmon) 30%, #0000) calc(100% - 4px), var(--persimmon) calc(100% - 4px)); animation: scan-line 900ms calc(var(--i, 0) * var(--stagger)) var(--scan) both; }
+@media print { [data-rise][data-rise] { opacity: 1; } }
 
 /* A small arrival for something that appears in place, such as an error or a new total. */
 .pop { animation: pop 320ms var(--spring) both; }

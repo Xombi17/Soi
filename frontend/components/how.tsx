@@ -95,7 +95,7 @@ export function HowTabs() {
       <noscript><style>{NO_SCRIPT}</style></noscript>
       <div className="how-stage">
         <div className="how-words">
-          <Reveal><h2>How it works<Dot /></h2></Reveal>
+          <Reveal><h2 data-scan>How it works<Dot /></h2></Reveal>
           <p className="how-count" aria-hidden>
             <span className="how-num"><span>{STEPS.map((_, i) => <b key={i}>{i + 1}</b>)}</span></span>
             <span className="how-line"><i /></span>
@@ -105,7 +105,7 @@ export function HowTabs() {
             {STEPS.map((s, i) => <li key={s.title} data-state={state(i)}><h3>{s.title}</h3><p>{s.text}</p></li>)}
           </ol>
         </div>
-        <div className="how-device" aria-hidden inert>
+        <Reveal className="how-device" aria-hidden inert>
           <div className="how-phone">
             <i className="how-notch" />
             <div className="how-screens">
@@ -114,7 +114,7 @@ export function HowTabs() {
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </div>
   );

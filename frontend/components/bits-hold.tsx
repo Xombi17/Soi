@@ -8,7 +8,7 @@ const TICKS = Array.from({ length: 60 }, (_, i) => i);
 export function Hold() {
   const [left, setLeft] = useState(FULL);
   const [run, setRun] = useState(0);
-  const [ref, live] = useScene(1100, () => setRun(1));
+  const [ref, live] = useScene(1100, () => setRun((n) => n + 1), () => { setRun(0); setLeft(FULL); });
 
   useEffect(() => {
     if (!live || calm()) return;

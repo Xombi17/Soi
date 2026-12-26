@@ -62,6 +62,11 @@ export function ModePay() {
   const [ref, live] = useScene(600, () => {
     if (taken.current) return;
     timers.current = [1, 2].map((s) => setTimeout(() => setStep(s), s * 1700));
+  }, () => {
+    // The demo starts over, unless the person has taken over: their picks stay.
+    if (taken.current) return;
+    timers.current.forEach(clearTimeout);
+    setStep(0);
   });
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 

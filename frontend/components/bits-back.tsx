@@ -5,7 +5,7 @@ const LOOP = "M18 58C18 20 62 14 86 38C92 76 42 90 18 58Z";
 
 export function Back() {
   const [run, setRun] = useState(0);
-  const [ref, live] = useScene(2000, () => setRun(1));
+  const [ref, live] = useScene(2000, () => setRun((n) => n + 1), () => setRun(0));
   const play = () => setRun((n) => n + 1);
 
   return (

@@ -15,33 +15,46 @@ export function StreetRoute() {
     if (motion.matches) return;
 
     let cancelled = false;
-    let revert: (() => void) | undefined;
+    let away = false;
+    let loading = false;
+    let timeline: { pause(at: number): unknown; restart(): unknown; revert(): unknown } | undefined;
     svg.style.visibility = "hidden";
     const observer = new IntersectionObserver(async ([entry]) => {
+      // Right off screen it goes back to the start, to be drawn again on the way back.
+      if (!entry.isIntersecting) { away = true; timeline?.pause(0); return; }
       if (entry.intersectionRatio < 1 / 3) return;
-      observer.disconnect();
+      if (timeline) {
+        if (away) timeline.restart();
+        away = false;
+        return;
+      }
+      away = false;
+      if (loading) return;
+      loading = true;
       try {
         const [{ gsap }] = await Promise.all([
           import("gsap"),
           svg.parentElement?.querySelector("img")?.decode(),
         ]);
         if (cancelled) return;
-        const timeline = gsap.timeline()
+        const drawing = gsap.timeline()
           .from(svg.querySelector("mask path"), { attr: { "stroke-dashoffset": 1 }, duration: 0.48, ease: "power1.inOut" })
           .from(svg.querySelector("[data-pin]"), { opacity: 0, y: -19, scale: 0.82, duration: 0.2, ease: "power2.out" });
-        revert = () => timeline.revert();
+        if (away) drawing.pause(0);
+        timeline = drawing;
       } catch {
         // Keep the static route if the image or animation chunk cannot load.
+        observer.disconnect();
       } finally {
         svg.style.visibility = "";
       }
-    }, { threshold: 1 / 3 });
+    }, { threshold: [0, 1 / 3] });
     observer.observe(svg);
 
     const stop = () => {
       cancelled = true;
       observer.disconnect();
-      revert?.();
+      timeline?.revert();
       svg.style.visibility = "";
     };
     motion.addEventListener("change", stop, { once: true });

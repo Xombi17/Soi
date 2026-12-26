@@ -50,9 +50,9 @@
 .bk-shares { display: flex; justify-content: space-between; gap: var(--s3); }
 .bk-shares div:last-child { text-align: right; }
 .bk-shares dt { font-weight: 600; }
-.bk-shares dd { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.bk-shares dd { white-space: nowrap; font-size: clamp(1.25rem, 6.6vw, 1.75rem); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .bk-bar { display: flex; height: 1.75rem; border-radius: 99rem; overflow: hidden; }
-.bk-bar i { animation: bk-grow var(--reveal) var(--ease) both; }
+.bk-bar i { animation: bk-grow var(--printing) var(--ease) both; }
 .bk-bar i:first-child { background: var(--persimmon); transform-origin: left; }
 .bk-bar i:last-child { background: var(--cobalt); transform-origin: right; }
 @keyframes bk-grow { from { transform: scaleX(0); } }

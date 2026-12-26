@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Reveal } from "@/components/motion";
 import { Icon, Logo } from "@/components/soi";
 import { BOOKING, QUICKPAY } from "@/lib/flags";
 
@@ -91,11 +92,11 @@ const ASKED: [string, ReactNode][] = [
     : "No. You need a wallet with USDC in it, and a little ETH for fees. In the demo, the wallet and its balances are made up for you."],
 ];
 export const Questions = () => (
-  <div className="asked">
+  <Reveal className="asked">
     {ASKED.map(([q, a]) => {
       const [before, key, after] = q.split("*");
       return <details key={q} name="asked"><summary><h3>{before}<em>{key}</em>{after}</h3><Icon name="plus" /></summary><p>{a}</p></details>;
     })}
     <p className="asked-more">Rather see it? <Link href="/test-qr">Make a test QR</Link> and pay it.</p>
-  </div>
+  </Reveal>
 );
