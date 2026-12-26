@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { Bar, Logo, Note, Screen } from "@/components/soi";
+import { useEffect, useRef, useState } from "react";
+import { Bar, Icon, Logo, Note, Screen } from "@/components/soi";
 import { Qr } from "@/components/qr";
 import { baht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
@@ -10,11 +10,30 @@ import { payLabel } from "@/lib/tokens";
 
 const NOTE = "SIMULATED: no money was sent";
 
+/** Copies the demo reference only, never anything that reads like proof of payment. */
+function CopyReference({ reference }: { reference: string }) {
+  const [result, setResult] = useState<"Copied" | "Could not copy" | null>(null);
+  const reset = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(reset.current), []);
+  const copy = async () => {
+    clearTimeout(reset.current);
+    try { await navigator.clipboard.writeText(reference); setResult("Copied"); }
+    catch { setResult("Could not copy"); }
+    reset.current = setTimeout(() => setResult(null), 1500);
+  };
+  return (
+    <>
+      <button type="button" className="btn line small copy" onClick={copy}><Icon name={result === "Copied" ? "check" : "paste"} />{result ?? "Copy reference"}</button>
+      <p className="sr" role="status">{result}</p>
+    </>
+  );
+}
+
 export default function Receipt() {
   const { order } = useStore();
   const router = useRouter();
   const ready = !!order?.paidAt;
-  useEffect(() => { if (!ready) router.replace("/wallet"); }, [ready, router]);
+  useEffect(() => { if (!ready) router.replace("/wallet", { transitionTypes: ["back"] }); }, [ready, router]);
   if (!order?.paidAt) return <Screen ground="blue"><Bar title="Receipt" back="/wallet" /></Screen>;
   const time = new Date(order.paidAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
@@ -36,7 +55,8 @@ export default function Receipt() {
           </dl>
           <div className="slip-foot"><Qr text={NOTE} label={`QR code that reads: ${NOTE}`} quiet={1} /><Note icon="alert"><b>Never show this as proof of payment.</b> It is for demonstration only.</Note></div>
         </article>
-        <Link className="btn paper wide" href="/wallet">Done</Link>
+        <CopyReference reference={order.ref} />
+        <Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Done</Link>
       </main>
     </Screen>
   );
