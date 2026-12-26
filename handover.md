@@ -24,10 +24,10 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
-- **Last updated:** 26 Dec, 15:08
+- **Last updated:** 26 Dec, 15:09
 - **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in; 410 backend tests pass. Types are in `@ethcm/api`.
-- **In progress:** Plan 03-03. The mock backend is deployed at https://ethchiangmai-api.vercel.app but settle and order are unreliable there until the mock chain state moves to Redis. Use a local backend until this line changes.
-- **Next steps:** Redeploy with Redis, then the testnet payment (needs Piyush's contract), then mainnet.
+- **In progress:** Plan 03-03. The mock backend is deployed at https://ethchiangmai-api.vercel.app but settle and order are unreliable there until the Redis settings are added to Vercel (the code is ready). Use a local backend until this line changes.
+- **Next steps:** Add the Redis settings and redeploy, then the testnet payment (needs Piyush's contract), then mainnet.
 - **Blockers / notes:**
   - **Shreysh, you can use now:** run the backend with `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.
     - Money is a decimal string everywhere, never a number.

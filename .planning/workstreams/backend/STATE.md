@@ -25,8 +25,8 @@ created: 2026-12-26
 **Next, in order:**
 1. Done: mock chain state is in the Store (merged into varad, 428 tests pass).
 2. Varad adds `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to the Vercel project (agents may not read `.env.local`).
-3. Redeploy, then `backend/scripts/smoke.sh https://ethchiangmai-api.vercel.app` must pass 19 of 19. The first deploy failed 3 checks (settle and order) because each instance had its own memory. Check that functions run in sin1, not iad1.
-4. Task 3 when Piyush's testnet contract and `@ethcm/contracts` are merged and the operator wallet has test ETH (it had 0 at 15:05).
+3. Redeploy, then `backend/scripts/smoke.sh https://ethchiangmai-api.vercel.app` must pass 19 of 19. The first deploy failed 3 checks (settle and order) because each instance had its own memory. Redeployed `21f1ab1` at 15:07: functions run in sin1, and the same 3 checks still fail because step 2 is not done. New variables need another redeploy.
+4. Task 3 when Piyush's testnet contract and `@ethcm/contracts` are merged and the operator wallet has test ETH (it had 0 at 15:07; Piyush's branch has no contract code yet).
 5. Task 4, mainnet: ask Varad first.
 
 **Deploying:** Vercel project `ethchiangmai-api`, root directory `backend`, GitHub disconnected. Deploy from a clean worktree at the repo root with `vercel link --yes --project ethchiangmai-api`, then `vercel deploy --prod --yes`. `vercel link` edits `.gitignore` and may add a root `vercel.json`: discard both.
