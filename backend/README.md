@@ -35,7 +35,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 | `POST /api/booking/:id/seller`, `GET` | Asks the [seller agent](#seller-agent) to answer a booking; `GET` returns its last answer. |
 
-Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 10. Over that: `BUSY` with HTTP 429.
+Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20. Over that: `BUSY` with HTTP 429.
 
 ## After a lost connection
 
@@ -99,7 +99,7 @@ It accepts only when all of these hold, and each `note` says in plain words how 
 4. The accept deadline is at least 30 s away on the chain's clock.
 5. The complaint window is at most 7 days.
 
-`waiting` means the offer is not on chain yet, another request is answering, or the accept was sent and is not mined: ask again after some seconds. A booking already accepted or later answers `accepted` and nothing is sent. It answers `403 NOT_ALLOWED` "the seller agent is off" without a key or on mock booking, `404 TX_NOT_FOUND` for an unknown booking (or a `GET` with no answer yet), `429 BUSY` over 10 requests a minute and `502 CHAIN_ERROR` when the chain could not be read or the accept failed.
+`waiting` means the offer is not on chain yet, another request is answering, or the accept was sent and is not mined: ask again after some seconds. A booking already accepted or later answers `accepted` and nothing is sent. It answers `403 NOT_ALLOWED` "the seller agent is off" without a key or on mock booking, `404 TX_NOT_FOUND` for an unknown booking (or a `GET` with no answer yet), `429 BUSY` over 20 requests a minute and `502 CHAIN_ERROR` when the chain could not be read or the accept failed.
 
 To switch it on, set `SELLER_AGENT_KEY` to the seller's testnet key, with live booking on chain 421614 (any other chain refuses the key), then redeploy. Its address must be the booking's seller, be in `ALLOWED_QR_OR_WALLETS` and hold a little Arbitrum Sepolia ETH for gas. It can only send `accept(bookingId)`, value 0, to `BOOKING_ADDRESS`. To switch it off, unset the key and redeploy.
 

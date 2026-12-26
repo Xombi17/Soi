@@ -24,7 +24,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - State goes through `getStore()`, terms and evidence through `getBookingStore()` (`lib/store`): Upstash Redis when both `UPSTASH_REDIS_REST_*` are set, else memory (both modes `mock` only). Upstash database `ethchiangmai`, ap-southeast-1, eviction off.
 - Redis keys start `<mode>:<chainId>:<treasury contract>:`, terms and evidence `<booking mode>:shared:`, so links outlive a contract redeploy. Values are JSON; the client has `automaticDeserialization: false`, keep it so.
 - The Redis client retries, so a SET NX can succeed and still answer false: read back where that matters (settle lock, mock transitions).
-- Rate limit (`lib/rate-limit.ts`), per address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 10, then BUSY 429. Address is the first `x-forwarded-for`, hashed; none means one shared bucket. It is trusted: Vercel sets it, another host would not.
+- Rate limit (`lib/rate-limit.ts`), per address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20, then BUSY 429. Address is the first `x-forwarded-for`, hashed; none means one shared bucket. It is trusted: Vercel sets it, another host would not.
 - `VERCEL_ENV=production` with `CHAIN_MODE` unset throws.
 - `ALLOWED_QR_OR_WALLETS`: comma-separated PromptPay proxy ids (as in tag 29) and 0x sellers. Empty disables signing. `POST /api/quote/preview` accepts any supported PromptPay QR for estimates only. It creates no order or signature.
 - `thbPerUsdc` is the mid-market rate; the 40 bps spread is applied to `tokenAmount`, not to the rate.

@@ -39,7 +39,7 @@ const PASSED_S = 60;
 const WAIT_MS = 60_000;
 const POLL_MS = 3_000;
 const REQUEST_MS = 30_000;
-// The seller agent allows 10 requests a minute.
+// The seller agent allows 20 requests a minute.
 const ASK_MS = 7_000;
 const MAX_NOTES = 500;
 

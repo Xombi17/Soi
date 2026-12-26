@@ -573,9 +573,9 @@ describe("routes", () => {
     expect(String(vi.mocked(console.error).mock.calls)).toContain("must be 421614");
   });
 
-  it("allows 10 a minute", async () => {
+  it("allows 20 a minute, as the page asks every 4 seconds", async () => {
     const { id } = await live();
-    for (let i = 0; i < 10; i++) expect((await post(id, "10.9.9.9")).status).toBe(200);
+    for (let i = 0; i < 20; i++) expect((await post(id, "10.9.9.9")).status).toBe(200);
     expect((await post(id, "10.9.9.9")).status).toBe(429);
   });
 
