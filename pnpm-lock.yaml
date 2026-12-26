@@ -226,6 +226,9 @@ importers:
       '@walletconnect/ethereum-provider':
         specifier: 2.21.8
         version: 2.21.8(@types/react@19.3.4)(@upstash/redis@1.41.1)(react@19.3.1)(typescript@7.1.2)(zod@3.22.4)
+      gsap:
+        specifier: ^3.15.1
+        version: 3.15.1
       jsqr:
         specifier: ^1.4.0
         version: 1.4.0
@@ -1337,6 +1340,9 @@ packages:
   get-caller-file@2.0.5:
     resolution: {integrity: sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==}
     engines: {node: 6.* || 8.* || >= 10.*}
+
+  gsap@3.15.1:
+    resolution: {integrity: sha512-63yjWRFWj3QRP1UOuD8kcidCcy3nxb1mMRpwHr/xJRvPfm9GtWOXFAYUiL0ro1fgPq2nY53LR+98pAgy9BumBg==}
 
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}
@@ -3574,6 +3580,8 @@ snapshots:
     optional: true
 
   get-caller-file@2.0.5: {}
+
+  gsap@3.15.1: {}
 
   h3@1.15.11:
     dependencies:
