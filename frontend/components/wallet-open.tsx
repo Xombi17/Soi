@@ -12,7 +12,7 @@ import { Icon } from "@/components/soi";
 import { calm } from "@/components/motion";
 
 const LAYERS = { cast, pocket, orange, cream, front, strap };
-const SIZES = "(min-width: 56rem) 46vw, 92vw";
+const SIZES = "(min-width: 56rem) 61vw, 100vw";
 
 const part = (p: number, from: number, to: number) => Math.max(0, Math.min(1, (p - from) / (to - from)));
 const out = (t: number) => 1 - (1 - t) ** 3;

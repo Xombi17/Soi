@@ -34,10 +34,11 @@ html.lenis { scroll-behavior: auto; }
 .rise:nth-child(3) > span { animation-delay: 140ms; }
 @keyframes rise { from { transform: translateY(105%); } }
 .stage { position: relative; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
-.stage::before { content: ""; position: absolute; inset: 0; background: linear-gradient(130deg, var(--violet), #f979ab 47%, #ff602e 80%); clip-path: polygon(0 0, 73% 0, 100% 27%, 100% 100%, 28% 100%, 0 72%); }
-.open-wallet { position: relative; width: min(104cqw, 122cqh); aspect-ratio: 960 / 773; perspective: 60rem; transform: translateY(calc((1 - var(--lift)) * -12%)) scale(calc(1.05 - 0.05 * var(--lift))); }
+.open-wallet { position: relative; width: min(110cqw, 126cqh); aspect-ratio: 960 / 773; perspective: 60rem; transform: translateY(calc((1 - var(--lift)) * -12%)) scale(calc(1.05 - 0.05 * var(--lift))); }
 .open-wallet img { position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-layer="cast"] { opacity: var(--b); }
+/* The picture ends while its shadow is still faintly there. */
+[data-layer="front"] { mask: linear-gradient(#000 96.5%, #0000); }
 [data-layer="pocket"] { transform: translateY(calc((1 - var(--lift)) * 14.5%)); }
 [data-layer="orange"] { transform: translate(calc((1 - var(--a)) * 7.08%), calc((1 - var(--a)) * 38.8%)); }
 [data-layer="cream"] { transform: translate(calc((1 - var(--b)) * -11.56%), calc((1 - var(--b)) * 41.1%)); }
@@ -148,8 +149,10 @@ html.lenis { scroll-behavior: auto; }
   .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2rem; padding-block: 2rem; }
   .hero h1 { font-size: min(8.1vw, 17svh, 9rem); }
   .hero-words { gap: var(--s4); }
-  .hero-words > p:not(.mono) { font-size: 1.375rem; max-width: 26rem; }
-  .stage { height: 100%; max-height: 42rem; align-self: center; }
+  .hero-words > p:not(.mono) { font-size: 1.375rem; max-width: min(26rem, 31vw); }
+  /* The wallet is wider than its column: it hangs from the right edge and reaches in under the headline. */
+  .stage { margin-block: -1.5rem; grid-template-columns: 100%; justify-items: end; }
+  .open-wallet { width: min(60.5vw, 126cqh); margin-right: calc(0.5vw - var(--edge)); }
   .ways { grid-template-columns: 1fr 1fr; }
   .ways a { min-height: clamp(4.5rem, 13svh, 7rem); }
   .ways a + a { border-top: 0; border-left: 1.5px solid rgb(255 255 255 / 0.4); }
