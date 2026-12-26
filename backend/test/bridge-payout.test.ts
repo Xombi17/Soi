@@ -1,5 +1,5 @@
 import { encodeFunctionData, getAddress, pad, type PublicClient } from "viem";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   BRIDGE_TEAM_RECIPIENT,
@@ -73,6 +73,10 @@ function deps(overrides: { balance?: bigint } = {}) {
   return { client, store, getTransaction, getBalance, simulateContract, writeContract, waitForTransactionReceipt };
 }
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("bridge tUSD payout", () => {
   it("swaps from the operator and transfers tUSD once, then is idempotent", async () => {
     const d = deps();
@@ -126,6 +130,16 @@ describe("bridge tUSD payout", () => {
     await reserveBridgeVolume(d.store, { address: sender, ethWei: BRIDGE_DAILY_ADDRESS_WEI, now: 1_000 });
     await expect(convertBridge(d.client, sourceTx)).rejects.toMatchObject({ code: "OVER_CAP", status: 400 });
     expect(d.writeContract).not.toHaveBeenCalled();
+  });
+
+  it("refuses conversion when the sender is on the demo block list", async () => {
+    vi.stubEnv("BLOCKED_ADDRESSES", sender.toLowerCase());
+    const d = deps();
+    await expect(convertBridge(d.client, sourceTx)).rejects.toMatchObject({
+      code: "NOT_ALLOWED", status: 403, message: "This address is on the demo block list",
+    });
+    expect(d.writeContract).not.toHaveBeenCalled();
+    expect(await readAuditEvents(d.store)).toHaveLength(0);
   });
 
   it("waits for the bridged ETH when the operator balance is too low", async () => {

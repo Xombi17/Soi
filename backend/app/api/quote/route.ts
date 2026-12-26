@@ -7,6 +7,7 @@ import { address, decimalString, readJson, route } from "@/lib/http";
 import { createQuote } from "@/lib/quote";
 import { getRate } from "@/lib/rate";
 import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
+import { assertAddressAllowed } from "@/lib/screening";
 import { getStore } from "@/lib/store";
 import { unixNow } from "@/lib/time";
 
@@ -29,6 +30,7 @@ export const POST = route(async (req) => {
     if (account) await rateLimitAccount(store, account.uid, "quote");
     const input = await readJson(req, Body, "BAD_QR");
     payer = input.payer;
+    assertAddressAllowed(payer);
     const deps = { chain: getChain(), store, rate: getRate, now: unixNow };
     const quote = await createQuote(deps, input);
     await recordAuditEvent(store, {

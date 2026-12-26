@@ -8,6 +8,7 @@ import { requireApprovedCustomer } from "@/lib/compliance";
 import { ApiException } from "@/lib/errors";
 import { route } from "@/lib/http";
 import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
+import { assertAddressAllowed } from "@/lib/screening";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export const GET = route(async (req) => {
     if (amount === null) throw new ApiException("NOT_ALLOWED", "ethWei must be between 1 wei and 0.01 ETH", 400);
     ethWei = amount;
     payer = parsed.data.payer ? getAddress(parsed.data.payer.toLowerCase()) : undefined;
+    if (payer) assertAddressAllowed(payer);
 
     await assertBridgeQuoteWithinLimits(store, {
       uid: account?.uid,

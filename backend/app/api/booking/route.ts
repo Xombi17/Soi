@@ -5,6 +5,7 @@ import { apiBase, createBooking } from "@/lib/booking";
 import { requireApprovedCustomer } from "@/lib/compliance";
 import { address, decimalString, readJson, route, UNSAFE_TEXT } from "@/lib/http";
 import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
+import { assertAddressAllowed } from "@/lib/screening";
 import { getBookingStore, getStore } from "@/lib/store";
 import { unixNow } from "@/lib/time";
 
@@ -36,6 +37,7 @@ export const POST = route(async (req) => {
     if (account) await rateLimitAccount(store, account.uid, "booking");
     const input = await readJson(req, Body, "NOT_ALLOWED");
     seller = input.seller;
+    assertAddressAllowed(seller);
     const deps = { store: getBookingStore(), now: unixNow };
     const booking = await createBooking(deps, input, apiBase(req));
     await recordAuditEvent(store, {

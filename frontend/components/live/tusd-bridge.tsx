@@ -173,11 +173,13 @@ export function TusdBridgeScreen() {
         }
       } catch (error) {
         if (stopped) return;
-        if (coded(error)?.code === "OVER_CAP") {
-          // The daily demo cap is reached: stop processing instead of polling forever.
+        const failure = coded(error);
+        const blocked = failure?.code === "NOT_ALLOWED" && String(failure.message ?? "").toLowerCase().includes("block list");
+        if (failure?.code === "OVER_CAP" || blocked) {
+          // A permanent demo refusal: stop processing instead of polling forever.
           setPending(undefined);
           try { localStorage.removeItem(PENDING_KEY); } catch { /* storage unavailable */ }
-          setNotice(apiMessage(error, "Daily bridge limit reached."));
+          setNotice(apiMessage(error, failure?.code === "OVER_CAP" ? "Daily bridge limit reached." : "This address is on the demo block list."));
           return;
         }
         // Keep the Processing state; transient backend/RPC errors retry silently.

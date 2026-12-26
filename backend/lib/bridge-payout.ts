@@ -37,6 +37,7 @@ import { recordAuditEvent } from "@/lib/audit";
 import { reserveBridgeVolume } from "@/lib/bridge-limits";
 import { keyAccount, required } from "@/lib/chain/settings";
 import { ApiException } from "@/lib/errors";
+import { assertAddressAllowed } from "@/lib/screening";
 import type { Store } from "@/lib/store";
 import { unixNow } from "@/lib/time";
 
@@ -354,9 +355,11 @@ export async function convertBridge(
   const key = requestKey(hash);
   let record = await deps.store.get<BridgePayoutRecord>(key);
   if (record?.status === "paid") return result(record);
+  if (record) assertAddressAllowed(record.sender);
 
   if (!record) {
     const verified = await fetchVerifiedSourceTx(deps, hash);
+    assertAddressAllowed(verified.sender);
     // Count the verified source transaction toward the daily caps before creating the request.
     await reserveBridgeVolume(deps.store, {
       uid: opts.uid,
