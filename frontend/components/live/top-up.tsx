@@ -6,7 +6,7 @@ import { ConnectButton, shortAddress, useWallet } from "@/components/live/connec
 import { Copy } from "@/components/live/copy";
 import { NetCoin } from "@/components/live/net-coin";
 import { Bar, Dot, Icon, Screen } from "@/components/soi";
-import { BOOKING, BRIDGE, QUICKPAY } from "@/lib/flags";
+import { BOOKING, BRIDGE, QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
 import { readScanned } from "@/lib/live/scanned";
 import { format } from "@/lib/tokens";
 import "@/app/top-up/top-up.css";
@@ -64,6 +64,7 @@ export function LiveTopUp() {
           {BOOKED && <Funds side="arbitrum" wallet={booked} />}
         </div>
         {BRIDGE && <p className="funds-move">USDC on the wrong network? <Link href="/move">Move it</Link></p>}
+        {TUSD_BRIDGE && <p className="funds-move">Bridging from Ethereum Sepolia? <Link href="/bridge">Bridge ETH → tUSD</Link></p>}
         {QUICK && waiting && <Link className="funds-back" href="/pay" transitionTypes={["back"]}>Back to your payment <Icon name="go" /></Link>}
       </main>
     </Screen>

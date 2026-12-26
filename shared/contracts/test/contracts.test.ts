@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getContractAddress } from "../src/index";
+import { getContractAddress, getNetwork } from "../src/index";
 import ProtectedBookingAbi from "../abi/ProtectedBooking.json";
 
 type AbiParameter = { name?: string; type: string; indexed?: boolean };
@@ -55,5 +55,14 @@ describe("ProtectedBooking ABI", () => {
     expect(getContractAddress("arbitrumSepolia", "ProtectedBooking")).toBe(
       "0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e",
     );
+  });
+
+  it("resolves the tUSD stack on Optimism Sepolia", () => {
+    expect(getContractAddress("optimismSepolia", "TestUSD")).toBe("0x4c14629dAfF3CBd8968F42c574eDb278986CFB96");
+    expect(getContractAddress("optimismSepolia", "EthToTusdSwap")).toBe("0xA7a1aD526859d81B8C0507a9ef408d0fA6466859");
+    expect(getContractAddress("optimismSepolia", "PromptPayTreasuryTusd")).toBe(
+      "0x023cb527983155E6cC88E36063FDFEef32Ced9e3",
+    );
+    expect(getNetwork("optimismSepolia").tusd).toBe("0x4c14629dAfF3CBd8968F42c574eDb278986CFB96");
   });
 });

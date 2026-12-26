@@ -10,3 +10,6 @@ export const BOOKING: BookingMode = booking === "live" || booking === "off" ? bo
 
 // Move USDC needs both modes live, and stays hidden until it is switched on.
 export const BRIDGE = QUICKPAY === "live" && BOOKING === "live" && process.env.NEXT_PUBLIC_BRIDGE === "on";
+
+// Bridge from Sepolia (Portal → ETH on OP Sepolia → tUSD) only needs Quick Pay live.
+export const TUSD_BRIDGE = QUICKPAY === "live" && process.env.NEXT_PUBLIC_BRIDGE === "on";
