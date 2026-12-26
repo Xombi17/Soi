@@ -2,7 +2,13 @@ import { z } from "zod";
 import { getAddress, type Address } from "viem";
 
 import { auditRefusal, recordAuditEvent } from "@/lib/audit";
-import { bridgePaused, getEthBridgeQuote, parseEthWei } from "@/lib/bridge";
+import {
+  BRIDGE_QUOTE_TTL_SECONDS,
+  bridgePaused,
+  bridgeQuoteKey,
+  getEthBridgeQuote,
+  parseEthWei,
+} from "@/lib/bridge";
 import { assertBridgeQuoteWithinLimits } from "@/lib/bridge-limits";
 import { requireApprovedCustomer } from "@/lib/compliance";
 import { ApiException } from "@/lib/errors";
@@ -53,6 +59,11 @@ export const GET = route(async (req) => {
       quote = await getEthBridgeQuote(ethWei);
     } catch (error) {
       throw new ApiException("CHAIN_ERROR", "could not get bridge quote", 502, { cause: error });
+    }
+    try {
+      await store.set(bridgeQuoteKey(quote), quote, { ex: BRIDGE_QUOTE_TTL_SECONDS });
+    } catch (error) {
+      throw new ApiException("CHAIN_ERROR", "could not store the bridge quote", 502, { cause: error });
     }
     await recordAuditEvent(store, {
       action: "bridge_quote",

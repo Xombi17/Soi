@@ -16,6 +16,7 @@ import { GET as getTerms } from "@/app/api/booking/[id]/terms/route";
 import { POST as postBooking } from "@/app/api/booking/route";
 import {
   addEvidence,
+  apiBase,
   bookingStatus,
   bookingTerms,
   buildDispute,
@@ -564,6 +565,20 @@ describe("booking routes", () => {
   it("builds links on the request origin otherwise", async () => {
     const booking = await create();
     expect(booking.termsUri).toBe(`${BASE}/api/booking/${booking.bookingId}/terms`);
+  });
+
+  it("refuses Host-header links in production and insecure configured links", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(() => apiBase(new Request("https://api.test/x"))).toThrow("PUBLIC_API_URL must be set in production");
+    vi.stubEnv("PUBLIC_API_URL", "http://api.example.org");
+    expect(() => apiBase(new Request("https://api.test/x"))).toThrow(/https:\/\//);
+  });
+
+  it("rejects evidence text with bidi or control characters", async () => {
+    const { bookingId } = await create();
+    const res = await postEvidence(post("/x", { text: "no show\u202E" }), context(bookingId));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: "NOT_ALLOWED" } });
   });
 
   it("takes evidence, serves it and builds the dispute tx", async () => {

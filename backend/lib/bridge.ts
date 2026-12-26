@@ -1,5 +1,5 @@
 import { getContractAddress, getNetwork } from "@ethcm/contracts";
-import { createPublicClient, http, parseAbi, type Address, type Hex } from "viem";
+import { createPublicClient, http, keccak256, parseAbi, stringToBytes, type Address, type Hex } from "viem";
 import { optimismSepolia, sepolia } from "viem/chains";
 
 import { keyAccount } from "@/lib/chain/settings";
@@ -25,7 +25,8 @@ export const BRIDGE_TEAM_RECIPIENT = "0xf9492B2a471Fe73137e5a44431003Be47e3cA670
 export function bridgeRecipient(): Address {
   const key = process.env.OPERATOR_KEY;
   const account = key ? keyAccount(key) : undefined;
-  return account?.address ?? BRIDGE_TEAM_RECIPIENT;
+  if (!account) throw new Error("bridge payout is not configured: set a valid OPERATOR_KEY");
+  return account.address;
 }
 export const EXECUTOR_TESTNET_API = "https://executor-testnet.labsapis.com";
 /** GasInstruction(bytes16 gasLimit=650000, bytes16 msgValue=0) in Executor relayInstructions layout. */
@@ -150,6 +151,26 @@ export type EthBridgeQuote = {
   dstRelayer: typeof ETH_BRIDGE_DST_RELAYER;
   recipient: Address;
 };
+
+/** How long an issued quote can be used for a source transaction. */
+export const BRIDGE_QUOTE_TTL_SECONDS = 24 * 60 * 60;
+
+export type BridgeQuoteFields = Pick<
+  EthBridgeQuote,
+  "signedQuote" | "ethWei" | "executionFee" | "totalValueWei" | "recipient"
+>;
+
+/** Key for the quote-record that binds a source transaction to what this server issued. */
+export function bridgeQuoteKey(quote: BridgeQuoteFields): string {
+  const text = [
+    quote.signedQuote.toLowerCase(),
+    quote.ethWei,
+    quote.executionFee,
+    quote.totalValueWei,
+    quote.recipient.toLowerCase(),
+  ].join("|");
+  return `bridge:quote:${keccak256(stringToBytes(text))}`;
+}
 
 type ExecutorQuote = { signedQuote: Hex; estimatedCost: string };
 

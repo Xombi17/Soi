@@ -31,6 +31,8 @@ test("a mined payment, also after a speed up", async () => {
 test("a revert or a cancel moved nothing, unless the order exists", async () => {
   assert.deepEqual(await run({ receipt: async (hash) => ({ status: "reverted", hash }) }).done, { kind: "nothing" });
   assert.deepEqual(await run({ receipt: async () => ({ status: "success", hash: b, replaced: "cancelled" }) }).done, { kind: "nothing" });
+  // A different transaction took the nonce: the original payment can never mine.
+  assert.deepEqual(await run({ receipt: async () => ({ status: "success", hash: b, replaced: "replaced" }) }).done, { kind: "nothing" });
   const twice = run({ receipt: async (hash) => ({ status: "reverted", hash }), chainStatus: async () => 1, find: async () => b });
   assert.deepEqual(await twice.done, { kind: "mined", hash: b });
 });

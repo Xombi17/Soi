@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { addEvidence, apiBase, readEvidence } from "@/lib/booking";
 import { getChain } from "@/lib/chain";
-import { privateRoute, readJson, route } from "@/lib/http";
+import { UNSAFE_TEXT, privateRoute, readJson, route } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { getBookingStore, getStore } from "@/lib/store";
 import { unixNow } from "@/lib/time";
@@ -11,7 +11,9 @@ export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ id: string }> };
 
-const Body = z.object({ text: z.string().min(1).max(5000) });
+const Body = z.object({
+  text: z.string().min(1).max(5000).refine((value) => !UNSAFE_TEXT.test(value)),
+});
 
 export const POST = route(async (req, { params }: Context) => {
   await rateLimit(getStore(), req, "evidence");

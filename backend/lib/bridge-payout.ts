@@ -1,23 +1,23 @@
 import { randomUUID } from "node:crypto";
 
-import type { Hex } from "@ethcm/api";
 import {
   createPublicClient,
   createWalletClient,
   decodeFunctionData,
+  encodeFunctionData,
   getAddress,
   http,
   isAddress,
   isAddressEqual,
+  keccak256,
   pad,
   parseAbi,
   parseEventLogs,
-  type Account,
+  zeroAddress,
   type Address,
+  type Hex,
   type PublicClient,
   type TransactionReceipt,
-  type Transport,
-  type WalletClient,
 } from "viem";
 import { optimismSepolia, sepolia } from "viem/chains";
 
@@ -27,16 +27,19 @@ import {
   ETH_BRIDGE_ABI,
   ETH_BRIDGE_DST_RELAYER,
   ETH_BRIDGE_DST_WORMHOLE_CHAIN,
+  ETH_BRIDGE_RELAY_INSTRUCTIONS,
   ETH_BRIDGE_RELAYER_WITH_REFERRER,
   ETH_BRIDGE_SOURCE_RELAYER,
   ETH_TO_TUSD_SWAP,
   TUSD_ADDRESS,
+  bridgeQuoteKey,
   readTusdPerEth,
+  type EthBridgeQuote,
 } from "@/lib/bridge";
 import { recordAuditEvent } from "@/lib/audit";
 import { reserveBridgeVolume } from "@/lib/bridge-limits";
 import { keyAccount, required } from "@/lib/chain/settings";
-import { ApiException } from "@/lib/errors";
+import { ApiException, describeError } from "@/lib/errors";
 import { assertAddressAllowed } from "@/lib/screening";
 import type { Store } from "@/lib/store";
 import { secureEnvUrl } from "@/lib/url";
@@ -46,8 +49,11 @@ const DEFAULT_ETHEREUM_SEPOLIA_RPC_URL = "https://ethereum-sepolia-rpc.publicnod
 const DEFAULT_BRIDGE_RPC_URL = "https://sepolia.optimism.io";
 const GAS_RESERVE_WEI = 300_000_000_000_000n; // 0.0003 ETH left in the operator for gas
 const REQUEST_PREFIX = "bridge:request:";
+const PENDING_KEY = "bridge:pending";
+const PENDING_MAX = 1_000;
 const PAYOUT_LOCK = "bridge:payout:lock";
-const PAYOUT_LOCK_SECONDS = 60;
+// Longer than the route's maxDuration, so an unfinished request's lock outlives the function.
+const PAYOUT_LOCK_SECONDS = 180;
 const TX_TIMEOUT_MS = 30_000;
 
 const SWAP_ABI = parseAbi([
@@ -59,6 +65,19 @@ const TUSD_ERC20_ABI = parseAbi([
   "function transfer(address to, uint256 amount) returns (bool)",
 ]);
 
+/** A locally signed transaction, persisted before broadcast so a retry never sends a second one. */
+export type SignedBridgeTx = {
+  hash: Hex;
+  raw: Hex;
+  nonce: number;
+};
+
+export type BridgePayoutWallet = {
+  prepareSwap(ethWei: bigint): Promise<SignedBridgeTx>;
+  prepareTransfer(to: Address, amount: bigint): Promise<SignedBridgeTx>;
+  broadcast(raw: Hex): Promise<void>;
+};
+
 export type BridgePayoutRecord = {
   sourceTx: Hex;
   uid?: string;
@@ -66,8 +85,13 @@ export type BridgePayoutRecord = {
   ethWei: string;
   status: "pending" | "paid";
   swapTxHash?: Hex;
+  /** Signed before broadcast; kept so a retry rebroadcasts the same transaction instead of a new one. */
+  swapRaw?: Hex;
+  swapNonce?: number;
   tusdOut?: string;
   payoutTxHash?: Hex;
+  payoutRaw?: Hex;
+  payoutNonce?: number;
   createdAt: number;
   updatedAt: number;
 };
@@ -91,8 +115,8 @@ export type BridgePayoutDeps = {
   now: () => number;
   sourceClient: AnyPublicClient;
   opClient: AnyPublicClient;
-  /** Bound to a local signing account; writeContract must not override it with an address. */
-  wallet: WalletClient<Transport, typeof optimismSepolia, Account>;
+  /** Signs locally, then broadcasts the exact persisted bytes. */
+  wallet: BridgePayoutWallet;
   account: Address;
   /** Bridge destination checked on the source chain; the payout account itself. */
   recipient: Address;
@@ -126,12 +150,33 @@ function result(record: BridgePayoutRecord, reason?: BridgePayoutResult["reason"
   };
 }
 
-/** Verifies the source-chain call before any tUSD is issued. Pure; used by the payout worker and tests. */
+type DecodedBridgeCall = ReturnType<typeof decodeFunctionData<typeof ETH_BRIDGE_ABI>> & {
+  functionName: "wrapAndTransferEthWithRelay";
+};
+
+function decodeBridgeCall(data: Hex): DecodedBridgeCall {
+  let decoded: ReturnType<typeof decodeFunctionData<typeof ETH_BRIDGE_ABI>>;
+  try {
+    decoded = decodeFunctionData({ abi: ETH_BRIDGE_ABI, data });
+  } catch {
+    throw new ApiException("NOT_ALLOWED", "not a Wormhole bridge transaction", 400);
+  }
+  if (decoded.functionName !== "wrapAndTransferEthWithRelay") {
+    throw new ApiException("NOT_ALLOWED", "not a Wormhole bridge transaction", 400);
+  }
+  return decoded as DecodedBridgeCall;
+}
+
+/**
+ * Verifies the source-chain call before any tUSD is issued. Pure; used by the payout worker and tests.
+ * `issuedQuote` binds every calldata field to what this server quoted (the conversion path requires it).
+ */
 export function verifySourceBridgeTx(
   txHash: Hex,
   tx: SourceBridgeTx,
   receiptStatus: "success" | "reverted",
   expectedRecipient: Address = BRIDGE_TEAM_RECIPIENT,
+  issuedQuote?: EthBridgeQuote,
 ): VerifiedBridgeTx {
   if (receiptStatus !== "success") {
     throw new ApiException("NOT_ALLOWED", "the bridge transaction failed", 400);
@@ -141,24 +186,20 @@ export function verifySourceBridgeTx(
   }
   if (!isAddress(tx.from)) throw new ApiException("NOT_ALLOWED", "invalid bridge sender", 400);
 
-  let decoded: ReturnType<typeof decodeFunctionData<typeof ETH_BRIDGE_ABI>>;
-  try {
-    decoded = decodeFunctionData({ abi: ETH_BRIDGE_ABI, data: tx.input });
-  } catch {
-    throw new ApiException("NOT_ALLOWED", "not a Wormhole bridge transaction", 400);
-  }
-  if (decoded.functionName !== "wrapAndTransferEthWithRelay") {
-    throw new ApiException("NOT_ALLOWED", "not a Wormhole bridge transaction", 400);
-  }
-
+  const decoded = decodeBridgeCall(tx.input);
   const [
     tokenBridgeRelayer,
     amount,
     targetChain,
     targetRecipient,
-    ,
+    nonce,
     dstTransferRecipient,
     dstExecutionAddress,
+    executionAmount,
+    refundAddr,
+    signedQuoteBytes,
+    relayInstructions,
+    feeArgs,
   ] = decoded.args;
   const expectedRecipientPadded = pad(expectedRecipient, { size: 32 }).toLowerCase();
   const legacyRecipientPadded = pad(BRIDGE_TEAM_RECIPIENT, { size: 32 }).toLowerCase();
@@ -176,6 +217,41 @@ export function verifySourceBridgeTx(
   }
   if (amount <= 0n || amount > BRIDGE_MAX_ETH_WEI || tx.value < amount) {
     throw new ApiException("NOT_ALLOWED", "the bridge amount is invalid", 400);
+  }
+  // The rest of the call is what decides whether the bridged ETH can actually arrive.
+  if (
+    nonce !== 0 ||
+    relayInstructions.toLowerCase() !== ETH_BRIDGE_RELAY_INSTRUCTIONS.toLowerCase() ||
+    !isAddressEqual(refundAddr, tx.from) ||
+    feeArgs.transferTokenFee !== 0n ||
+    feeArgs.nativeTokenFee !== 0n ||
+    !isAddressEqual(feeArgs.payee, zeroAddress)
+  ) {
+    throw new ApiException("NOT_ALLOWED", "the bridge call has unexpected parameters", 400);
+  }
+
+  if (issuedQuote) {
+    const quote = issuedQuote;
+    const quoteRecipient = pad(quote.recipient, { size: 32 }).toLowerCase();
+    const quoteDst = pad(quote.dstRelayer, { size: 32 }).toLowerCase();
+    if (
+      !isAddressEqual(quote.recipient, expectedRecipient) ||
+      !isAddressEqual(quote.sourceRelayer, ETH_BRIDGE_SOURCE_RELAYER) ||
+      !isAddressEqual(quote.relayerWithReferrer, ETH_BRIDGE_RELAYER_WITH_REFERRER) ||
+      quote.srcWormholeChain !== 10002 ||
+      quote.dstWormholeChain !== ETH_BRIDGE_DST_WORMHOLE_CHAIN ||
+      quote.dstChainId !== optimismSepolia.id ||
+      amount.toString() !== quote.ethWei ||
+      executionAmount.toString() !== quote.executionFee ||
+      tx.value.toString() !== quote.totalValueWei ||
+      target !== quoteRecipient ||
+      dstTransferRecipient.toLowerCase() !== quoteDst ||
+      dstExecutionAddress.toLowerCase() !== quoteDst ||
+      signedQuoteBytes.toLowerCase() !== quote.signedQuote.toLowerCase() ||
+      relayInstructions.toLowerCase() !== quote.relayInstructions.toLowerCase()
+    ) {
+      throw new ApiException("NOT_ALLOWED", "the bridge transaction does not match its quote", 400);
+    }
   }
 
   return { sourceTx: txHash.toLowerCase() as Hex, sender: getAddress(tx.from), ethWei: amount };
@@ -197,7 +273,20 @@ async function fetchVerifiedSourceTx(deps: BridgePayoutDeps, txHash: Hex): Promi
     throw new ApiException("CHAIN_ERROR", "could not read the bridge transaction", 502, { cause: error });
   }
   if (!tx || !receipt) throw new ApiException("TX_NOT_FOUND", "bridge transaction not found");
-  return verifySourceBridgeTx(txHash, { from: tx.from, to: tx.to, input: tx.input, value: tx.value }, receipt.status, deps.recipient);
+  const source = { from: tx.from, to: tx.to, input: tx.input, value: tx.value };
+  const verified = verifySourceBridgeTx(txHash, source, receipt.status, deps.recipient);
+  const decoded = decodeBridgeCall(tx.input);
+  const [, amount, , targetRecipient, , , , executionAmount, , signedQuoteBytes] = decoded.args;
+  const issued = {
+    signedQuote: signedQuoteBytes,
+    ethWei: amount.toString(),
+    executionFee: executionAmount.toString(),
+    totalValueWei: tx.value.toString(),
+    recipient: getAddress(`0x${targetRecipient.toLowerCase().slice(-40)}`),
+  };
+  const quote = await deps.store.get<EthBridgeQuote>(bridgeQuoteKey(issued));
+  if (!quote) throw new ApiException("NOT_ALLOWED", "the bridge transaction does not match an issued quote", 400);
+  return verifySourceBridgeTx(txHash, source, receipt.status, deps.recipient, quote);
 }
 
 async function receiptFor(client: AnyPublicClient, hash: Hex): Promise<TransactionReceipt | null> {
@@ -227,6 +316,45 @@ async function recordPayoutAudit(deps: BridgePayoutDeps, record: BridgePayoutRec
   });
 }
 
+function errorText(error: unknown): string {
+  if (error !== null && typeof error === "object") {
+    const e = error as { shortMessage?: unknown; details?: unknown; message?: unknown };
+    return [e.shortMessage, e.details, e.message]
+      .filter((value): value is string => typeof value === "string")
+      .join(" ")
+      .toLowerCase();
+  }
+  return String(error).toLowerCase();
+}
+
+/**
+ * "sent" keeps the persisted raw transaction and waits/rebroadcasts it.
+ * "rejected" means the node definitely did not accept it (nonce already used or fee too low for
+ * its slot), so the recorded step can be dropped and safely signed afresh.
+ */
+async function broadcastOrClassify(deps: BridgePayoutDeps, raw: Hex): Promise<"sent" | "rejected"> {
+  try {
+    await deps.wallet.broadcast(raw);
+    return "sent";
+  } catch (error) {
+    const text = errorText(error);
+    if (/already known|alreadyknown|known transaction/.test(text)) return "sent";
+    if (/nonce too low|nonce has already been used|nonce is too low|replacement transaction underpriced|underpriced/.test(text)) {
+      return "rejected";
+    }
+    // A timeout or transport error is not proof of rejection: keep the signed bytes for a retry.
+    return "sent";
+  }
+}
+
+async function quickReceipt(client: AnyPublicClient, hash: Hex): Promise<TransactionReceipt | null> {
+  try {
+    return await client.getTransactionReceipt({ hash });
+  } catch {
+    return null;
+  }
+}
+
 async function advanceBridgePayout(
   deps: BridgePayoutDeps,
   key: string,
@@ -234,36 +362,66 @@ async function advanceBridgePayout(
 ): Promise<BridgePayoutResult> {
   let next = { ...record };
   const ethWei = BigInt(next.ethWei);
+  const save = async (patch: Partial<BridgePayoutRecord>) => {
+    next = { ...next, ...patch, updatedAt: deps.now() };
+    await deps.store.set(key, next);
+  };
 
   try {
-    // A previous request may have sent one of the two transactions before timing out.
+    // A persisted payout tx is finished first, so a retry can never send a second transfer.
     if (next.payoutTxHash) {
-      const paid = await receiptFor(deps.opClient, next.payoutTxHash);
-      if (!paid) return result(next, "payout_in_progress");
-      if (paid.status === "success") {
-        next = { ...next, status: "paid", updatedAt: deps.now() };
-        await deps.store.set(key, next);
-        await recordPayoutAudit(deps, next);
-        return result(next);
+      const hash = next.payoutTxHash;
+      let paid = await quickReceipt(deps.opClient, hash);
+      if (!paid && next.payoutRaw) {
+        const attempt = await broadcastOrClassify(deps, next.payoutRaw);
+        if (attempt === "rejected") {
+          await save({ payoutTxHash: undefined, payoutRaw: undefined, payoutNonce: undefined });
+        } else {
+          paid = await receiptFor(deps.opClient, hash);
+        }
+      } else if (!paid) {
+        paid = await receiptFor(deps.opClient, hash);
       }
-      next = { ...next, payoutTxHash: undefined, updatedAt: deps.now() };
-      await deps.store.set(key, next);
+      if (next.payoutTxHash) {
+        if (!paid) return result(next, "payout_in_progress");
+        if (paid.status === "success") {
+          await save({ status: "paid" });
+          await recordPayoutAudit(deps, next);
+          return result(next);
+        }
+        await save({ payoutTxHash: undefined, payoutRaw: undefined, payoutNonce: undefined });
+        throw new ApiException("CHAIN_ERROR", "the tUSD transfer reverted", 502);
+      }
     }
 
+    // A persisted swap tx is finished or rebroadcast before a new swap can be signed.
+    let swappedDone = false;
     if (next.swapTxHash) {
-      const swapped = await receiptFor(deps.opClient, next.swapTxHash);
-      if (!swapped) return result(next, "payout_in_progress");
-      if (swapped.status !== "success") {
-        next = { ...next, swapTxHash: undefined, tusdOut: undefined, updatedAt: deps.now() };
-        await deps.store.set(key, next);
-        throw new ApiException("CHAIN_ERROR", "the ETH to tUSD swap reverted", 502);
+      const hash = next.swapTxHash;
+      let swapped = await quickReceipt(deps.opClient, hash);
+      if (!swapped && next.swapRaw) {
+        const attempt = await broadcastOrClassify(deps, next.swapRaw);
+        if (attempt === "rejected") {
+          await save({ swapTxHash: undefined, swapRaw: undefined, swapNonce: undefined, tusdOut: undefined });
+        } else {
+          swapped = await receiptFor(deps.opClient, hash);
+        }
+      } else if (!swapped) {
+        swapped = await receiptFor(deps.opClient, hash);
       }
-      const minted = swapOutput(swapped);
-      if (minted > 0n && minted.toString() !== next.tusdOut) {
-        next = { ...next, tusdOut: minted.toString(), updatedAt: deps.now() };
-        await deps.store.set(key, next);
+      if (next.swapTxHash) {
+        if (!swapped) return result(next, "payout_in_progress");
+        if (swapped.status !== "success") {
+          await save({ swapTxHash: undefined, swapRaw: undefined, swapNonce: undefined, tusdOut: undefined });
+          throw new ApiException("CHAIN_ERROR", "the ETH to tUSD swap reverted", 502);
+        }
+        const minted = swapOutput(swapped);
+        if (minted > 0n && minted.toString() !== next.tusdOut) await save({ tusdOut: minted.toString() });
+        swappedDone = true;
       }
-    } else {
+    }
+
+    if (!swappedDone) {
       const balance = await deps.opClient.getBalance({ address: deps.account });
       if (balance < ethWei + GAS_RESERVE_WEI) return result(next, "waiting_for_eth");
 
@@ -278,31 +436,25 @@ async function advanceBridgePayout(
         functionName: "swap",
         value: ethWei,
       });
-      // Do not pass `account: deps.account` here: an address override makes viem send
-      // eth_sendTransaction instead of signing locally with the wallet client's key account,
-      // and the OP Sepolia RPC rejects eth_sendTransaction.
-      const sent = await deps.wallet.writeContract({
-        chain: optimismSepolia,
-        address: ETH_TO_TUSD_SWAP,
-        abi: SWAP_ABI,
-        functionName: "swap",
-        value: ethWei,
+      const signed = await deps.wallet.prepareSwap(ethWei);
+      await save({
+        swapTxHash: signed.hash,
+        swapRaw: signed.raw,
+        swapNonce: signed.nonce,
+        tusdOut: expectedOut.toString(),
       });
-      next = { ...next, swapTxHash: sent, tusdOut: expectedOut.toString(), updatedAt: deps.now() };
-      await deps.store.set(key, next);
-
-      const swapped = await receiptFor(deps.opClient, sent);
+      if ((await broadcastOrClassify(deps, signed.raw)) === "rejected") {
+        await save({ swapTxHash: undefined, swapRaw: undefined, swapNonce: undefined, tusdOut: undefined });
+        return result(next, "payout_in_progress");
+      }
+      const swapped = await receiptFor(deps.opClient, signed.hash);
       if (!swapped) return result(next, "payout_in_progress");
       if (swapped.status !== "success") {
-        next = { ...next, swapTxHash: undefined, tusdOut: undefined, updatedAt: deps.now() };
-        await deps.store.set(key, next);
+        await save({ swapTxHash: undefined, swapRaw: undefined, swapNonce: undefined, tusdOut: undefined });
         throw new ApiException("CHAIN_ERROR", "the ETH to tUSD swap reverted", 502);
       }
       const minted = swapOutput(swapped);
-      if (minted > 0n) {
-        next = { ...next, tusdOut: minted.toString(), updatedAt: deps.now() };
-        await deps.store.set(key, next);
-      }
+      if (minted > 0n && minted.toString() !== next.tusdOut) await save({ tusdOut: minted.toString() });
     }
 
     const tusdOut = next.tusdOut ? BigInt(next.tusdOut) : 0n;
@@ -315,25 +467,19 @@ async function advanceBridgePayout(
       functionName: "transfer",
       args: [next.sender, tusdOut],
     });
-    const payout = await deps.wallet.writeContract({
-      chain: optimismSepolia,
-      address: TUSD_ADDRESS,
-      abi: TUSD_ERC20_ABI,
-      functionName: "transfer",
-      args: [next.sender, tusdOut],
-    });
-    next = { ...next, payoutTxHash: payout, updatedAt: deps.now() };
-    await deps.store.set(key, next);
-
-    const paid = await receiptFor(deps.opClient, payout);
+    const signed = await deps.wallet.prepareTransfer(next.sender, tusdOut);
+    await save({ payoutTxHash: signed.hash, payoutRaw: signed.raw, payoutNonce: signed.nonce });
+    if ((await broadcastOrClassify(deps, signed.raw)) === "rejected") {
+      await save({ payoutTxHash: undefined, payoutRaw: undefined, payoutNonce: undefined });
+      return result(next, "payout_in_progress");
+    }
+    const paid = await receiptFor(deps.opClient, signed.hash);
     if (!paid) return result(next, "payout_in_progress");
     if (paid.status !== "success") {
-      next = { ...next, payoutTxHash: undefined, updatedAt: deps.now() };
-      await deps.store.set(key, next);
+      await save({ payoutTxHash: undefined, payoutRaw: undefined, payoutNonce: undefined });
       throw new ApiException("CHAIN_ERROR", "the tUSD transfer reverted", 502);
     }
-    next = { ...next, status: "paid", updatedAt: deps.now() };
-    await deps.store.set(key, next);
+    await save({ status: "paid" });
     await recordPayoutAudit(deps, next);
     return result(next);
   } catch (error) {
@@ -391,6 +537,9 @@ export async function convertBridge(
         sourceTxHash: hash,
       });
     }
+    // The background worker reads this list; a duplicate from a lost SET reply is harmless.
+    await deps.store.lpush(PENDING_KEY, hash).catch(() => {});
+    await deps.store.ltrim(PENDING_KEY, 0, PENDING_MAX - 1).catch(() => {});
     if (record.status === "paid") return result(record);
   }
 
@@ -410,6 +559,45 @@ export async function convertBridge(
   }
 }
 
+export type BridgeWorkerResult = {
+  checked: number;
+  paid: number;
+  pending: number;
+  errors: number;
+};
+
+/** Processes pending bridge requests without a browser. A scheduler calls this route. */
+export async function processPendingBridges(
+  deps: BridgePayoutDeps,
+  limit = 2,
+): Promise<BridgeWorkerResult> {
+  const summary: BridgeWorkerResult = { checked: 0, paid: 0, pending: 0, errors: 0 };
+  const listed = await deps.store.lrange<unknown>(PENDING_KEY, 0, PENDING_MAX - 1);
+  const hashes = [...new Set(listed.filter((value): value is string => (
+    typeof value === "string" && /^0x[0-9a-fA-F]{64}$/.test(value)
+  )).map((value) => value.toLowerCase()))].slice(0, limit);
+
+  for (const value of hashes) {
+    const hash = value as Hex;
+    const record = await deps.store.get<BridgePayoutRecord>(requestKey(hash));
+    if (!record || record.status === "paid") continue;
+    summary.checked++;
+    try {
+      const outcome = await convertBridge(deps, hash);
+      if (outcome.status === "paid") summary.paid++;
+      else summary.pending++;
+    } catch (error) {
+      if (error instanceof ApiException && error.code === "BUSY") {
+        summary.pending++;
+        continue;
+      }
+      summary.errors++;
+      console.error(describeError(error));
+    }
+  }
+  return summary;
+}
+
 /** Builds the live bridge payout clients. Uses the same OPERATOR_KEY as Quick Pay. */
 export function createBridgePayoutDeps(store: Store): BridgePayoutDeps {
   const account = keyAccount(required("OPERATOR_KEY"));
@@ -421,14 +609,39 @@ export function createBridgePayoutDeps(store: Store): BridgePayoutDeps {
   const opTransport = http(opRpcUrl, { timeout: 10_000, retryCount: 0 });
   const sourceClient = createPublicClient({ chain: sepolia, transport: sourceTransport });
   const opClient = createPublicClient({ chain: optimismSepolia, transport: opTransport });
-  const wallet = createWalletClient({ account, chain: optimismSepolia, transport: opTransport });
+  const walletClient = createWalletClient({ account, chain: optimismSepolia, transport: opTransport });
+
+  const prepare = async (request: { to: Address; data: Hex; value?: bigint }): Promise<SignedBridgeTx> => {
+    const prepared = await walletClient.prepareTransactionRequest({
+      account,
+      chain: optimismSepolia,
+      to: request.to,
+      data: request.data,
+      ...(request.value !== undefined ? { value: request.value } : {}),
+    });
+    const raw = await walletClient.signTransaction(prepared);
+    return { raw, hash: keccak256(raw), nonce: Number(prepared.nonce) };
+  };
 
   return {
     store,
     now: unixNow,
     sourceClient,
     opClient,
-    wallet,
+    wallet: {
+      prepareSwap: (ethWei) => prepare({
+        to: ETH_TO_TUSD_SWAP,
+        data: encodeFunctionData({ abi: SWAP_ABI, functionName: "swap" }),
+        value: ethWei,
+      }),
+      prepareTransfer: (to, amount) => prepare({
+        to: TUSD_ADDRESS,
+        data: encodeFunctionData({ abi: TUSD_ERC20_ABI, functionName: "transfer", args: [to, amount] }),
+      }),
+      broadcast: async (raw) => {
+        await opClient.sendRawTransaction({ serializedTransaction: raw });
+      },
+    },
     account: account.address,
     recipient: account.address,
     readRate: () => readTusdPerEth(opRpcUrl),
