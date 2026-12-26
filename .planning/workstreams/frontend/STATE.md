@@ -10,7 +10,7 @@ created: 2026-12-26
 **Status:** Phase 2 complete, ready to plan phase 3
 **Current Phase:** 3
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Added motion across the site and app, a longer landing page, and simulated payment with other tokens
+**Last Activity Description:** Landing page: sticky "How it works" phone, interactive feature boxes, new FAQ
 
 ## Progress
 

@@ -16,6 +16,7 @@ From the repo root:
 - Motion: timings, page transitions and `[data-reveal]` are in `styles/motion.css`, helpers in `components/motion.tsx`, screen details in `styles/app-motion.css`. Animate transform and opacity only, and check with reduced motion on. Links going back pass `transitionTypes={["back"]}`.
 - Short confirmations use `toast()` from `components/toast.tsx`. Errors stay on the page.
 - `/` is the landing page: `components/landing.tsx`, `components/wallet-open.tsx` (the wallet that opens on scroll, layered from `art/wallet/`) and `app/landing.css`. Lenis smooths the mouse wheel there only. The app starts at `/wallet`.
+- Landing sections with their own files: "How it works" (`components/how.tsx`, `app/how.css`; the phone sticks and the chapter level with it picks the screen) and the five boxes (`components/bits*.tsx`, `app/bits.css`). Each box plays once when seen, through `useScene`, and again on tap.
 - Protected Booking rules and demo data are in `lib/bookings.ts`, with tests. Prices stay at or under the 5 USDC contract cap, so not the 30 USDC in the design boards.
 - `lib/qr.ts` reads our own test codes and passes everything else to `@ethcm/qr`. Routes are listed in `ROUTES.md`.
 - Balances round down (`format`), charges round up (`usdc`). Money is `bigint` satang and USDC micro-units (`lib/money.ts`). No floating point.

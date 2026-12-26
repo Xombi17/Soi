@@ -12,8 +12,8 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Shreysh
 
-- **Last updated:** 26 Dec 2026, phase 2 with motion
-- **Done:** `@ethcm/qr` parser (40 tests). Every screen on demo data, in the Soi Studio look: landing page with a wallet that opens on scroll, wallet, scan, pay, failure and refund, receipt, test QR, top up, and the five Protected Booking screens. Route map in `frontend/ROUTES.md`.
+- **Last updated:** 26 Dec 2026, landing page sections
+- **Done:** `@ethcm/qr` parser (40 tests). Every screen on demo data, in the Soi Studio look: landing page with a wallet that opens on scroll, a phone that changes screen through "How it works" and interactive feature boxes, wallet, scan, pay, failure and refund, receipt, test QR, top up, and the five Protected Booking screens. Route map in `frontend/ROUTES.md`.
 - **In progress:** nothing.
 - **Next steps:** Phase 3: WalletConnect and the real pay flow, starting on the mock backend at https://ethchiangmai-api.vercel.app (its CORS allows `http://localhost:3000` only). Feature flags are not read by the code yet.
 - **Blockers / notes:**
