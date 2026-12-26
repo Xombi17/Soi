@@ -171,6 +171,9 @@ importers:
       '@ethcm/api':
         specifier: workspace:*
         version: link:../shared/api
+      '@ethcm/qr':
+        specifier: workspace:*
+        version: link:../shared/qr
       '@upstash/redis':
         specifier: 1.41.1
         version: 1.41.1
