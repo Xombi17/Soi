@@ -159,6 +159,11 @@ test("the API client reads only our own evidence, unchanged", async (t) => {
   for (const bad of [uri.replace("api.test", "evil.test"), uri.replace("https://api.test", "https://api.test.evil"), uri.replace(id(10), id(11)), `${uri}&x=1`, uri.replace("evidence?", "terms?")])
     await assert.rejects(readEvidenceText(id(10), bad), ApiFailure, bad);
   assert.equal(asked.length, 1);
+  // Links on chain from before the API moved are read from its current address.
+  const first = uri.replace("api.test", "ethchiangmai-api.vercel.app");
+  assert.equal(await readEvidenceText(id(10), first), answer);
+  assert.equal(asked.pop(), uri);
+  await assert.rejects(readEvidenceText(id(11), first), ApiFailure);
   answer = JSON.stringify({ evidenceUri: "https://evil.test/x" });
   await assert.rejects(postEvidence(id(10), "claim"), { code: "NOT_ALLOWED" });
   answer = JSON.stringify({ error: { code: "TX_NOT_FOUND", message: "unknown booking" } });

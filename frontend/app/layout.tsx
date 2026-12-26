@@ -15,7 +15,7 @@ import "./map.css";
 export const metadata: Metadata = {
   title: { default: `${APP_NAME}: one wallet, two ways to travel`, template: `%s | ${APP_NAME}` },
   description: "Scan a Thai QR or protect a booking with test USDC. No money is sent to shops.",
-  metadataBase: new URL("https://ethchiangmai.vercel.app"),
+  metadataBase: new URL("https://mysoi.vercel.app"),
   openGraph: { type: "website", siteName: APP_NAME, description: "Scan a Thai QR or protect a booking with test USDC. No money is sent to shops." },
   twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
