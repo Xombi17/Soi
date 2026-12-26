@@ -1,0 +1,7 @@
+{
+  "mode": "yolo",
+  "commit_docs": true,
+  "git": {
+    "branching_strategy": "none"
+  }
+}

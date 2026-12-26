@@ -26,6 +26,7 @@ coverage/
 *.key
 
 # tools
+.dev-user
 .vercel
 .turbo
 .cache
