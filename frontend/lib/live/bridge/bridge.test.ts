@@ -75,6 +75,7 @@ test("a complete answer about this transfer is read", () => {
     complete: true, delayReason: undefined, forwardState: "COMPLETE", mintHash: hash(9), message: message(), attestation: "0x1234", nonce: hash(7),
   });
   assert.equal(checkStatus(answer({ destinationMintTxHash: hash(8) }), transfer).mintHash, hash(8));
+  assert.equal(checkStatus(answer({ forwardTxHash: hash(9), destinationMintTxHash: hash(8) }), transfer).mintHash, hash(8), "the one seen arriving wins");
   const pending = checkStatus(answer({ status: "pending_confirmations", attestation: "PENDING", message: "0x", delayReason: "insufficient_fee" }), transfer);
   assert.equal(pending.complete, false);
   assert.equal(pending.delayReason, "insufficient_fee");

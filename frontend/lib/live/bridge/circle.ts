@@ -69,7 +69,8 @@ export function checkStatus(body: unknown, sent: Sent): CircleStatus {
     complete: m.status === "complete",
     delayReason: text(m.delayReason),
     forwardState: text(m.forwardState),
-    mintHash: hash(m.forwardTxHash) ?? hash(m.destinationMintTxHash),
+    // The one Circle saw arrive. Its own first attempt may have failed and been sent again.
+    mintHash: hash(m.destinationMintTxHash) ?? hash(m.forwardTxHash),
   };
   if (!status.complete) return status;
   if (!isBytes(m.message) || !isBytes(m.attestation)) throw bad();
