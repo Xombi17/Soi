@@ -36,6 +36,7 @@ Edit only your own section, to avoid merge conflicts.
 - **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. The frontend is deployed at https://ethchiangmai.vercel.app from `main` at `8f6fce7`, on demo data, with `NEXT_PUBLIC_API_URL` set but not read by any code yet. The deployed API accepts browser calls from both `https://ethchiangmai.vercel.app` and `http://localhost:3000`.
 - **Next steps:** Varad runs the testnet payment (`backend/README.md`, "Testnet payment"). Then the testnet booking (plan 04-02) on Piyush's `ProtectedBooking`, then mainnet.
 - **Blockers / notes:**
+  - **Everyone:** testnet only for now; mainnet is out of scope until the demo (Varad, 26 Dec).
   - **Everyone:** what is done, what to do now and what to decide is in `.planning/CHECKLIST.md`. I also updated your `ROADMAP.md`, at Varad's request; your `STATE.md` is untouched.
   - **Shreysh, you can use now:** the deployed mock backend above, or `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.
     - Money is a decimal string everywhere, never a number.

@@ -18,7 +18,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 - [ ] Dispute template with labelled answers and an `/ipfs/` policy
 - [ ] Send the address, deploy block and ABI in `@ethcm/contracts` (on `piyush` and `varad`; still to reach `main`)
 - [ ] Test on the 60 s deploy: refund after the timer works, refund during Processing reverts, refund after the timeout works
-- [ ] Mainnet only after the testnet payment, and only if the team says yes
+- Mainnet: out of scope until the demo
 
 **Shreysh**
 - [ ] Connect a wallet (WalletConnect), on Optimism Sepolia first
@@ -30,7 +30,7 @@ Written 26 Dec, 17:00 (+07), from all three branches. Code freeze 27 Dec 07:00, 
 ## Decide together
 1. Pay with any token is only simulated, but the landing page says it is swapped. Suggested: USDC only, or label it "simulated".
 2. Top Up is not in the spec. Suggested: hide it.
-3. Mainnet or testnet for the demo. Suggested: decide at 22:00, after testnet works from the app.
+3. Decided by Varad, 26 Dec: testnet only for now. Mainnet is out of scope until the demo.
 4. Who writes the README, records the backup video and submits. Nobody has these yet.
 
 ## Deadlines

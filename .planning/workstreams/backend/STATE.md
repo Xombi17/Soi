@@ -26,7 +26,7 @@ created: 2026-12-26
 1. Phase 4: 04-01 and 04-03 are done, merged into `varad` and deployed in mock mode (16:37: remote smoke 19 of 19, CORS for both frontends). 04-02 comes last.
    Pull requests 9 to 12 are merged: `main` has everything on `varad` up to `1ff49ef`, Piyush's work at `8055f7b` included. `forge test` was not run at the merge (no Foundry on this machine). The deployed backend still runs the build from 16:37.
 2. 03-03 task 3: code merged into `varad` (`origin/piyush` at `8055f7b` included). Varad runs the payment, because agents may not use the keys: `backend/README.md`, "Testnet payment". Then record the tx hashes in `03-03-SUMMARY.md`. The operator wallet has 0.003 test ETH.
-3. 03-03 task 4, mainnet: ask Varad first. If Quick Pay goes live before booking, set `BOOKING_MODE=mock`.
+3. 03-03 task 4, mainnet: out of scope until the demo (Varad, 26 Dec). Ask Varad before reopening it. If Quick Pay goes live before booking, set `BOOKING_MODE=mock`.
 4. 05-01 is done (`05-01-SUMMARY.md`), not deployed. 05-02 comes after 04-02 and has not been through the plan checker.
 5. 04-02 is unblocked on Piyush's side: `ProtectedBooking` is at `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` on Arbitrum Sepolia, deploy block 341183149, ABI in `@ethcm/contracts`, merged into `varad`. Task 1 is done (`04-02-SUMMARY.md`, in progress). Next is task 2, which needs Varad: approval to deploy (same project suggested), two funded wallets, the seller's address. File the dispute by 02:00, 04:00 at the latest: court 8 usually rules in 60 to 95 min. Court 34 on Arbitrum One needs about 18 h for the appeal period alone, so not before the deadline.
 
