@@ -70,9 +70,12 @@ export default function Landing() {
             </div>
           </section>
         </main>
-        <footer className="site-foot">
+        <footer className="site-foot" id="footer">
           <div className="site-foot-main">
-            <a href="#top" className="site-foot-home" aria-label="Soi, back to top"><Logo /></a>
+            <a href="#top" className="site-foot-home" aria-label="Soi, back to top">
+              <Reveal className="site-foot-mark"><Logo /></Reveal>
+              <span className="site-foot-top">Back to top <span aria-hidden="true">↑</span></span>
+            </a>
             <div className="site-foot-links">
               <nav aria-labelledby="footer-explore">
                 <h2 id="footer-explore">Explore</h2>
