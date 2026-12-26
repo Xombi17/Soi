@@ -23,6 +23,8 @@ When wired up, it calls the backend at `NEXT_PUBLIC_API_URL`, and types and ABIs
 
 Colours, type, spacing and motion live in `styles/tokens.css`. The website should import the same file.
 
-- Money moving fills the screen with green. A problem is solid orange and always has one next step.
+- A black room lit from above. The light is green, and turns orange when something stops.
+- Pillars (`components/light.tsx`) show progress: one lights up per payment step.
+- The main button is a white pill with a green key. Slide to pay is the same object with a key that moves.
 - The baht amount is the largest thing on any payment screen.
-- One typeface: Prompt, a Thai and Latin family.
+- Host Grotesk for Latin, Anuphan for Thai and the baht sign.

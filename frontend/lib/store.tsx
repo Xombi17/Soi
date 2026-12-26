@@ -24,10 +24,9 @@ export const useStore = () => {
   return s;
 };
 
-const newRef = () => {
-  const a = crypto.getRandomValues(new Uint8Array(4));
-  return `TEST-${Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
-};
+/** Spec 3.4: sequential DEMO- references. The backend issues the real sequence. */
+let orders = 0;
+const newRef = () => `DEMO-${String(++orders).padStart(4, "0")}`;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<Wallet>({ connected: false, usdcMicro: 12_400_000n, hasGas: true });
@@ -50,7 +49,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     connect: () => setWallet((w) => ({ ...w, connected: true })),
     deposit: (m, gas) => setWallet((w) => ({ ...w, usdcMicro: w.usdcMicro + m, hasGas: w.hasGas || gas })),
     spend: (m) => setWallet((w) => ({ ...w, usdcMicro: w.usdcMicro - m })),
-    requote: () => setOrder((o) => o && { ...o, ref: newRef(), scenario: "ok", expiresAt: Date.now() + QUOTE_MS }),
+    requote: () => setOrder((o) => o && { ...o, scenario: "ok", expiresAt: Date.now() + QUOTE_MS }),
     clearProblem: () => setOrder((o) => o && { ...o, scenario: "ok" }),
     markPaid: () => setOrder((o) => o && { ...o, paidAt: Date.now() }),
   }), [wallet, order, read]);

@@ -2,18 +2,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Pillar } from "@/components/light";
 import { SlideToPay } from "@/components/slide";
 import { REFUND_WAIT_MS } from "@/lib/config";
 import { baht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
 
 type Phase = "review" | "wallet" | "approved" | "received" | "payout" | "done" | "failed" | "refunded";
-const MARKS = [
-  { at: 18, label: "Approved in your wallet" },
-  { at: 34, label: "USDC received" },
-  { at: 50, label: "Paying the shop (simulated)" },
+const STEPS: { phase: Phase; label: string }[] = [
+  { phase: "approved", label: "Approved in your wallet" },
+  { phase: "received", label: "USDC received" },
+  { phase: "payout", label: "Paying the shop (simulated)" },
 ];
-const LEVEL: Record<Phase, number> = { review: 0, wallet: 0, approved: 18, received: 34, payout: 50, done: 100, failed: 50, refunded: 0 };
+/** How many steps have been reached in each phase. */
+const REACHED: Record<Phase, number> = { review: 0, wallet: 0, approved: 1, received: 2, payout: 3, done: 3, failed: 3, refunded: 0 };
 const NEXT: Partial<Record<Phase, [Phase, number]>> = { approved: ["received", 1800], received: ["payout", 1800], payout: ["done", 2400] };
 
 function useNow(on: boolean) {
@@ -58,7 +60,6 @@ export default function Pay() {
   const s = order.scenario;
   const have = s === "usdc" ? 1_200_000n : wallet.usdcMicro;
   const left = refundAt - now;
-  const level = phase === "failed" ? LEVEL.failed * Math.max(0, Math.min(1, left / REFUND_WAIT_MS)) : LEVEL[phase];
   const moving = phase in NEXT;
 
   // One blocking problem at a time, in the order the person can fix them.
@@ -76,7 +77,6 @@ export default function Pay() {
 
   return (
     <main className="pay" data-phase={phase}>
-      <div className="level" style={{ transform: `scaleY(${level / 100})` }} aria-hidden />
       <div className="pay-top">
         {phase === "review" || phase === "wallet" ? <Link className="back" href="/">Cancel</Link> : <span />}
         {(phase === "review" || phase === "wallet") && <span className="held" role="timer">{expired ? "Price ran out" : <>Price held <b>{clock(order.expiresAt - now)}</b></>}</span>}
@@ -102,12 +102,17 @@ export default function Pay() {
         </section>
       ) : null}
 
-      {(moving || phase === "failed") && (
-        <ol className="marks">
-          {MARKS.map((m) => {
-            const reached = LEVEL[phase] >= m.at, now_ = LEVEL[phase] === m.at;
-            const label = phase === "failed" && m.at === 50 ? "Shop payout failed" : m.label;
-            return <li key={m.at} style={{ bottom: `${m.at}%` }} data-on={reached || undefined} data-now={now_ || undefined} aria-current={now_ ? "step" : undefined}>{label}</li>;
+      {REACHED[phase] > 0 && (
+        <ol className="steps">
+          {STEPS.map((step, i) => {
+            const lit = REACHED[phase] > i, current = moving && REACHED[phase] === i + 1, halt = phase === "failed" && i === 2;
+            return (
+              <li key={step.phase} data-lit={lit || undefined} aria-current={current ? "step" : undefined}>
+                <Pillar h={`${[38, 62, 86][i]}%`} lit={lit} halt={halt} drain={halt ? Math.max(0, Math.min(1, left / REFUND_WAIT_MS)) : 1}>
+                  {halt ? "Shop payout failed" : step.label}
+                </Pillar>
+              </li>
+            );
           })}
         </ol>
       )}
@@ -124,7 +129,7 @@ export default function Pay() {
       {phase === "done" && (
         <section className="after"><h2>The shop payout was simulated</h2><p>No money reached a shop.</p><Link className="btn ink" href="/receipt">See test receipt</Link></section>
       )}
-      <p className="sr" role="status">{moving ? MARKS.find((m) => m.at === LEVEL[phase])?.label : phase === "done" ? "Demo payment complete" : ""}</p>
+      <p className="sr" role="status">{moving ? STEPS[REACHED[phase] - 1].label : phase === "done" ? "Demo payment complete" : ""}</p>
 
       <dialog ref={sheet} className="sheet" onCancel={(e) => { e.preventDefault(); setDeclined(true); setPhase("review"); }} aria-labelledby="ask">
         <h2 id="ask">Approve {price}?</h2>

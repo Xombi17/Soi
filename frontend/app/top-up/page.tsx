@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Pillar } from "@/components/light";
 import { parseBaht, usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
 
@@ -34,7 +35,7 @@ export default function TopUp() {
   return (
     <main className="topup" data-phase={phase}>
       <section className="balance">
-        <div className="level" aria-hidden />
+        <div className="well" aria-hidden><Pillar h={phase === "arrived" ? "96%" : phase === "moving" ? "84%" : "72%"} lit={wallet.connected && phase !== "failed"} halt={phase === "failed"} /></div>
         <p>Demo balance</p>
         {wallet.connected
           ? <><h1 aria-live="polite">{usdc(wallet.usdcMicro)}</h1><p>USDC on Optimism{wallet.hasGas ? ", with ETH for fees" : ", but no ETH for fees"}</p></>

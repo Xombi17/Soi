@@ -1,25 +1,30 @@
 /* Shared look for the app and the website. Import this file in both; change values only here. */
+@property --beam { syntax: "<color>"; inherits: true; initial-value: #00df81; }
 :root {
-  /* Palette */
-  --ink: #021b1a;      /* rich black: text, dark blocks */
-  --paper: #f1f7f6;    /* anti-flash white: main ground */
-  --deep: #03624c;     /* bangladesh green: top up, secondary text */
-  --go: #00df81;       /* caribbean green: money moving, primary action */
-  --mist: #aacbc4;     /* pistachio: quiet lines and fields */
-  --halt: #ff7a3d;     /* signal orange: something stopped */
+  /* Palette: the light is green, the room is black */
+  --ground: #000;
+  --text: #f1f7f6;     /* anti-flash white */
+  --quiet: #97b0aa;    /* secondary text */
+  --go: #00df81;       /* caribbean green: light, money moving */
+  --deep: #03624c;     /* bangladesh green: light in shadow */
+  --halt: #ff7a3d;     /* something stopped */
+  --beam: var(--go);   /* colour of the light in the room; turns to --halt on a failure */
 
-  /* Type: Prompt, one family */
-  --font: var(--font-prompt), "Prompt", system-ui, sans-serif;
+  --glass: linear-gradient(180deg, rgb(241 247 246 / 0.11), rgb(241 247 246 / 0.04));
+  --hairline: rgb(170 203 196 / 0.2);
+
+  /* Type: Host Grotesk, with Anuphan for Thai and the baht sign */
+  --font: var(--font-host), var(--font-thai), system-ui, sans-serif;
   --t-s: 0.875rem;
   --t-m: 1.0625rem;
-  --t-l: 1.375rem;
-  --t-xl: clamp(2.25rem, 9.5vw, 4.5rem);
+  --t-l: 1.3125rem;
+  --t-xl: clamp(2.75rem, 11.5vw, 5.25rem);
 
   /* Space and shape */
   --s1: 0.5rem; --s2: 0.75rem; --s3: 1rem; --s4: 1.5rem; --s5: 2rem; --s6: 3rem;
   --edge: clamp(1.25rem, 5vw, 4rem);
   --tap: 3.5rem;
-  --round: 0.875rem;
+  --round: 1rem;
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

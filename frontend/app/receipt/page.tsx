@@ -18,6 +18,7 @@ export default function Receipt() {
   return (
     <main className="receipt">
       <div className="slot">
+        <i className="lip" aria-hidden />
         <article className="slip">
           <h1>Test receipt</h1>
           <p className="slip-amount">฿{baht(order.satang)}</p>
