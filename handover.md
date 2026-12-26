@@ -32,7 +32,7 @@ Edit only your own section, to avoid merge conflicts.
 ## Varad
 
 - **Last updated:** 26 Dec, 17:30
-- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in. Plans 04-01 and 04-03, deployed in mock mode: live booking client with its own `BOOKING_MODE` switch, links that outlive a contract redeploy, evidence that includes the terms, a dispute tx only for the stored terms, and CORS for a list of origins. Plan 05-01, not deployed yet: in live mode `/api/health` answers 503 when the operator or quote signer key is not the contract's, and a server restarted in mid-Processing finishes the order with one payout. 551 backend tests pass. Live booking has only run against a fake RPC. Types are in `@ethcm/api`.
+- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in. Plans 04-01 and 04-03, deployed in mock mode: live booking client with its own `BOOKING_MODE` switch, links that outlive a contract redeploy, evidence that includes the terms, a dispute tx only for the stored terms, and CORS for a list of origins. Plan 05-01, not deployed yet: in live mode `/api/health` answers 503 when the operator or quote signer key is not the contract's, and a server restarted in mid-Processing finishes the order with one payout. Plan 04-02 task 1, not deployed yet: our booking client is held to the deployed `ProtectedBooking` ABI, `extraData` is 3 words, and your smoke booking reads `released` with its three tx hashes. 557 backend tests pass. No booking or dispute has been sent through our API yet. Types are in `@ethcm/api`.
 - **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. The frontend is deployed at https://ethchiangmai.vercel.app from `main` at `8f6fce7`, on demo data, with `NEXT_PUBLIC_API_URL` set but not read by any code yet. The deployed API accepts browser calls from both `https://ethchiangmai.vercel.app` and `http://localhost:3000`.
 - **Next steps:** Varad runs the testnet payment (`backend/README.md`, "Testnet payment"). Then the testnet booking (plan 04-02) on Piyush's `ProtectedBooking`, then mainnet.
 - **Blockers / notes:**
@@ -60,6 +60,8 @@ Edit only your own section, to avoid merge conflicts.
     3. Send `submitEvidence(uint256 disputeId, string text)`, value 0, from the payer's wallet on the chain of `tx.chainId`, to the Kleros EvidenceModule: `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397` on 421614 (Sepolia), `0x48e052B4A6dC4F30e90930F1CeaAFd83b3981EB3` on 42161 (One). Send it at once: the evidence period is 15 minutes in court 8, 10 in court 34. It is public and permanent: demo data only.
   - **Shreysh, also:**
     - Poll the booking status about every 15 s.
+    - `disputeId` and `ruling` can be 0, and both are valid: go by `status`, and test for `undefined`, not for truth. A refund by ruling reads `ruled` with ruling 2; `refunded` only follows `cancel`.
+    - Give `serviceTime` enough lead: the seller must accept before it.
     - Booking links made on the deployed mock before 16:37 answer 404.
     - The dispute route answers `NOT_ALLOWED` when the offer did not carry our `termsHash`.
     - The evidence `description` now holds the payer's claim and the terms, in Markdown.
