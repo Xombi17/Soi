@@ -7,6 +7,7 @@ import { Copy } from "@/components/live/copy";
 import { Qr } from "@/components/qr";
 import { Bar, Icon, Logo, Note, Screen, Stopped } from "@/components/soi";
 import { ApiFailure, readOrder } from "@/lib/live/api";
+import { BOOKING } from "@/lib/flags";
 import { txUrl } from "@/lib/live/chain";
 import { updatePayment, type Payment } from "@/lib/live/payments";
 import { showRate } from "@/lib/live/quote";
@@ -56,9 +57,9 @@ function Found() {
     return () => stop.abort();
   }, [id, need, attempt]);
 
-  if (id && stored) return <Slip receipt={stored} payment={payment} />;
+  if (id && stored) return <Slip id={id} receipt={stored} payment={payment} />;
   const fresh = read?.id === id ? read : undefined;
-  if (id && fresh?.order?.status === "settled" && fresh.order.receipt) return <Slip receipt={fresh.order.receipt} payment={payment} />;
+  if (id && fresh?.order?.status === "settled" && fresh.order.receipt) return <Slip id={id} receipt={fresh.order.receipt} payment={payment} />;
   if (id && !fresh) return <Waiting />;
 
   const again = <button className="btn ink" onClick={() => setAttempt((n) => n + 1)}>Try again</button>;
@@ -73,7 +74,7 @@ function Found() {
   );
 }
 
-function Slip({ receipt, payment }: { receipt: Receipt; payment?: Payment }) {
+function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: Payment }) {
   const time = payment && new Date(payment.createdAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
     <Frame>
@@ -93,6 +94,7 @@ function Slip({ receipt, payment }: { receipt: Receipt; payment?: Payment }) {
       </article>
       <a className="btn line wide" style={{ marginTop: 0 }} href={txUrl(receipt.txHash)} target="_blank" rel="noreferrer">See the test payment on the explorer <Icon name="out" /></a>
       <p style={{ textAlign: "center" }}>Test USDC moved on a test network. The shop was not paid.</p>
+      {BOOKING === "live" && <Link className="btn paper wide" href={`/demo?order=${id}`}>Check payout record</Link>}
       <Copy text={receipt.ref} label="Copy reference" className="btn line small copy" />
       {toWallet}
     </Frame>

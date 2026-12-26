@@ -50,6 +50,7 @@ export function LiveWallet() {
         <section className="home-lead"><h1>Your wallet<Dot /></h1><Art src={art} first sizes="(min-width: 56rem) min(46vw, 36rem), min(90vw, 27rem)" /></section>
         <section className="home-body">
           <Unfinished />
+          {QUICK && BOOKED && <Link className="btn ink wide" href="/demo">Explore the live demo <Icon name="go" /></Link>}
           {!ready ? <p role="status">Checking your wallet…</p> : !address ? (
             <div className="balance"><p><b>Not connected</b><span>Your money stays in your own wallet.</span></p><ConnectButton className="btn ink small">Connect</ConnectButton></div>
           ) : (

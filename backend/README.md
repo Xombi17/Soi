@@ -107,6 +107,8 @@ curl -sS -X POST http://localhost:3001/api/bank/slip/verify -H 'content-type: ap
 
 Send only sandbox references. Use a decimal string for `expectedThb`. Check `amountMatches` separately from `verified`.
 
+The live site exposes `/demo` when both frontend modes are live. The sample slip is independent of the payment. Optional `processingTx` and `settlementTx` links expire with the order after seven days. The payout reference and hash persist.
+
 After a Quick Pay settle, `GET /api/order/:id/payout` shows `provider`/`mode` beside the `DEMO-` ref. Default (`BANK_MODE` unset) is the local simulator, so tests and deploys need no network. `BANK_PROVIDER` is ignored unless `BANK_MODE=sandbox`.
 
 ## Testnet payment

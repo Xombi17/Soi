@@ -536,6 +536,7 @@ describe("bank routes", () => {
   it("GET /api/order/:id/payout shows the simulated payout rail", async () => {
     const store = createMemoryStore();
     globals.ethcmStore = store;
+    await store.set(`order:${ORDER_ID}:settlementTx`, OTHER_ORDER_ID);
     await store.set(`payout:${ORDER_ID}`, {
       ref: "DEMO-0001",
       transRefHash: keccak256(toHex("DEMO-0001")),
@@ -546,6 +547,7 @@ describe("bank routes", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       orderId: ORDER_ID,
+      settlementTx: OTHER_ORDER_ID,
       transRefHash: keccak256(toHex("DEMO-0001")),
       ref: "DEMO-0001",
       provider: "simulated",
