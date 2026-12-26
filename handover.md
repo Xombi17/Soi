@@ -24,10 +24,10 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
-- **Last updated:** 26 Dec, 16:20
-- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in; 428 backend tests pass. Types are in `@ethcm/api`.
-- **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. The frontend is deployed at https://ethchiangmai.vercel.app from `shreysh` commit `2480f87`, on demo data, with `NEXT_PUBLIC_API_URL` set but not read by any code yet. CORS allows `http://localhost:3000` only until the next backend deploy, which will allow both addresses.
-- **Next steps:** Live booking client (plan 04-01, no blockers), testnet payment (needs Piyush's contract and test ETH), then mainnet.
+- **Last updated:** 26 Dec, 16:35
+- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in. Plans 04-01 and 04-03, not deployed yet: live booking client with its own `BOOKING_MODE` switch, links that outlive a contract redeploy, evidence that includes the terms, a dispute tx only for the stored terms, and CORS for a list of origins. 533 backend tests pass. Live booking has only run against a fake RPC. Types are in `@ethcm/api`.
+- **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. The frontend is deployed at https://ethchiangmai.vercel.app from `shreysh` commit `2480f87`, on demo data, with `NEXT_PUBLIC_API_URL` set but not read by any code yet. The deployed API allows CORS from `http://localhost:3000` only; it allows both addresses after the next backend deploy, built with `FRONTEND_ORIGIN=https://ethchiangmai.vercel.app,http://localhost:3000`.
+- **Next steps:** Redeploy the backend with that `FRONTEND_ORIGIN`. Testnet payment and testnet booking (plan 04-02), which need Piyush's two contracts and test ETH, then mainnet.
 - **Blockers / notes:**
   - **Shreysh, you can use now:** the deployed mock backend above, or `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.
     - Money is a decimal string everywhere, never a number.
@@ -50,11 +50,21 @@ Edit only your own section, to avoid merge conflicts.
     - `rule()` must never revert on a valid ruling: the deployed KlerosCore has no try/catch, so a revert blocks the ruling.
     - Jurors do not see the string passed to `dispute()`. They see `submitEvidence(disputeId, json)` on the Kleros EvidenceModule (Sepolia `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397`).
     - Dispute template: `policyURI` must be an `/ipfs/...` path, and label the answers 1 pay the seller, 2 refund the payer, 3 split. A dispute with unlabelled options was ruled "refuse to arbitrate" today.
-  - **Shreysh:** because of that, the payer's wallet may need a second transaction after `dispute`, to submit the evidence. The backend plan will say exactly what to send.
+  - **Shreysh, because of that the payer's wallet sends a second transaction after `dispute`:**
+    1. Poll `GET /api/booking/:id` until `disputeId` is there.
+    2. `GET` the `evidenceUri` and keep the body as text, unchanged.
+    3. Send `submitEvidence(uint256 disputeId, string text)`, value 0, from the payer's wallet on the chain of `tx.chainId`, to the Kleros EvidenceModule: `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397` on 421614 (Sepolia), `0x48e052B4A6dC4F30e90930F1CeaAFd83b3981EB3` on 42161 (One). Send it at once: the evidence period is 15 minutes in court 8, 10 in court 34. It is public and permanent: demo data only.
+  - **Shreysh, also:**
+    - Poll the booking status about every 15 s.
+    - Booking links made before the next backend deploy will answer 404 afterwards.
+    - The dispute route answers `NOT_ALLOWED` when the offer did not carry our `termsHash`.
+    - The evidence `description` now holds the payer's claim and the terms, in Markdown.
+  - **Piyush:** your `dispute()` need not submit evidence, our side does. I still need your yes on the `bookings` getter, the `BookingStatusChanged` event and the 3-word `extraData`.
   - **To agree, spec section 3:**
     1. There is no error code for a malformed request. I return the closest existing code with HTTP 400, and suggest adding `BAD_REQUEST`.
     2. `GET` on `/api/booking/:id/evidence` is new, so jurors can open the evidence link.
     3. Anyone who knows a booking id can fill its 20 evidence slots and block the payer's dispute through the API. A fix needs a payer signature. A dispute sent straight to the contract still works.
+    4. Piyush and Shreysh, please say yes or no: a backend flag `BOOKING_MODE=mock|live`, default `CHAIN_MODE`, so booking can go live before Quick Pay. The spec changes after your yes, in its own pull request.
 
 ## Merge testing (mergedTest)
 
