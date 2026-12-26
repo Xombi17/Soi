@@ -31,7 +31,7 @@ const MAX_AMOUNT = 5_000_000n;
 const DAY_SECONDS = 24 * 60 * 60;
 const MAX_SERVICE_AHEAD_SECONDS = 365 * DAY_SECONDS;
 const DEFAULT_MINUTES = 24 * 60;
-const RETENTION_SECONDS = 90 * DAY_SECONDS;
+export const RETENTION_SECONDS = 90 * DAY_SECONDS;
 const MAX_EVIDENCE = 20;
 const JURORS = 3n;
 /** The classic kit. With court and jurors it is what the contract itself sends KlerosCore. */
@@ -61,7 +61,7 @@ const bookingUrl = (base: string, id: Hex) => `${base}/api/booking/${id}`;
 const evidenceUrl = (base: string, id: Hex, hash: Hex) =>
   `${bookingUrl(base, id)}/evidence?e=${hash}`;
 
-async function loadBooking(
+export async function loadBooking(
   store: Store,
   bookingId: string,
 ): Promise<StoredBooking & { id: Hex }> {
@@ -79,7 +79,7 @@ function invalid(message: string): never {
 const timestamp = (seconds: number) =>
   `${new Date(seconds * 1000).toISOString()} (unix ${seconds})`;
 
-function writeTerms(fields: {
+export function writeTerms(fields: {
   bookingId: Hex;
   itemRef: string;
   seller: Hex;
