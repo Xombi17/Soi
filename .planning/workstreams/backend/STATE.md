@@ -10,25 +10,24 @@ created: 2026-12-26
 **Status:** Phase 3 in progress
 **Current Phase:** 3
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Pull requests 6 and 7 merged; QR parser swapped (03-03 task 1); mock backend deployed to Vercel (task 2, not finished)
+**Last Activity Description:** 03-03 tasks 1 and 2 done: QR parser swapped, mock backend on Vercel with Redis, remote smoke 19 of 19
 
 ## Progress
 
 **Phases Complete:** 2
-**Current Plan:** 03-03, task 2
+**Current Plan:** 03-03, task 3 (blocked on Piyush's contract and test ETH)
 
 ## Session Continuity
 
-**Stopped At:** 03-03 task 2
+**Stopped At:** Before 03-03 task 3
 **Resume File:** .planning/workstreams/backend/phases/03-real-optimism-client-settle-sequence-redis-lock-deploy-to-ve/03-03-PLAN.md
 
 **Next, in order:**
-1. Done: mock chain state is in the Store (merged into varad, 428 tests pass).
-2. Varad adds `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to the Vercel project (agents may not read `.env.local`).
-3. Redeploy, then `backend/scripts/smoke.sh https://ethchiangmai-api.vercel.app` must pass 19 of 19. The first deploy failed 3 checks (settle and order) because each instance had its own memory. Check that functions run in sin1, not iad1.
-4. Task 3 when Piyush's testnet contract and `@ethcm/contracts` are merged and the operator wallet has test ETH (it had 0 at 15:05).
-5. Task 4, mainnet: ask Varad first.
+1. Get the pull request from `varad` to `mergedTest` merged.
+2. Task 3 when Piyush's testnet contract and `@ethcm/contracts` are merged and the operator wallet has test ETH (it had 0 at 15:05).
+3. Task 4, mainnet: ask Varad first.
+4. Phase 4 (booking on Arbitrum Sepolia) can be planned while waiting.
 
-**Deploying:** Vercel project `ethchiangmai-api`, root directory `backend`, GitHub disconnected. Deploy from a clean worktree at the repo root with `vercel link --yes --project ethchiangmai-api`, then `vercel deploy --prod --yes`. `vercel link` edits `.gitignore` and may add a root `vercel.json`: discard both.
+**Deploying:** Vercel project `ethchiangmai-api`, root directory `backend`, GitHub disconnected. Deploy from a clean worktree at the repo root with `vercel link --yes --project ethchiangmai-api`, then `vercel deploy --prod --yes`. `vercel link` edits `.gitignore` and may add a root `vercel.json`: discard both. After a deploy wait about 30 seconds before `smoke.sh URL`: the old deployment still answers some requests at first.
 
-Pull request 5 is merged: `main` has backend phases 1 to 2, Redis, the live client and the frontend. The QR parser swap and later commits are only on `varad`: open a new pull request to `mergedTest` once the deployed smoke test passes.
+Pull request 5 is merged: `main` has everything up to the QR parser swap.

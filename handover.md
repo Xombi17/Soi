@@ -24,12 +24,12 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
-- **Last updated:** 26 Dec, 15:08
-- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in; 410 backend tests pass. Types are in `@ethcm/api`.
-- **In progress:** Plan 03-03. The mock backend is deployed at https://ethchiangmai-api.vercel.app but settle and order are unreliable there until the mock chain state moves to Redis. Use a local backend until this line changes.
-- **Next steps:** Redeploy with Redis, then the testnet payment (needs Piyush's contract), then mainnet.
+- **Last updated:** 26 Dec, 15:12
+- **Done:** Phases 1 and 2, merged to `mergedTest`. Every route of spec 3.3 works on the mock chain. The Redis store, rate limits, live Optimism client and `@ethcm/qr` are in; 428 backend tests pass. Types are in `@ethcm/api`.
+- **In progress:** Plan 03-03. The mock backend is live at https://ethchiangmai-api.vercel.app with Redis; `smoke.sh` passes 19 of 19 there. CORS allows `http://localhost:3000` only: tell Varad the frontend's URL when it is deployed.
+- **Next steps:** Testnet payment (needs Piyush's contract and test ETH), then mainnet.
 - **Blockers / notes:**
-  - **Shreysh, you can use now:** run the backend with `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.
+  - **Shreysh, you can use now:** the deployed mock backend above, or `pnpm --filter @ethcm/backend dev` (port 3001). The demo QR, demo seller and settings are in `backend/README.md`. Add `"@ethcm/api": "workspace:*"` and list it in `transpilePackages`.
     - Money is a decimal string everywhere, never a number.
     - A `txHash` of all zeros gives `TX_NOT_FOUND`, for failure screens. Booking status is always `none` on mock.
     - `rate.thbPerUsdc` and `receipt.rate` are the market rate before the 0.4% spread; label them that way.
