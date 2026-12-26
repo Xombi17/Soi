@@ -7,17 +7,17 @@ created: 2026-12-26
 
 ## Current Position
 
-**Status:** Phase 2 complete, ready to plan phase 3
+**Status:** Phase 3 in progress: built, waiting for a real payment from a phone
 **Current Phase:** 3
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Landing page: pinned "How it works", feature boxes, FAQ, larger wallet, closing picture. Whole site: map background, floating bar, pictures recut from the design files and served through one protected component
+**Last Activity Description:** Plan 03-01 built: wallet connection and the real Quick Pay flow behind `NEXT_PUBLIC_QUICKPAY=live`. 44 tests, typecheck and both builds pass; 11 live scenarios pass against a simulated wallet and chain, and the demo version is unchanged
 
 ## Progress
 
 **Phases Complete:** 2
-**Current Plan:** N/A
+**Current Plan:** 03-01
 
 ## Session Continuity
 
-**Stopped At:** Phase 2 done and mergedTest merged in. Next: plan phase 3 (WalletConnect, real pay flow on the mock backend)
+**Stopped At:** Plan 03-01, last check: one real testnet payment from the phone reaches `Settled` (needs a WalletConnect project id, test USDC and test ETH). Then plan phase 4
 **Resume File:** None
