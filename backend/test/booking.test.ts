@@ -447,7 +447,7 @@ describe("booking routes", () => {
       expect(res.status).toBe(404);
       expect(await res.json()).toMatchObject({ error: { code: "TX_NOT_FOUND" } });
     }
-    expect(await getStore().get(`booking:${id}:evidence:${UNKNOWN}`)).toBeNull();
+    expect(await getStore().get(`booking:${id}:slot:1`)).toBeNull();
   });
 
   it.each([["no hash", ""], ["a bad hash", "?e=1"], ["an unknown hash", `?e=${UNKNOWN}`]])(
