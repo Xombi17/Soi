@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { baht, MAX_SATANG, parseBaht, satangToUsdcMicro, usdc } from "./money.ts";
+import { crc16, parseQr, testPayload } from "./qr.ts";
+
+test("money converts without floating point", () => {
+  assert.equal(parseBaht("150"), 15000n);
+  assert.equal(parseBaht("1,020.5"), 102050n);
+  for (const bad of ["", "0", "-5", "1.234", "abc"]) assert.equal(parseBaht(bad), null);
+  assert.equal(baht(15000n, true), "150");
+  assert.equal(baht(15032n), "150.32");
+  assert.equal(usdc(satangToUsdcMicro(15000n)), "4.63");
+  assert.ok(satangToUsdcMicro(MAX_SATANG) <= 5_000_000n);
+});
+
+test("CRC matches the published CCITT-FALSE check value", () => assert.equal(crc16("123456789"), "29B1"));
+
+test("test codes round-trip", () => {
+  assert.deepEqual(parseQr(testPayload(15000n, "settle")), { kind: "test", satang: 15000n, scenario: "settle" });
+  assert.equal(parseQr("PAYFI-TEST|15000|toString").kind, "unsupported");
+  assert.equal(parseQr("PAYFI-TEST|-1|ok").kind, "unsupported");
+});
+
+test("only tag 29 in baht with a valid CRC counts as PromptPay", () => {
+  const make = (tag: string, cur: string) => {
+    const m = "0016A00000067701011101130000000000000";
+    const s = `000201${tag}${m.length}${m}5303${cur}5406150.005802TH6304`;
+    return s + crc16(s);
+  };
+  assert.deepEqual(parseQr(make("29", "764")), { kind: "promptpay", satang: 15000n });
+  assert.equal(parseQr(make("30", "764")).kind, "unsupported");
+  assert.equal(parseQr(make("29", "840")).kind, "unsupported");
+  assert.equal(parseQr(make("29", "764").slice(0, -1) + "Z").kind, "unsupported");
+  assert.equal(parseQr("https://example.com").kind, "unsupported");
+});

@@ -3,5 +3,13 @@
   "commit_docs": true,
   "git": {
     "branching_strategy": "none"
+  },
+  "model_profile": "balanced",
+  "model_overrides": {
+    "gsd-planner": "opus",
+    "gsd-plan-checker": "opus",
+    "gsd-verifier": "opus",
+    "gsd-code-reviewer": "opus",
+    "gsd-executor": "sonnet"
   }
 }

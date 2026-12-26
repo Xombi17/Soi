@@ -20,6 +20,7 @@ Do this before any other work, in every new session.
 1. `docs/SPEC.md`: the only spec.
 2. `.planning/workstreams/<workstream>/ROADMAP.md` and `STATE.md`: your phases and where you stopped.
 3. `handover.md`: notes from the others.
+4. The `CLAUDE.md` inside each of your folders: what is true there right now.
 
 ## 3. Boundaries
 
@@ -50,7 +51,35 @@ Do this before any other work, in every new session.
 - Quotes and bookings accept only the team's allowlisted QR codes and sellers.
 - Do not claim something works until you have run it.
 
-## 7. Comments and writing
+## 7. Models
+
+| Work | Model |
+| --- | --- |
+| Planning, design decisions, review of finished work | Opus (the main session) |
+| Writing code and tests, running commands, fixing review findings | Sonnet 5.6 (subagents) |
+
+- Start the session on Opus (`/model opus`).
+- Hand execution to a subagent with `model: sonnet`, with the plan, the folders it may edit and the "done means" check. This instruction is the user's explicit request to use subagents for execution.
+- Opus reviews the diff and runs the check before calling the work done. A subagent's report is not proof.
+- GSD reads the same split from `.planning/config.json`.
+
+## 8. Commit and hand over (required)
+
+After every finished task, and before ending a session:
+
+1. Commit your work and push your branch. Small commits, one per task. Never leave finished work uncommitted.
+2. Update your section of `handover.md`: done, in progress, next step, blockers, what others can now use.
+3. Update your folder's `CLAUDE.md`, and your workstream's `STATE.md`.
+
+A new session must be able to continue from these files alone.
+
+## 9. Keeping context fresh
+
+- Each folder's `CLAUDE.md` holds current facts only: how to run and test it, decisions made, addresses or URLs, known traps. Replace stale lines; do not append a diary. Keep it under 60 lines.
+- History goes in git, progress in `STATE.md`, messages to others in `handover.md`.
+- If a fact affects everyone, propose a change to the root files in a separate small pull request.
+
+## 10. Comments and writing
 
 - Comment only what the code cannot say: why, not what. No narration or banner comments.
 - Do not reformat or rename code outside your task.

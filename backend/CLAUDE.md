@@ -1,0 +1,59 @@
+# backend (Varad)
+
+Next.js API-only app. Spec 3.3 and 4.2. All routes of 3.3 work on the mock chain: health, quote, settle, order, booking (status, terms, evidence, dispute).
+
+Current facts only. Replace stale lines. Under 60 lines.
+
+## Run and test
+From the repo root, `pnpm --filter @ethcm/backend <script>`:
+- `dev`, `start`: port 3001. `build` before `start`.
+- `typecheck`, `test` (vitest), `build`.
+- `backend/scripts/smoke.sh` after `build`: every route on mock and the memory store, on its own server and free port. `smoke.sh URL` only sends requests to a running mock server that allows the demo QR and seller.
+- Do not run `build` at the same time as `typecheck` or `dev`: it writes `.next`.
+- Redis check, from `backend/`: `node --env-file=.env.local scripts/check-redis.mjs` (the user runs it; agents never read `.env.local`).
+
+## Decisions
+- Routes reach the chain only through `getChain()` (`lib/chain`). Interface in `types.ts`, mock in `mock.ts`, Optimism in `live.ts` (live booking throws until phase 4). Chain amounts are bigint; wire types come from `@ethcm/api`.
+- Money on the wire is a decimal string, never a float.
+- Fail with `ApiException(code, message)` and return `errorResponse(e)` (`lib/errors.ts`). Unknown errors are sent as a generic CHAIN_ERROR 500.
+- Unknown errors and CHAIN_ERROR `ApiException`s are logged: name, message, stack and causes, URLs replaced by `[url]`. Put the underlying error in `cause`. Never log a raw error object.
+- QR parsing is a STUB in `lib/qr.ts` (`parseQr`). Swap in `@ethcm/qr` there when Shreysh's parser is merged.
+- CORS is set in `next.config.ts` for `/api/:path*`.
+- Routes: wrap in `route()` and parse bodies with `readJson(req, zodSchema, code)` (`lib/http.ts`). There is no BAD_REQUEST code: quote answers BAD_QR, settle TX_NOT_FOUND, booking routes NOT_ALLOWED.
+- State goes through `getStore()` (`lib/store`): Upstash Redis when both `UPSTASH_REDIS_REST_*` are set, else memory (`mock` only). Upstash database `ethchiangmai`, ap-southeast-1, eviction off.
+- Redis keys start `<mode>:<chainId>:<treasury contract>:`. Values are JSON; the client has `automaticDeserialization: false`, keep it so.
+- The Redis client retries, so a SET NX can succeed and still answer false: read back where that matters (settle lock).
+- Rate limit (`lib/rate-limit.ts`), per address per minute: quote 20, booking 10, evidence 10, then BUSY 429. Address is the first `x-forwarded-for`, hashed; none means one shared bucket.
+- `VERCEL_ENV=production` with `CHAIN_MODE` unset throws. Settle has `maxDuration` 120 s, below the 150 s lock: keep it so.
+- `ALLOWED_QR_OR_WALLETS`: comma-separated PromptPay proxy ids (as in tag 29) and 0x sellers. Empty allows nothing.
+- `thbPerUsdc` is the mid-market rate; the 40 bps spread is applied to `tokenAmount`, not to the rate.
+- Settle (`lib/settle.ts`) takes status from the chain, never the store. `payout:<orderId>` is SET NX with no expiry: keep it so.
+- Booking (`lib/booking.ts`): terms are written once and served as stored; `termsHash` covers those bytes. Kept until 90 days after the complaint window.
+- Evidence: 20 per booking, one SET NX slot each, so parallel requests cannot pass the limit. Text is keyed by its hash and never overwritten. `GET .../evidence?e=<hash>` (not in spec 3.3) serves it to jurors.
+- Dispute: accepts only the exact evidence URI this server returned. It does not check on-chain status: the contract does.
+- Links use `PUBLIC_API_URL`, else the origin of `req.url`.
+- Validate ids from the URL with `bytes32` before they go into a store key.
+
+## Mock chain
+- The first `verifyPayment` for an order counts as its payment (no wallet). A repeat must match it.
+- A zero tx hash (`0x00..00`) always gives TX_NOT_FOUND: use it to drive failure screens.
+- One tx hash cannot pay two orders.
+- `setBooking(id, booking)` exists on the mock type only, not on `ChainClient`; `getChain()` returns `ChainClient`.
+- Contract addresses are fake (`0x11..11`, `0x22..22`). Chain ids 10 and 42161.
+- Over HTTP a booking always reads `none`: users send offer and accept from their wallets.
+
+## Addresses and URLs
+Local: http://localhost:3001. Not deployed.
+
+## Traps
+- `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change.
+- Live health checks the RPC chain and that the address has code, not the operator's role or gas, nor Redis. The log says why it failed.
+- Live has never run against a deployed contract. `lib/chain/treasury-abi.ts` copies spec 3.1 until `@ethcm/contracts` exists.
+- Mock chain state lives in one process even with Redis: a restart loses it and Vercel instances do not share it.
+- With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
+- `x-forwarded-for` is trusted: Vercel sets it, but behind another host a client can dodge the rate limit.
+- Tests use `test/fake-upstash.ts` (no network). Route tests that POST often need their own `x-forwarded-for`.
+- `next start` puts `localhost` in `req.url`, whatever host the client used. A client on another device needs `PUBLIC_API_URL` set, or its links will not open. Not checked on Vercel.
+- Anyone who knows a booking id (public on chain) can post evidence and use up its 20 places. There is no auth.
+- `FRONTEND_ORIGIN` is read at build time. Changing it needs a rebuild.
+- `agentRules` and `experimental.agentUpgrade` are off in `next.config.ts`; with them on, `next dev` writes `backend/AGENTS.md`.

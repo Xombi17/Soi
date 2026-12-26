@@ -1,0 +1,574 @@
+// The live client against a fake RPC: no network and no real keys.
+import type { Hex } from "@ethcm/api";
+import {
+  custom,
+  decodeFunctionData,
+  encodeAbiParameters,
+  encodeEventTopics,
+  encodeFunctionResult,
+  getAddress,
+  keccak256,
+  parseAbiParameters,
+  parseTransaction,
+  recoverTransactionAddress,
+  toHex,
+  zeroAddress,
+} from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getChain } from "@/lib/chain";
+import { createLiveChain } from "@/lib/chain/live";
+import { TREASURY_ABI } from "@/lib/chain/treasury-abi";
+import type { ExpectedPayment } from "@/lib/chain/types";
+import { createQuote } from "@/lib/quote";
+import { settleOrder } from "@/lib/settle";
+import { createMemoryStore } from "@/lib/store/memory";
+
+import { DEMO_PROXY, qrPayload } from "./qr-payload";
+
+const TREASURY = getAddress(`0x${"7a".repeat(20)}`);
+const OTHER_CONTRACT = getAddress(`0x${"9b".repeat(20)}`);
+const PAYER = "0x000000000000000000000000000000000000dEaD";
+const PAY_TX: Hex = `0x${"ab".repeat(32)}`;
+
+const NONE = 0;
+const PAID = 1;
+const PROCESSING = 2;
+const SETTLED = 3;
+
+const PAYMENT: ExpectedPayment = {
+  orderId: `0x${"11".repeat(32)}`,
+  payer: PAYER,
+  qrCommitment: `0x${"22".repeat(32)}`,
+  thbSatang: 10_000n,
+  tokenAmount: 2_970_415n,
+};
+
+type Order = {
+  status: number;
+  payer: Hex;
+  tokenAmount: bigint;
+  /** While above 0, reads still show `before`. */
+  lag: number;
+  before: number;
+};
+
+type Sent = { hash: Hex; nonce: number; name: string; args: readonly unknown[]; raw: Hex };
+
+const rpcError = (code: number, message: string) => Object.assign(new Error(message), { code });
+
+function fakeRpc() {
+  const state = {
+    chainId: 10,
+    block: 100,
+    nonce: 7,
+    orders: new Map<string, Order>(),
+    receipts: new Map<string, object>(),
+    /** Every `eth_sendRawTransaction`, refused ones too. */
+    sent: [] as Sent[],
+    calls: [] as string[],
+    /** Methods that fail as an unreachable RPC does; "*" is all of them. */
+    failing: new Set<string>(),
+    /** Messages the node refuses the next sends with. */
+    refusals: [] as string[],
+    mine: "success" as "success" | "reverted" | "never",
+    lag: 0,
+  };
+
+  function order(id: Hex): Order {
+    let found = state.orders.get(id);
+    if (!found) {
+      found = { status: NONE, payer: zeroAddress, tokenAmount: 0n, lag: 0, before: NONE };
+      state.orders.set(id, found);
+    }
+    return found;
+  }
+
+  function receipt(hash: Hex, status: "success" | "reverted", logs: { address: Hex }[] = []) {
+    const at = {
+      blockHash: keccak256(toHex("block")),
+      blockNumber: toHex(state.block),
+      transactionHash: hash,
+      transactionIndex: "0x0",
+    };
+    state.receipts.set(hash, {
+      ...at,
+      from: PAYER,
+      to: TREASURY,
+      contractAddress: null,
+      cumulativeGasUsed: "0x1",
+      gasUsed: "0x1",
+      effectiveGasPrice: "0x1",
+      logsBloom: `0x${"00".repeat(256)}`,
+      status: status === "success" ? "0x1" : "0x0",
+      type: "0x2",
+      logs: logs.map((log, i) => ({ ...at, ...log, logIndex: toHex(i), removed: false })),
+    });
+  }
+
+  /** The payer's `payPromptPay`, as the chain records it. */
+  function pay(
+    payment: ExpectedPayment,
+    { hash = PAY_TX, from = TREASURY, status = "success" as "success" | "reverted" } = {},
+  ) {
+    const { orderId, payer, qrCommitment, thbSatang, tokenAmount } = payment;
+    receipt(hash, status, [
+      {
+        address: from.toLowerCase() as Hex,
+        topics: encodeEventTopics({
+          abi: TREASURY_ABI,
+          eventName: "PaymentReceived",
+          args: { orderId, payer },
+        }),
+        data: encodeAbiParameters(parseAbiParameters("bytes32, uint256, uint256, uint256"), [
+          qrCommitment,
+          thbSatang,
+          tokenAmount,
+          1_800_000_600n,
+        ]),
+      } as { address: Hex },
+    ]);
+    Object.assign(order(orderId), { status: PAID, payer, tokenAmount });
+  }
+
+  function call(data: Hex): { result: Hex; apply: () => void } {
+    const { functionName, args } = decodeFunctionData({ abi: TREASURY_ABI, data });
+    const found = order(args[0] as Hex);
+    if (functionName === "orders") {
+      const status = found.lag > 0 ? found.before : found.status;
+      if (found.lag > 0) found.lag--;
+      return {
+        result: encodeFunctionResult({
+          abi: TREASURY_ABI,
+          functionName: "orders",
+          result: [found.payer, found.tokenAmount, 1_800_000_600n, 0n, status],
+        }),
+        apply: () => {},
+      };
+    }
+    const [from, to] =
+      functionName === "markProcessing" ? [PAID, PROCESSING] : [PROCESSING, SETTLED];
+    if (found.status !== from) throw rpcError(3, "execution reverted");
+    return {
+      result: "0x",
+      apply: () => Object.assign(found, { before: from, status: to, lag: state.lag }),
+    };
+  }
+
+  async function request({ method, params = [] }: { method: string; params?: unknown[] }) {
+    state.calls.push(method);
+    if (state.failing.has("*") || state.failing.has(method)) throw new Error("fetch failed");
+
+    switch (method) {
+      case "eth_chainId":
+        return toHex(state.chainId);
+      case "eth_blockNumber":
+        return toHex(state.block);
+      case "eth_getTransactionReceipt":
+        return state.receipts.get(params[0] as string) ?? null;
+      case "eth_getTransactionCount":
+        expect(params[1]).toBe("pending");
+        return toHex(state.nonce);
+      case "eth_call": {
+        const [{ data, to }] = params as [{ data: Hex; to: Hex }];
+        expect(getAddress(to)).toBe(TREASURY);
+        return call(data).result;
+      }
+      case "eth_getBlockByNumber":
+        return {
+          number: toHex(state.block),
+          hash: keccak256(toHex("block")),
+          baseFeePerGas: "0x64",
+          timestamp: "0x1",
+          transactions: [],
+        };
+      case "eth_maxPriorityFeePerGas":
+        return "0x1";
+      case "eth_estimateGas":
+        return "0x186a0";
+      case "eth_sendRawTransaction": {
+        const raw = params[0] as Hex;
+        const tx = parseTransaction(raw);
+        const { functionName, args } = decodeFunctionData({ abi: TREASURY_ABI, data: tx.data! });
+        const hash = keccak256(raw);
+        state.sent.push({ hash, raw, nonce: tx.nonce!, name: functionName, args: args! });
+
+        const refusal = state.refusals.shift();
+        if (refusal) {
+          state.nonce++;
+          throw rpcError(-32000, refusal);
+        }
+        state.nonce++;
+        if (state.mine === "never") return hash;
+        if (state.mine === "success") call(tx.data!).apply();
+        receipt(hash, state.mine);
+        state.block++;
+        return hash;
+      }
+      default:
+        throw rpcError(-32601, "method not found");
+    }
+  }
+
+  return {
+    state,
+    order,
+    pay,
+    transport: custom({ request }),
+  };
+}
+
+/** Runs the fake clock until `promise` ends. */
+async function drive<T>(promise: Promise<T>): Promise<T> {
+  let done = false;
+  const ended = promise.finally(() => {
+    done = true;
+  });
+  ended.catch(() => {});
+  for (let i = 0; !done && i < 2_000; i++) await vi.advanceTimersByTimeAsync(100);
+  return ended;
+}
+
+const operatorKey = generatePrivateKey();
+const operator = privateKeyToAccount(operatorKey).address;
+
+function setup() {
+  const rpc = fakeRpc();
+  const chain = createLiveChain({ transport: rpc.transport });
+  const { treasury } = chain;
+  return { ...rpc, chain, treasury };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubEnv("TREASURY_ADDRESS", TREASURY);
+  vi.stubEnv("TREASURY_CHAIN_ID", undefined);
+  vi.stubEnv("OPTIMISM_RPC_URL", "http://rpc.invalid");
+  vi.stubEnv("OPERATOR_KEY", operatorKey);
+  vi.stubEnv("QUOTE_SIGNER_KEY", generatePrivateKey());
+});
+
+afterEach(() => {
+  delete (globalThis as { ethcmLiveChain?: unknown }).ethcmLiveChain;
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+const NOT_FOUND = { code: "TX_NOT_FOUND" };
+const CHAIN_ERROR = { code: "CHAIN_ERROR" };
+
+describe("settings", () => {
+  it.each(["TREASURY_ADDRESS", "OPTIMISM_RPC_URL", "OPERATOR_KEY"])("needs %s", (name) => {
+    vi.stubEnv(name, "");
+    expect(() => createLiveChain()).toThrow(`${name} is required`);
+  });
+
+  it.each([
+    ["TREASURY_ADDRESS", "0xnot-an-address"],
+    ["TREASURY_ADDRESS", zeroAddress],
+    ["TREASURY_CHAIN_ID", "8453"],
+    ["OPTIMISM_RPC_URL", "wss://secret-key.invalid"],
+    ["OPERATOR_KEY", "0xdeadbeef"],
+  ])("names an invalid %s without repeating it", (name, value) => {
+    vi.stubEnv(name, value);
+    let message = "";
+    try {
+      createLiveChain();
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain(name);
+    expect(message).not.toContain(value);
+  });
+
+  it("refuses the quote signer's key as the operator key", () => {
+    vi.stubEnv("QUOTE_SIGNER_KEY", `0x${operatorKey.slice(2).toUpperCase()}`);
+    expect(() => createLiveChain()).toThrow("OPERATOR_KEY must differ from QUOTE_SIGNER_KEY");
+  });
+
+  it("is on OP Mainnet unless TREASURY_CHAIN_ID says Sepolia", () => {
+    expect(createLiveChain().treasury).toMatchObject({ chainId: 10, contract: TREASURY });
+    vi.stubEnv("TREASURY_CHAIN_ID", "11155420");
+    expect(createLiveChain().treasury.chainId).toBe(11155420);
+  });
+
+  it("is what getChain() gives in live mode", () => {
+    vi.stubEnv("CHAIN_MODE", "live");
+    const chain = getChain();
+    expect(chain.mode).toBe("live");
+    expect(chain.treasury.contract).toBe(TREASURY);
+    expect(getChain()).toBe(chain);
+  });
+});
+
+describe("verifyPayment", () => {
+  const verify = (t: ReturnType<typeof setup>, expected = PAYMENT) =>
+    drive(t.treasury.verifyPayment(PAY_TX, expected));
+
+  it("accepts the exact payment, and again when repeated", async () => {
+    const t = setup();
+    t.pay(PAYMENT);
+    await expect(verify(t)).resolves.toBeUndefined();
+    await expect(verify(t)).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["orderId", `0x${"33".repeat(32)}`],
+    ["payer", "0x000000000000000000000000000000000000bEEF"],
+    ["qrCommitment", `0x${"44".repeat(32)}`],
+    ["thbSatang", 10_001n],
+    ["tokenAmount", 2_970_414n],
+  ])("rejects a payment with another %s", async (field, value) => {
+    const t = setup();
+    t.pay({ ...PAYMENT, [field]: value });
+    await expect(verify(t)).rejects.toMatchObject(NOT_FOUND);
+  });
+
+  it("rejects the right event from another contract", async () => {
+    const t = setup();
+    t.pay(PAYMENT, { from: OTHER_CONTRACT });
+    await expect(verify(t)).rejects.toMatchObject(NOT_FOUND);
+  });
+
+  it("rejects a reverted tx", async () => {
+    const t = setup();
+    t.pay(PAYMENT, { status: "reverted" });
+    await expect(verify(t)).rejects.toMatchObject(NOT_FOUND);
+  });
+
+  it("waits 20 s for the receipt, then says TX_NOT_FOUND", async () => {
+    const t = setup();
+    let code: string | undefined;
+    t.treasury.verifyPayment(PAY_TX, PAYMENT).catch((e: { code: string }) => {
+      code = e.code;
+    });
+    await vi.advanceTimersByTimeAsync(19_000);
+    expect(code).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(code).toBe("TX_NOT_FOUND");
+  });
+
+  it("accepts a payment mined while it waits", async () => {
+    const t = setup();
+    const result = t.treasury.verifyPayment(PAY_TX, PAYMENT);
+    await vi.advanceTimersByTimeAsync(5_000);
+    t.pay(PAYMENT);
+    t.state.block++;
+    await expect(drive(result)).resolves.toBeUndefined();
+  });
+
+  it.each(["*", "eth_getTransactionReceipt"])(
+    "says CHAIN_ERROR, not TX_NOT_FOUND, when %s fails",
+    async (method) => {
+      const t = setup();
+      t.pay(PAYMENT);
+      t.state.failing.add(method);
+      await expect(verify(t)).rejects.toMatchObject(CHAIN_ERROR);
+    },
+  );
+});
+
+describe("getOrder", () => {
+  it.each(["none", "paid", "processing", "settled", "refunded"].entries().toArray())(
+    "reads status %i as %s",
+    async (value, status) => {
+      const t = setup();
+      Object.assign(t.order(PAYMENT.orderId), { status: value, payer: PAYER, tokenAmount: 5n });
+      await expect(drive(t.treasury.getOrder(PAYMENT.orderId))).resolves.toEqual({
+        payer: PAYER,
+        tokenAmount: 5n,
+        refundableAt: 1_800_000_600,
+        processingAt: 0,
+        status,
+      });
+    },
+  );
+
+  it("says CHAIN_ERROR for an unknown status", async () => {
+    const t = setup();
+    t.order(PAYMENT.orderId).status = 5;
+    await expect(drive(t.treasury.getOrder(PAYMENT.orderId))).rejects.toMatchObject(CHAIN_ERROR);
+  });
+
+  it("says CHAIN_ERROR when the RPC is down, keeping the cause", async () => {
+    const t = setup();
+    t.state.failing.add("*");
+    await expect(drive(t.treasury.getOrder(PAYMENT.orderId))).rejects.toMatchObject({
+      code: "CHAIN_ERROR",
+      message: "could not read the order",
+      cause: expect.any(Error),
+    });
+  });
+});
+
+describe("operator writes", () => {
+  const REF_HASH: Hex = `0x${"55".repeat(32)}`;
+
+  function paid() {
+    const t = setup();
+    t.pay(PAYMENT);
+    return t;
+  }
+  const mark = (t: ReturnType<typeof setup>) => drive(t.treasury.markProcessing(PAYMENT.orderId));
+
+  it("sends markProcessing as the operator and resolves once it is mined", async () => {
+    const t = paid();
+    const hash = await mark(t);
+
+    expect(t.state.sent).toHaveLength(1);
+    const [tx] = t.state.sent;
+    expect(tx).toMatchObject({ hash, nonce: 7, name: "markProcessing" });
+    expect(tx!.args).toEqual([PAYMENT.orderId]);
+    expect(parseTransaction(tx!.raw)).toMatchObject({ chainId: 10, to: TREASURY.toLowerCase() });
+    expect(
+      await recoverTransactionAddress({ serializedTransaction: tx!.raw as `0x02${string}` }),
+    ).toBe(operator);
+    expect(t.order(PAYMENT.orderId).status).toBe(PROCESSING);
+    // Replacement detection would hand back another order's tx on the same nonce.
+    expect(t.state.calls).not.toContain("eth_getTransactionByHash");
+  });
+
+  it("sends recordSettlement with the transfer ref hash", async () => {
+    const t = paid();
+    await mark(t);
+    await drive(t.treasury.recordSettlement(PAYMENT.orderId, REF_HASH));
+    expect(t.state.sent[1]).toMatchObject({ name: "recordSettlement", nonce: 8 });
+    expect(t.state.sent[1]!.args).toEqual([PAYMENT.orderId, REF_HASH]);
+    expect(t.order(PAYMENT.orderId).status).toBe(SETTLED);
+  });
+
+  it("sends nothing when the call would revert", async () => {
+    const t = setup();
+    await expect(mark(t)).rejects.toMatchObject(CHAIN_ERROR);
+    expect(t.state.sent).toHaveLength(0);
+  });
+
+  it("fails when the tx reverts on chain", async () => {
+    const t = paid();
+    t.state.mine = "reverted";
+    await expect(mark(t)).rejects.toMatchObject({
+      code: "CHAIN_ERROR",
+      message: "markProcessing reverted",
+    });
+    expect(t.state.sent).toHaveLength(1);
+  });
+
+  it("gives up after 30 s without a receipt, having sent once", async () => {
+    const t = paid();
+    t.state.mine = "never";
+    let failure: unknown;
+    t.treasury.markProcessing(PAYMENT.orderId).catch((e: unknown) => {
+      failure = e;
+    });
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(failure).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(failure).toMatchObject(CHAIN_ERROR);
+    expect(t.state.sent).toHaveLength(1);
+  });
+
+  it.each(["nonce too low", "replacement transaction underpriced", "already known"])(
+    "sends again with a fresh nonce on '%s'",
+    async (message) => {
+      const t = paid();
+      t.state.refusals.push(message);
+      const hash = await mark(t);
+      expect(hash).toBe(t.state.sent[1]!.hash);
+      expect(t.state.sent.map((tx) => tx.nonce)).toEqual([7, 8]);
+    },
+  );
+
+  it("stops after 3 nonce clashes", async () => {
+    const t = paid();
+    t.state.refusals.push("nonce too low", "nonce too low", "nonce too low", "nonce too low");
+    await expect(mark(t)).rejects.toMatchObject(CHAIN_ERROR);
+    expect(t.state.sent).toHaveLength(3);
+  });
+
+  it("does not send again for another refusal", async () => {
+    const t = paid();
+    t.state.refusals.push("insufficient funds for gas * price + value");
+    await expect(mark(t)).rejects.toMatchObject(CHAIN_ERROR);
+    expect(t.state.sent).toHaveLength(1);
+  });
+
+  it("does not send again when the send gets no answer", async () => {
+    const t = paid();
+    t.state.failing.add("eth_sendRawTransaction");
+    await expect(mark(t)).rejects.toMatchObject(CHAIN_ERROR);
+    expect(t.state.calls.filter((m) => m === "eth_sendRawTransaction")).toHaveLength(1);
+  });
+
+  it("resolves only once reads show the new status", async () => {
+    const t = paid();
+    t.state.lag = 4;
+    await mark(t);
+    expect(t.order(PAYMENT.orderId).lag).toBe(0);
+    await expect(drive(t.treasury.getOrder(PAYMENT.orderId))).resolves.toMatchObject({
+      status: "processing",
+    });
+  });
+
+  it("fails if reads never show the new status", async () => {
+    const t = paid();
+    t.state.lag = 1_000;
+    await expect(mark(t)).rejects.toMatchObject(CHAIN_ERROR);
+    expect(t.state.sent).toHaveLength(1);
+  });
+});
+
+describe("booking", () => {
+  it("is not implemented in live mode", async () => {
+    const { chain } = setup();
+    await expect(chain.booking.getBooking(PAYMENT.orderId)).rejects.toMatchObject(CHAIN_ERROR);
+    await expect(chain.booking.arbitrationCost("0x")).rejects.toMatchObject(CHAIN_ERROR);
+  });
+});
+
+describe("settleOrder on the live client", () => {
+  async function quoted() {
+    vi.stubEnv("ALLOWED_QR_OR_WALLETS", DEMO_PROXY);
+    const t = setup();
+    const clock = { t: 1_800_000_000 };
+    const now = () => clock.t;
+    const deps = { chain: t.chain, store: createMemoryStore({ now }), now };
+    const { quote } = await createQuote(
+      { ...deps, rate: async () => ({ thbPerUsdc: "33.80", source: "coinbase", spreadBps: 40 }) },
+      { qrPayload: qrPayload(), thbAmount: "100", payer: PAYER },
+    );
+    const payment: ExpectedPayment = {
+      orderId: quote.orderId,
+      payer: quote.payer,
+      qrCommitment: quote.qrCommitment,
+      thbSatang: BigInt(quote.thbSatang),
+      tokenAmount: BigInt(quote.tokenAmount),
+    };
+    const settle = () => drive(settleOrder(deps, { orderId: quote.orderId, txHash: PAY_TX }));
+    return { ...t, clock, payment, settle };
+  }
+
+  it("takes a paid order to settled, sending each tx once", async () => {
+    const t = await quoted();
+    t.pay(t.payment);
+    t.state.lag = 2;
+
+    const res = await t.settle();
+
+    expect(res).toMatchObject({
+      status: "settled",
+      receipt: { ref: "DEMO-0001", thb: "100.00", txHash: PAY_TX },
+    });
+    expect(t.state.sent.map((tx) => tx.name)).toEqual(["markProcessing", "recordSettlement"]);
+    expect(t.state.sent[1]!.args).toEqual([t.payment.orderId, res.receipt!.transRefHash]);
+    expect(await t.settle()).toEqual(res);
+    expect(t.state.sent).toHaveLength(2);
+  });
+
+  it("does not call an order expired while the RPC is down", async () => {
+    const t = await quoted();
+    t.clock.t += 3_600;
+    t.state.failing.add("*");
+    await expect(t.settle()).rejects.toMatchObject(CHAIN_ERROR);
+  });
+});
