@@ -5,6 +5,8 @@ created: 2026-12-26
 
 # Project State
 
+**New addresses, 27 Dec 06:55:** mysoi.vercel.app and mysoi-api.vercel.app are live; the old site redirects, the old API still serves. Open: root `README.md` and `docs/` still name the old addresses, which work.
+
 **Release, 27 Dec 06:24:** PRs #94 and #98 put the website policy fix (Google login, MetaMask phone relay) on `main`, and `DATA_ENCRYPTION_KEY` is set on the live API. Soi is submitted on Devfolio. Open: save a traveller check and finish a Google login on the live site, MetaMask on a real phone, video and code links on Devfolio.
 
 **Local accounts acceptance** · Firebase-shaped Google sign-in tokens are checked with local RSA keys. Account deletion is tested through the Redis adapter against fake Upstash, and account CORS preflights are checked on a built local API. A real Google sign-in through the browser and deletion on deployed Redis remain open. `AUTH_REQUIRED` stays off for the rollout.
