@@ -30,7 +30,7 @@ function Bank() {
   const verified = slip?.provider === "kbank" && slip.mode === "sandbox" && slip.sandbox === true
     && slip.verified === true && slip.amountMatches === true && slip.amountThb === "1.00";
   return (
-    <section>
+    <section id="bank-sandbox">
       <span className={styles.tag}>01 / KBank sandbox</span>
       <h2>Verify a sample slip</h2>
       <p>This checks a separate test slip against the bank’s sandbox. It cannot prove a shop was paid.</p>

@@ -38,3 +38,14 @@ test("bad or refusing storage never crashes", () => {
   clearScanned();
   assert.equal(readScanned(), undefined);
 });
+
+test("the original QR survives reload separately from the demo shop and is cleared with the scan", () => {
+  install();
+  const switched = { payload: "demo shop", satang: 2000n, originalPayload: "original QR" };
+  saveScanned(switched);
+  assert.deepEqual(readScanned(), switched);
+  clearScanned();
+  assert.equal(readScanned(), undefined);
+  saveScanned({ payload: "new scan", satang: null });
+  assert.equal(readScanned()?.originalPayload, undefined);
+});
