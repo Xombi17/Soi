@@ -7,10 +7,10 @@ created: 2026-12-26
 
 ## Current Position
 
-**Status:** All five phases done on testnet
+**Status:** All five phases done on testnet; phase 5 verified (`05-UAT.md`, 6 of 6)
 **Current Phase:** 5
 **Last Activity:** 2026-12-26
-**Last Activity Description:** dispute 261 ruled 1 and paid out, read back through the deployed API; site deployed from `main` at `90366d7`, on demo data; bank sandbox research brief added at `.planning/workstreams/backend/BANK-SANDBOX-BRIEF.md` (experimental code reverted)
+**Last Activity Description:** dispute 261 ruled 1 and paid out, read back through the deployed API; site deployed from `main` at `90366d7`, on demo data; optional bank sandbox integrated locally on `varad`. Typecheck and build passed, 613 tests and 23 smoke checks passed. KBank OAuth and TESTREF001 verified live directly and through the backend (1.00 THB). SCB needs app credentials and a sandbox slip for authenticated verification. See backend/README.md. Default offline, payouts always simulated. No deployment.
 
 ## Progress
 
@@ -19,7 +19,7 @@ created: 2026-12-26
 
 ## Session Continuity
 
-**Stopped At:** phase 4 done. Dispute 262 ruled 2 at 20:36: payer refunded. Piyush ran the agent on testnet: dispute 265, filed 20:17 (`origin/piyush`), ruling open; check it and close 05-02. Team view: `.planning/CHECKLIST.md`
+**Stopped At:** nothing left to build. Open: the ruling and payout of dispute 265. The KBank/SCB sandbox work was dropped twice (Varad, 26 Dec, 21:04): do not add it again. Team view: `.planning/CHECKLIST.md`
 **Resume File:** .planning/workstreams/backend/phases/04-booking-routes-on-arbitrum-evidence-ruling-poller/04-02-SUMMARY.md
 
 **Decided 26 Dec, 19:10 (Varad):** the website stays on demo data, no real testnet payments from the app for now. Piyush runs everything on chain: give him the commands, not Varad. First one: `booking-testnet.mjs refund`, a third dispute meant to show a refund (260 ruled 0 and executed; 261 voted 1).

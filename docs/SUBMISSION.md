@@ -1,6 +1,6 @@
 # Devfolio submission draft — Soi
 
-Draft updated 26 Dec 2026, 20:50 (+07).  
+Draft updated 26 Dec 2026, 21:00 (+07).
 Open items before submitting: add the video URL; if dispute 265 has ruled, replace its row with the final ruling and payout. The demo script is in [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
 
 ## Form fields
@@ -39,14 +39,14 @@ This is a hackathon prototype, **not registered or licensed**, and cannot launch
 
 ### Four real Kleros cases on Court 8 (Arbitrum Sepolia)
 
-These are actual disputes filed against our deployed `ProtectedBooking` contract, not mock data. We ran both test wallets (payer and seller) in these demonstrations; the jurors, Kleros keeper and the contract determined and executed the outcomes.
+These are actual disputes filed against our deployed `ProtectedBooking` contract, not mock data. We ran both test wallets (payer and seller) in these demonstrations; Kleros and the contract determined and executed the outcomes. Disputes 260, 261 and 262 were decided in **Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes**.
 
 | Dispute | How it was filed | Final ruling | What the contract paid |
 | --- | --- | --- | --- |
-| **260** | Contract-level test booking (0.10 USDC) | **0** — no jury decision | Seller 0.10 USDC, payer 0 |
+| **260** | Contract-level test booking (0.10 USDC) | **0** — AI juror voted to refuse (evidence had no booking terms) | Seller 0.10 USDC, payer 0 |
 | **261** | Live backend API (1.00 USDC); claim had no proof | **1** — seller wins | Seller 1.00 USDC, payer 0 |
 | **262** | Refund path (0.10 USDC); claim + seller statement confirmed non-delivery | **2** — refund the payer | Seller 0, payer 0.10 USDC |
-| **265** | Autonomous agent's 1.00 USDC booking; report said service not delivered | **Pending at 26 Dec 20:46 +07** — update with the final ruling when available | 1.00 USDC per ruling (0/1 seller, 2 payer, 3 split) |
+| **265** | Autonomous agent's 1.00 USDC booking; report said service not delivered | **Pending at 26 Dec 20:56 +07** — update with the final ruling when available | 1.00 USDC per ruling (0/1 seller, 2 payer, 3 split) |
 
 - 262 ruling tx: `0x8e97e5cef5faf02c850fee986d0c959d601037ee621db370e75dffafc06598e2`
 - 261 ruling tx: `0xae7aee96051c1447cea7d48126b249890a57d100b124a5de16621c2612f4da13`
@@ -67,7 +67,7 @@ Every transaction it signs is guarded to Arbitrum Sepolia (chain 421614), three 
 
 - **Smart contracts:** Solidity 0.8.28, Foundry, OpenZeppelin 5.6.1 and `@kleros/kleros-v2-contracts` 2.0.0-rc.2. `PromptPayTreasury` (EIP-712, optional EIP-2612 permit fallback, role controls, pause) and `ProtectedBooking` (3-word `extraData` with dispute kit 1, constructor-registered labelled dispute template, non-reverting idempotent `rule()`, exact `bookings` getter and `BookingStatusChanged` events). **55 Foundry tests** (27 + 28) pass.
 - **Shared packages:** `@ethcm/contracts` exposes `addresses.json`, generated ABIs (sync checked) and EIP-712 helpers, with **12 tests**; `@ethcm/qr` parses PromptPay EMVCo QR payloads; `@ethcm/api` defines wire types.
-- **Backend:** Next.js API-only app with quote signing, idempotent settlement, Redis locks, rate limits, allowlists, booking routes, evidence URIs, dispute transaction building and ruling polling. **557 backend tests** pass. Deployed on Vercel (testnet live).
+- **Backend:** Next.js API-only app with quote signing, idempotent settlement, Redis locks, rate limits, allowlists, booking routes, evidence URIs, dispute transaction building and ruling polling. **579 backend tests** pass. Deployed on Vercel (testnet live).
 - **Agent:** deterministic Node/viem script with a strict per-transaction guard; **39 offline tests** pass.
 - **Frontend:** Next.js / React / wagmi / viem app in the Soi visual language, covering wallet, scan, pay, receipts, refunds, booking lifecycle and dispute evidence. Hosted site runs in demo mode so judges can try it without a wallet or funds.
 - **Read-only flow monitor:** static page reading both testnet RPCs (`eth_call`, `eth_getLogs`, `eth_blockNumber`) with state maps, live dispute periods, config checks and transaction links. No wallet or writes.
@@ -75,7 +75,7 @@ Every transaction it signs is guarded to Arbitrum Sepolia (chain 421614), three 
 ### On-chain evidence and links
 
 - `PromptPayTreasury`: `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0` (Optimism Sepolia, chain 11155420). Live API settlements reached `Settled`; refund-after-timer, refund-during-Processing revert and refund-after-timeout were verified on-chain.
-- `ProtectedBooking`: `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` (Arbitrum Sepolia, chain 421614). Kleros Court 8, 3 jurors, classic dispute kit 1, template 216.
+- `ProtectedBooking`: `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` (Arbitrum Sepolia, chain 421614). Kleros Court 8, minimum 3 jurors, classic dispute kit 1, template 216; in disputes 260–262, Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes.
 - Flow monitor locally: `python3 -m http.server 4173 --bind 127.0.0.1` → `http://127.0.0.1:4173/blockchain/flow-gui/`.
 - Full deployment transactions, test results and evidence: `blockchain/README.md`, `shared/contracts/addresses.json`, and `docs/DEMO_SCRIPT.md`.
 
