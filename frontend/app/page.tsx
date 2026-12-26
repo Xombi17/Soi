@@ -41,7 +41,6 @@ export default function Landing() {
           </section>
 
           <section className="band how" id="how">
-            <Reveal><h2>How it works<Dot /></h2></Reveal>
             <HowTabs />
           </section>
 
