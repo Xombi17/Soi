@@ -4,7 +4,15 @@ pragma solidity ^0.8.24;
 import {IArbitrableV2} from "@kleros/kleros-v2-contracts/arbitration/interfaces/IArbitrableV2.sol";
 
 interface IProtectedBooking is IArbitrableV2 {
-    enum Status { None, Offered, Accepted, Released, Disputed, Ruled, Refunded }
+    enum Status {
+        None,
+        Offered,
+        Accepted,
+        Released,
+        Disputed,
+        Ruled,
+        Refunded
+    }
 
     event Ruled(bytes32 indexed bookingId, uint256 ruling, uint256 sellerPaid, uint256 payerPaid);
 

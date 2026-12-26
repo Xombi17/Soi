@@ -70,11 +70,7 @@ contract PromptPayTreasuryTest is Test {
         });
     }
 
-    function _quoteNow(bytes32 orderId, uint256 tokenAmount)
-        internal
-        view
-        returns (IPromptPayTreasury.Quote memory)
-    {
+    function _quoteNow(bytes32 orderId, uint256 tokenAmount) internal view returns (IPromptPayTreasury.Quote memory) {
         return _quote(orderId, tokenAmount, block.timestamp + 120);
     }
 
@@ -85,26 +81,14 @@ contract PromptPayTreasuryTest is Test {
     function _domainSeparator() internal view returns (bytes32) {
         return keccak256(
             abi.encode(
-                DOMAIN_TYPEHASH,
-                keccak256("PromptPayTreasury"),
-                keccak256("1"),
-                block.chainid,
-                address(promptPay)
+                DOMAIN_TYPEHASH, keccak256("PromptPayTreasury"), keccak256("1"), block.chainid, address(promptPay)
             )
         );
     }
 
     function _quoteDigest(IPromptPayTreasury.Quote memory q) internal view returns (bytes32) {
         bytes32 structHash = keccak256(
-            abi.encode(
-                QUOTE_TYPEHASH,
-                q.orderId,
-                q.payer,
-                q.qrCommitment,
-                q.thbSatang,
-                q.tokenAmount,
-                q.expiry
-            )
+            abi.encode(QUOTE_TYPEHASH, q.orderId, q.payer, q.qrCommitment, q.thbSatang, q.tokenAmount, q.expiry)
         );
         return MessageHashUtils.toTypedDataHash(_domainSeparator(), structHash);
     }
@@ -120,25 +104,10 @@ contract PromptPayTreasuryTest is Test {
         returns (IPromptPayTreasury.Permit memory)
     {
         address owner = vm.addr(pk);
-        bytes32 domain = keccak256(
-            abi.encode(
-                DOMAIN_TYPEHASH,
-                keccak256("USD Coin"),
-                keccak256("1"),
-                block.chainid,
-                address(usdc)
-            )
-        );
-        bytes32 structHash = keccak256(
-            abi.encode(
-                PERMIT_TYPEHASH,
-                owner,
-                address(promptPay),
-                value,
-                usdc.nonces(owner),
-                deadline
-            )
-        );
+        bytes32 domain =
+            keccak256(abi.encode(DOMAIN_TYPEHASH, keccak256("USD Coin"), keccak256("1"), block.chainid, address(usdc)));
+        bytes32 structHash =
+            keccak256(abi.encode(PERMIT_TYPEHASH, owner, address(promptPay), value, usdc.nonces(owner), deadline));
         bytes32 digest = MessageHashUtils.toTypedDataHash(domain, structHash);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, digest);
         return IPromptPayTreasury.Permit(deadline, v, r, s);
@@ -273,7 +242,7 @@ contract PromptPayTreasuryTest is Test {
     function test_refundByStrangerReverts() public {
         bytes32 orderId = keccak256("stranger-refund");
         _payWithApproval(_quoteNow(orderId, 1_000_000));
-        (, , uint64 refundableAt,,) = promptPay.orders(orderId);
+        (,, uint64 refundableAt,,) = promptPay.orders(orderId);
         vm.warp(refundableAt);
 
         vm.prank(stranger);
@@ -287,7 +256,7 @@ contract PromptPayTreasuryTest is Test {
         uint256 amount = 1_000_000;
         _payWithApproval(_quoteNow(orderId, amount));
         uint256 payerBalanceAfterPay = usdc.balanceOf(payer);
-        (, , uint64 refundableAt,,) = promptPay.orders(orderId);
+        (,, uint64 refundableAt,,) = promptPay.orders(orderId);
         vm.warp(refundableAt);
 
         vm.expectEmit(true, true, false, true, address(promptPay));
@@ -319,7 +288,7 @@ contract PromptPayTreasuryTest is Test {
         _payWithApproval(_quoteNow(orderId, amount));
         vm.prank(operator);
         promptPay.markProcessing(orderId);
-        (, , , uint64 processingAt,) = promptPay.orders(orderId);
+        (,,, uint64 processingAt,) = promptPay.orders(orderId);
 
         vm.warp(uint256(processingAt) + PROCESSING_TIMEOUT);
         vm.prank(payer);
@@ -336,7 +305,7 @@ contract PromptPayTreasuryTest is Test {
     function test_settleAfterRefundReverts() public {
         bytes32 orderId = keccak256("settle-after-refund");
         _payWithApproval(_quoteNow(orderId, 1_000_000));
-        (, , uint64 refundableAt,,) = promptPay.orders(orderId);
+        (,, uint64 refundableAt,,) = promptPay.orders(orderId);
         vm.warp(refundableAt);
         vm.prank(payer);
         promptPay.refund(orderId);
@@ -371,8 +340,13 @@ contract PromptPayTreasuryTest is Test {
         IPromptPayTreasury.Quote memory q = _quoteNow(orderId, amount);
         _payWithApproval(q);
 
-        (address orderPayer, uint256 tokenAmount, uint64 refundableAt, uint64 processingAt, IPromptPayTreasury.Status status) =
-            promptPay.orders(orderId);
+        (
+            address orderPayer,
+            uint256 tokenAmount,
+            uint64 refundableAt,
+            uint64 processingAt,
+            IPromptPayTreasury.Status status
+        ) = promptPay.orders(orderId);
         assertEq(orderPayer, payer);
         assertEq(tokenAmount, amount);
         assertEq(uint256(refundableAt), block.timestamp + REFUND_DELAY);
@@ -397,14 +371,7 @@ contract PromptPayTreasuryTest is Test {
         _approvePayer();
 
         vm.expectEmit(true, true, false, true, address(promptPay));
-        emit PaymentReceived(
-            orderId,
-            payer,
-            q.qrCommitment,
-            q.thbSatang,
-            amount,
-            block.timestamp + REFUND_DELAY
-        );
+        emit PaymentReceived(orderId, payer, q.qrCommitment, q.thbSatang, amount, block.timestamp + REFUND_DELAY);
         vm.prank(payer);
         promptPay.payPromptPay(q, _signWith(QUOTE_SIGNER_PK, q), _noPermit());
     }
@@ -512,7 +479,7 @@ contract PromptPayTreasuryTest is Test {
         vm.expectRevert();
         promptPay.payPromptPay(blockedQuote, _signWith(QUOTE_SIGNER_PK, blockedQuote), _noPermit());
 
-        (, , uint64 refundableAt,,) = promptPay.orders(firstId);
+        (,, uint64 refundableAt,,) = promptPay.orders(firstId);
         vm.warp(refundableAt);
         vm.prank(payer);
         promptPay.refund(firstId);

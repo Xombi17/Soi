@@ -2,7 +2,13 @@
 pragma solidity ^0.8.24;
 
 interface IPromptPayTreasury {
-    enum Status { None, Paid, Processing, Settled, Refunded }
+    enum Status {
+        None,
+        Paid,
+        Processing,
+        Settled,
+        Refunded
+    }
 
     struct Quote {
         bytes32 orderId;

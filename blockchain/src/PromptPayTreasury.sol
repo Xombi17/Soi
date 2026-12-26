@@ -82,15 +82,7 @@ contract PromptPayTreasury is IPromptPayTreasury, EIP712, Ownable, Pausable, Ree
         require(q.thbSatang > 0, "zero thb");
 
         bytes32 structHash = keccak256(
-            abi.encode(
-                QUOTE_TYPEHASH,
-                q.orderId,
-                q.payer,
-                q.qrCommitment,
-                q.thbSatang,
-                q.tokenAmount,
-                q.expiry
-            )
+            abi.encode(QUOTE_TYPEHASH, q.orderId, q.payer, q.qrCommitment, q.thbSatang, q.tokenAmount, q.expiry)
         );
         require(ECDSA.recover(_hashTypedDataV4(structHash), sig) == quoteSigner, "bad signature");
 
@@ -102,9 +94,9 @@ contract PromptPayTreasury is IPromptPayTreasury, EIP712, Ownable, Pausable, Ree
         order.status = Status.Paid;
 
         if (p.deadline != 0) {
-            try IERC20Permit(address(usdc)).permit(
-                msg.sender, address(this), q.tokenAmount, p.deadline, p.v, p.r, p.s
-            ) {} catch {}
+            try IERC20Permit(address(usdc))
+                .permit(msg.sender, address(this), q.tokenAmount, p.deadline, p.v, p.r, p.s) {}
+                catch {}
         }
         usdc.safeTransferFrom(msg.sender, address(this), q.tokenAmount);
 
@@ -138,11 +130,8 @@ contract PromptPayTreasury is IPromptPayTreasury, EIP712, Ownable, Pausable, Ree
         require(unsettled, "not refundable");
 
         bool payerAllowed = msg.sender == order.payer
-            && (
-                (status == Status.Paid && block.timestamp >= order.refundableAt)
-                    || (status == Status.Processing
-                        && block.timestamp > uint256(order.processingAt) + processingTimeout)
-            );
+            && ((status == Status.Paid && block.timestamp >= order.refundableAt)
+                || (status == Status.Processing && block.timestamp > uint256(order.processingAt) + processingTimeout));
         bool operatorAllowed = msg.sender == operator && unsettled;
         require(payerAllowed || operatorAllowed, "not authorized");
 
