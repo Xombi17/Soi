@@ -56,6 +56,8 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Shreysh: the accounts API is built and pushed on `varad` (27 Dec, 01:55), not deployed.** `/api/me` and `/api/me/traveller-check` answer exactly as in `07-FRONTEND.md`, section 4. To build against it, run the backend on port 3001 with `FIREBASE_PROJECT_ID=soi-chiangmai CHAIN_MODE=mock`, and add `AUTH_REQUIRED=on` to see the refusals. Import `ACCOUNT_ERROR_CODES` and `Account` from `@ethcm/api`.
+
 - **Shreysh, please start on this now (27 Dec, 01:45): login on the frontend.** Everything is in `.planning/workstreams/backend/phases/07-accounts/07-FRONTEND.md`: Firebase settings, screens, order of the flow, API shapes and MetaMask. First merge `origin/varad` into your branch; six files conflict and your layout wins. I build the backend at the same time and stay out of `frontend/`. The API shapes will not move without telling you.
 - **Everyone: agreed (Varad, 27 Dec): quote, booking and the seller agent need a login.** New answers: 401 `UNAUTHENTICATED` and 403 `EMAIL_NOT_VERIFIED`. The switch (`AUTH_REQUIRED`) goes on once Shreysh's login screens are live, not before, or the site stops working. **Piyush:** scripts that create quotes or bookings, and the Kleros agent, will then need `AGENT_API_KEY`; ask Varad for it.
 - **Everyone:** `pnpm-workspace.yaml` now refuses one install script (`protobufjs`), so that adding MetaMask's package does not break `pnpm install`.

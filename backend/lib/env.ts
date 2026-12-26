@@ -24,7 +24,7 @@ export function bookingMode(): ChainMode {
   return raw ? parseMode("BOOKING_MODE", raw) : chainMode();
 }
 
-/** Login on the three routes of spec 3.3 waits until all three people agree. */
+/** Off until the login screens are live: switched on earlier, the site could not quote or book. */
 export function authRequired(): boolean {
   const raw = process.env.AUTH_REQUIRED;
   if (!raw || raw === "off") return false;
