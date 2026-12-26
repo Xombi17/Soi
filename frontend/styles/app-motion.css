@@ -1,12 +1,16 @@
 /* Micro-interactions for the app screens. This file can load before globals.css, so every
    override here is more specific than the rule it changes. */
 
-/* Toast */
-.toast-region { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + var(--s3)); display: flex; justify-content: center; padding-inline: var(--s3); pointer-events: none; }
+/* Toast and offline line: one column under the header, so neither covers the other. */
+.top-region { position: fixed; z-index: 10; left: 0; right: 0; top: calc(env(safe-area-inset-top) + var(--bar) + var(--s2)); display: flex; flex-direction: column; align-items: center; padding-inline: var(--s3); pointer-events: none; }
+.toast-region { display: flex; justify-content: center; max-width: 100%; }
+.offline { display: flex; align-items: center; gap: 0.625rem; margin-bottom: var(--s2); padding: 0.625rem 1rem; border-radius: var(--round); background: var(--persimmon); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); font-size: 0.9375rem; font-weight: 700; line-height: 1.3; view-transition-name: offline; }
+.offline > .icon { width: 1.25rem; height: 1.25rem; }
+::view-transition-group(offline) { z-index: 4; }
 .toast { display: flex; align-items: center; gap: 0.625rem; max-width: 100%; padding: 0.75rem 1.125rem; border-radius: 99rem; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 1.5px var(--paper); font-weight: 700; line-height: 1.25; transition: opacity var(--hover), transform var(--drop) var(--ease), visibility var(--drop); }
 .toast > .icon { width: 1.25rem; height: 1.25rem; }
-.toast[data-open="false"] { opacity: 0; transform: translateY(0.75rem); visibility: hidden; }
-@starting-style { .toast[data-open="true"] { opacity: 0; transform: translateY(0.75rem); } }
+.toast[data-open="false"] { opacity: 0; transform: translateY(-0.75rem); visibility: hidden; }
+@starting-style { .toast[data-open="true"] { opacity: 0; transform: translateY(-0.75rem); } }
 /* Keeps the toast above the pages while one screen slides into the next. */
 .toast-region:has([data-open="true"]) { view-transition-name: toast; }
 ::view-transition-group(toast) { z-index: 4; }

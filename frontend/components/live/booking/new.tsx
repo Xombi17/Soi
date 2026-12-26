@@ -23,7 +23,7 @@ const PICTURES = { cooking, scooter, tour: passes };
 const MIN_ETH = parseEther("0.0002");
 
 export default function NewBooking() {
-  return <Suspense fallback={<Screen><Bar title="Review" back="/bookings" here="bookings" /></Screen>}><Choose /></Suspense>;
+  return <Suspense fallback={<Screen><Bar title="Review" back="/bookings" here="bookings" /><main><h1 className="sr">Review booking</h1></main></Screen>}><Choose /></Suspense>;
 }
 
 function Choose() {

@@ -9,7 +9,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 - [x] **Phase 1: App scaffold, `shared/api` types, `ChainClient` and mock, `/api/health`** - 14:00-15:00
 - [x] **Phase 2: All routes on the mock client: quote, settle, order, booking, dispute; rate; receipts; allowlist** - 15:00-18:30
 - [x] **Phase 3: Real Optimism client, settle sequence, Redis lock, deploy to Vercel** - 18:30-22:30
-- [ ] **Phase 4: Booking routes on Arbitrum, evidence, ruling poller** - 22:30-03:00
+- [x] **Phase 4: Booking routes on Arbitrum, evidence, ruling poller** - 22:30-03:00
 - [ ] **Phase 5: Retry and failure states, then agent script** - 03:00-05:00
 
 ## Phase Details
@@ -44,7 +44,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Success Criteria** (what must be TRUE):
   1. dispute tx confirmed; ruling shows
 **Window**: 22:30-03:00
-**Plans**: 3 (04-01, then 04-03: need nothing from others; 04-02 last: needs Piyush's contract)
+**Plans**: 3, all done on testnet
 
 ### Phase 5: Retry and failure states, then agent script
 **Goal**: Retry and failure states, then agent script

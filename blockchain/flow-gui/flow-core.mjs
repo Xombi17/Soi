@@ -7,9 +7,11 @@ export const CHAINS = {
     flow: "Quick Pay",
     chainName: "Optimism Sepolia",
     chainId: 11155420,
-    rpc: "https://sepolia.optimism.io",
+    rpcs: ["https://sepolia.optimism.io", "https://optimism-sepolia-rpc.publicnode.com"],
     contract: "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0",
     deployBlock: 53236130,
+    // About ten minutes of blocks, refetched on every poll.
+    overlapBlocks: 300,
     usdc: "0x5fd84259d66Cd46123540766Be93DFE6D43130D7",
     explorer: "https://sepolia-optimism.etherscan.io",
     topics: {
@@ -40,9 +42,10 @@ export const CHAINS = {
     flow: "Protected Booking",
     chainName: "Arbitrum Sepolia",
     chainId: 421614,
-    rpc: "https://sepolia-rollup.arbitrum.io/rpc",
+    rpcs: ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com"],
     contract: "0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e",
     deployBlock: 341183149,
+    overlapBlocks: 2400,
     usdc: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
     explorer: "https://sepolia.arbiscan.io",
     topics: {
@@ -60,6 +63,9 @@ export const CHAINS = {
       maxAmount: "0xd40dc870",
       bookings: "0xbbacc187",
       disputeToBooking: "0x90bfa13d",
+      // KlerosCore views, called on config.arbitrator.
+      disputes: "0x564a565d",
+      currentRuling: "0x1c3db16d",
     },
     expected: {
       arbitrator: "0xe8442307d36e9bf6ab27f1a009f95ce8e11c3479",
@@ -67,12 +73,15 @@ export const CHAINS = {
       courtId: 8n,
       minJurors: 3n,
       templateId: 216n,
+      kit: 1,
       maxAmount: 5000000n,
     },
   },
 };
 
 const BLOCK_TIME_CACHE = new Map();
+// Catches anything the overlap missed.
+const FULL_LOAD_EVERY_MS = 5 * 60 * 1000;
 
 function hexQty(value) {
   return "0x" + BigInt(value).toString(16);
@@ -145,7 +154,7 @@ function decodeBookingsResult(data) {
 
 let rpcSequence = 0;
 
-export async function rpcCall(rpcUrl, method, params = [], timeoutMs = 15000) {
+export async function rpcCall(rpcUrl, method, params = [], timeoutMs = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -165,8 +174,15 @@ export async function rpcCall(rpcUrl, method, params = [], timeoutMs = 15000) {
   }
 }
 
-async function ethCall(chain, data) {
-  return rpcCall(chain.rpc, "eth_call", [{ to: chain.contract, data }, "latest"]);
+async function ethCall(url, to, data) {
+  return rpcCall(url, "eth_call", [{ to, data }, "latest"]);
+}
+
+export function formatUnits(raw, decimals) {
+  const value = BigInt(raw);
+  const base = 10n ** BigInt(decimals);
+  const fraction = (value % base).toString().padStart(decimals, "0");
+  return `${value / base}.${fraction.replace(/0+$/, "").padEnd(2, "0")}`;
 }
 
 function sortLogs(logs) {
@@ -188,6 +204,7 @@ export function parseQuickPayLogs(chain, logs) {
     const logIndex = Number(BigInt(log.logIndex));
     const positionKey = blockNumber * 100000 + logIndex;
     const txHash = log.transactionHash;
+    const stamp = { blockNumber, blockHash: log.blockHash, txHash, timestamp: log.blockTimestamp ? Number(log.blockTimestamp) : null };
     const base = {
       flowKey: "quickPay",
       flow: "Quick Pay",
@@ -195,7 +212,7 @@ export function parseQuickPayLogs(chain, logs) {
       blockNumber,
       logIndex,
       positionKey,
-      txHash,
+      ...stamp,
     };
 
     const touch = (orderId) => {
@@ -238,7 +255,7 @@ export function parseQuickPayLogs(chain, logs) {
       order.lastBlock = blockNumber;
       order.lastTxHash = txHash;
       order.positionKey = positionKey;
-      order.history.push({ type: "payment", status: 1, blockNumber, txHash });
+      order.history.push({ type: "payment", status: 1, ...stamp });
       reached.quote = true;
       reached.paid = true;
       transitions.pay = true;
@@ -260,7 +277,7 @@ export function parseQuickPayLogs(chain, logs) {
       order.lastBlock = blockNumber;
       order.lastTxHash = txHash;
       order.positionKey = positionKey;
-      order.history.push({ type: "processing", status: 2, blockNumber, txHash });
+      order.history.push({ type: "processing", status: 2, ...stamp });
       reached.processing = true;
       transitions.mark = true;
       events.push({ ...base, type: "processing", label: "Processing started", orderId });
@@ -275,7 +292,7 @@ export function parseQuickPayLogs(chain, logs) {
       order.lastBlock = blockNumber;
       order.lastTxHash = txHash;
       order.positionKey = positionKey;
-      order.history.push({ type: "settled", status: 3, blockNumber, txHash });
+      order.history.push({ type: "settled", status: 3, ...stamp });
       reached.settled = true;
       transitions.settle = true;
       events.push({
@@ -298,7 +315,7 @@ export function parseQuickPayLogs(chain, logs) {
       order.lastBlock = blockNumber;
       order.lastTxHash = txHash;
       order.positionKey = positionKey;
-      order.history.push({ type: "refunded", status: 4, blockNumber, txHash });
+      order.history.push({ type: "refunded", status: 4, ...stamp });
       reached.refunded = true;
       if (previousStatus === 2) transitions.refundFromProcessing = true;
       else transitions.refundFromPaid = true;
@@ -335,6 +352,7 @@ export function parseBookingLogs(chain, logs) {
     const logIndex = Number(BigInt(log.logIndex));
     const positionKey = blockNumber * 100000 + logIndex;
     const txHash = log.transactionHash;
+    const stamp = { blockNumber, blockHash: log.blockHash, txHash, timestamp: log.blockTimestamp ? Number(log.blockTimestamp) : null };
     const base = {
       flowKey: "booking",
       flow: "Protected Booking",
@@ -342,7 +360,7 @@ export function parseBookingLogs(chain, logs) {
       blockNumber,
       logIndex,
       positionKey,
-      txHash,
+      ...stamp,
     };
 
     const touch = (bookingId) => {
@@ -383,7 +401,7 @@ export function parseBookingLogs(chain, logs) {
       booking.lastBlock = blockNumber;
       booking.lastTxHash = txHash;
       booking.positionKey = positionKey;
-      booking.history.push({ type: "status", status, blockNumber, txHash });
+      booking.history.push({ type: "status", status, ...stamp });
       if (status === 1) reached.offered = true;
       if (status === 2) {
         reached.accepted = true;
@@ -419,6 +437,8 @@ export function parseBookingLogs(chain, logs) {
       booking.sellerPaid = wordBig(log.data, 1);
       booking.payerPaid = wordBig(log.data, 2);
       booking.lastTxHash = txHash;
+      booking.ruledTxHash = txHash;
+      if (!booking.history.some((step) => step.status === 5)) booking.history.push({ type: "status", status: 5, ...stamp });
       events.push({
         ...base,
         type: "ruled",
@@ -456,6 +476,15 @@ export function parseBookingLogs(chain, logs) {
     }
   }
 
+  // dispute() emits the status change and DisputeRequest in one transaction, so no extra call is needed to link them.
+  for (const dispute of disputes) {
+    const booking = [...bookings.values()].find((item) =>
+      item.history.some((step) => step.status === 4 && step.txHash === dispute.txHash));
+    if (!booking) continue;
+    dispute.bookingId = dispute.event.bookingId = booking.bookingId;
+    booking.disputeId = dispute.disputeId;
+  }
+
   const bookingList = [...bookings.values()].sort((a, b) => b.positionKey - a.positionKey);
   const statusCounts = [0, 0, 0, 0, 0, 0, 0];
   for (const booking of bookingList) {
@@ -474,139 +503,181 @@ export function parseBookingLogs(chain, logs) {
   };
 }
 
-async function annotateTimestamps(chain, events) {
-  const blocks = [...new Set(events.map((event) => event.blockNumber))];
+async function annotateTimestamps(chain, url, items) {
+  const key = (item) => `${chain.chainId}#${item.blockNumber}#${item.blockHash ?? ""}`;
+  const missing = new Map(items.filter((item) => item.timestamp === null && !BLOCK_TIME_CACHE.has(key(item))).map((item) => [key(item), item.blockNumber]));
   await Promise.all(
-    blocks.map(async (blockNumber) => {
-      const key = `${chain.rpc}#${blockNumber}`;
-      if (BLOCK_TIME_CACHE.has(key)) return;
+    [...missing].map(async ([id, blockNumber]) => {
       try {
-        const block = await rpcCall(chain.rpc, "eth_getBlockByNumber", [hexQty(blockNumber), false], 10000);
-        BLOCK_TIME_CACHE.set(key, block ? Number(BigInt(block.timestamp)) : null);
+        const block = await rpcCall(url, "eth_getBlockByNumber", [hexQty(blockNumber), false]);
+        if (block) BLOCK_TIME_CACHE.set(id, Number(BigInt(block.timestamp)));
       } catch {
-        BLOCK_TIME_CACHE.set(key, null);
+        // A missing time is shown as such and asked for again on the next poll.
       }
     }),
   );
-  for (const event of events) {
-    event.timestamp = BLOCK_TIME_CACHE.get(`${chain.rpc}#${event.blockNumber}`) ?? null;
+  for (const item of items) item.timestamp ??= BLOCK_TIME_CACHE.get(key(item)) ?? null;
+}
+
+const missingOrigin = (parsed) =>
+  parsed.orders
+    ? parsed.orders.some((order) => order.payer === null)
+    : parsed.bookings.some((booking) => booking.history[0]?.status !== 1);
+
+// A public RPC can report a head from a node ahead of the one that answers eth_getLogs, so a log can turn up late.
+async function loadLogs(chain, url, parse, previous) {
+  const head = Number(BigInt(await rpcCall(url, "eth_blockNumber")));
+  const fetchRange = (from) =>
+    rpcCall(url, "eth_getLogs", [{ address: chain.contract, fromBlock: hexQty(from), toBlock: hexQty(head) }]);
+
+  // Logs from another provider are never merged in.
+  if (previous && previous.rpcUrl === url && head >= previous.blockNumber && Date.now() - previous.fullAt < FULL_LOAD_EVERY_MS) {
+    const from = Math.max(chain.deployBlock, previous.blockNumber - chain.overlapBlocks);
+    const fresh = await fetchRange(from);
+    const logs = [...previous.logs.filter((log) => Number(log.blockNumber) < from), ...fresh];
+    const parsed = parse(chain, logs);
+    if (!missingOrigin(parsed)) return { blockNumber: head, logs, parsed, fullAt: previous.fullAt };
   }
+  const logs = await fetchRange(chain.deployBlock);
+  return { blockNumber: head, logs, parsed: parse(chain, logs), fullAt: Date.now() };
 }
 
-export async function loadQuickPay(chain = CHAINS.quickPay) {
-  const [blockHex, logs, quoteSignerRaw, operatorRaw, treasuryRaw, refundDelayRaw, processingTimeoutRaw, usdcRaw] =
-    await Promise.all([
-      rpcCall(chain.rpc, "eth_blockNumber"),
-      rpcCall(chain.rpc, "eth_getLogs", [
-        { address: chain.contract, fromBlock: hexQty(chain.deployBlock), toBlock: "latest" },
-      ]),
-      ethCall(chain, chain.selectors.quoteSigner),
-      ethCall(chain, chain.selectors.operator),
-      ethCall(chain, chain.selectors.treasury),
-      ethCall(chain, chain.selectors.refundDelay),
-      ethCall(chain, chain.selectors.processingTimeout),
-      ethCall(chain, chain.selectors.usdc),
-    ]);
+// The whole load is retried on the next provider, so one snapshot comes from one provider.
+async function withFallback(chain, load) {
+  let failure;
+  for (const url of chain.rpcs) {
+    try {
+      const data = await load(url);
+      return { chain, rpcUrl: url, backup: url !== chain.rpcs[0], ...data, fetchedAt: Date.now() };
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
+}
 
-  const config = {
-    quoteSigner: asAddressResult(quoteSignerRaw),
-    operator: asAddressResult(operatorRaw),
-    treasury: asAddressResult(treasuryRaw),
-    refundDelay: asUintResult(refundDelayRaw),
-    processingTimeout: asUintResult(processingTimeoutRaw),
-    usdc: asAddressResult(usdcRaw),
-  };
-  const parsed = parseQuickPayLogs(chain, logs);
-  await annotateTimestamps(chain, parsed.events);
+export function loadQuickPay(chain = CHAINS.quickPay, previous = null, { full = false } = {}) {
+  return withFallback(chain, async (url) => {
+    const names = ["quoteSigner", "operator", "treasury", "refundDelay", "processingTimeout", "usdc"];
+    const [{ blockNumber, logs, fullAt, parsed }, ...raw] = await Promise.all([
+      loadLogs(chain, url, parseQuickPayLogs, full ? null : previous),
+      ...names.map((name) => ethCall(url, chain.contract, chain.selectors[name])),
+    ]);
+    const config = {
+      quoteSigner: asAddressResult(raw[0]),
+      operator: asAddressResult(raw[1]),
+      treasury: asAddressResult(raw[2]),
+      refundDelay: asUintResult(raw[3]),
+      processingTimeout: asUintResult(raw[4]),
+      usdc: asAddressResult(raw[5]),
+    };
+    await annotateTimestamps(chain, url, [...parsed.events, ...parsed.orders.flatMap((order) => order.history)]);
+    return { blockNumber, logs, fullAt, config, ...parsed };
+  });
+}
+
+export function decodeCourtStatus(disputeData, rulingData) {
+  if (!disputeData || disputeData.length < 2 + 5 * 64 || !rulingData || rulingData.length < 2 + 3 * 64) return null;
   return {
-    chain,
-    blockNumber: Number(BigInt(blockHex)),
-    config,
-    ...parsed,
-    fetchedAt: Date.now(),
+    courtId: Number(wordBig(disputeData, 0)),
+    period: Number(wordBig(disputeData, 2)),
+    ruled: wordBig(disputeData, 3) === 1n,
+    lastPeriodChange: Number(wordBig(disputeData, 4)),
+    ruling: Number(wordBig(rulingData, 0)),
+    tied: wordBig(rulingData, 1) === 1n,
   };
 }
 
-export async function loadBooking(chain = CHAINS.booking) {
-  const [blockHex, logs, arbitratorRaw, courtIdRaw, minJurorsRaw, templateIdRaw, extraDataRaw, usdcRaw, maxAmountRaw] =
-    await Promise.all([
-      rpcCall(chain.rpc, "eth_blockNumber"),
-      rpcCall(chain.rpc, "eth_getLogs", [
-        { address: chain.contract, fromBlock: hexQty(chain.deployBlock), toBlock: "latest" },
-      ]),
-      ethCall(chain, chain.selectors.arbitrator),
-      ethCall(chain, chain.selectors.courtId),
-      ethCall(chain, chain.selectors.minJurors),
-      ethCall(chain, chain.selectors.templateId),
-      ethCall(chain, chain.selectors.extraData),
-      ethCall(chain, chain.selectors.usdc),
-      ethCall(chain, chain.selectors.maxAmount),
+export const DISPUTE_PERIODS = ["Evidence", "Commit", "Vote", "Appeal", "Execution"];
+
+export function rulingWords(ruling) {
+  return (
+    ["no decision by the jurors, which pays the seller", "pay the seller", "refund the payer", "split between seller and payer"][ruling] ??
+    `unrecognised ruling ${ruling}`
+  );
+}
+
+export function disputeStory(court, booking) {
+  const paid =
+    booking && booking.sellerPaid !== null
+      ? ` Seller received ${formatUnits(booking.sellerPaid, 6)} USDC, payer ${formatUnits(booking.payerPaid, 6)} USDC.`
+      : "";
+  const final = court?.ruled ? court.ruling : booking?.status === 5 ? booking.ruling : null;
+  if (final === 0) return `Final ruling 0, no decision by the jurors: the seller is paid.${paid}`;
+  if (final !== null && final !== undefined) return `Final ruling: ${rulingWords(final)}.${paid}`;
+  if (!court) return "Court status unavailable.";
+  const current = `Current ruling${!court.tied && court.ruling === 0 ? " 0" : ""}, not final: ${court.tied ? "tied" : rulingWords(court.ruling)}.`;
+  const stages = [
+    "Waiting for evidence from both sides.",
+    "Jurors are committing sealed votes.",
+    "Jurors are revealing their votes.",
+    `Open to appeal. ${current}`,
+    `Voting is over, waiting to be executed. ${current}`,
+  ];
+  return stages[court.period] ?? "Court is at an unrecognised stage.";
+}
+
+export function loadBooking(chain = CHAINS.booking, previous = null, { full = false } = {}) {
+  return withFallback(chain, async (url) => {
+    const names = ["arbitrator", "courtId", "minJurors", "templateId", "extraData", "usdc", "maxAmount"];
+    const [{ blockNumber, logs, fullAt, parsed }, ...raw] = await Promise.all([
+      loadLogs(chain, url, parseBookingLogs, full ? null : previous),
+      ...names.map((name) => ethCall(url, chain.contract, chain.selectors[name])),
     ]);
+    const config = {
+      arbitrator: asAddressResult(raw[0]),
+      courtId: asUintResult(raw[1]),
+      minJurors: asUintResult(raw[2]),
+      templateId: asUintResult(raw[3]),
+      extraData: decodeExtraData(asBytesResult(raw[4])),
+      usdc: asAddressResult(raw[5]),
+      maxAmount: asUintResult(raw[6]),
+    };
 
-  const extraDataHex = asBytesResult(extraDataRaw);
-  const config = {
-    arbitrator: asAddressResult(arbitratorRaw),
-    courtId: asUintResult(courtIdRaw),
-    minJurors: asUintResult(minJurorsRaw),
-    templateId: asUintResult(templateIdRaw),
-    extraData: decodeExtraData(extraDataHex),
-    usdc: asAddressResult(usdcRaw),
-    maxAmount: asUintResult(maxAmountRaw),
-  };
-  const parsed = parseBookingLogs(chain, logs);
-
-  await Promise.all(
-    parsed.disputes.map(async (dispute) => {
-      try {
-        const result = await rpcCall(chain.rpc, "eth_call", [
-          { to: chain.contract, data: chain.selectors.disputeToBooking + padUint(dispute.disputeId) },
-          "latest",
-        ]);
-        const raw = "0x" + word(result, 0);
-        if (!/^0x0+$/.test(raw)) {
-          dispute.bookingId = raw.toLowerCase();
-          dispute.event.bookingId = dispute.bookingId;
-          const booking = parsed.bookings.find((item) => item.bookingId === dispute.bookingId);
-          if (booking) booking.disputeId = dispute.disputeId;
+    await Promise.all([
+      ...parsed.disputes.map(async (dispute) => {
+        const id = padUint(dispute.disputeId);
+        if (!dispute.bookingId) {
+          try {
+            const bookingId = "0x" + word(await ethCall(url, chain.contract, chain.selectors.disputeToBooking + id), 0);
+            if (!/^0x0+$/.test(bookingId)) {
+              dispute.bookingId = dispute.event.bookingId = bookingId.toLowerCase();
+              const booking = parsed.bookings.find((item) => item.bookingId === dispute.bookingId);
+              if (booking) booking.disputeId = dispute.disputeId;
+            }
+          } catch {
+            // The dispute is still listed from its log.
+          }
         }
-      } catch {
-        // Mapping is supplementary; the dispute request itself is already captured.
-      }
-    }),
-  );
+        try {
+          const [status, ruling] = await Promise.all([
+            ethCall(url, config.arbitrator, chain.selectors.disputes + id),
+            ethCall(url, config.arbitrator, chain.selectors.currentRuling + id),
+          ]);
+          dispute.court = decodeCourtStatus(status, ruling);
+        } catch {
+          dispute.court = null;
+        }
+      }),
+      ...parsed.bookings.slice(0, 10).map(async (booking) => {
+        try {
+          const detail = decodeBookingsResult(
+            await ethCall(url, chain.contract, chain.selectors.bookings + booking.bookingId.slice(2)),
+          );
+          for (const field of ["payer", "seller", "amount", "serviceTime", "acceptDeadline", "complaintWindow", "termsHash"]) {
+            booking[field] = detail[field];
+          }
+          if (detail.disputeId !== 0n) booking.disputeId = Number(detail.disputeId);
+          if (booking.ruling === null && detail.ruling !== 0n) booking.ruling = Number(detail.ruling);
+        } catch {
+          // Log-derived fields stay usable if a per-booking call fails.
+        }
+      }),
+    ]);
 
-  const detailTargets = parsed.bookings.slice(0, 10);
-  await Promise.all(
-    detailTargets.map(async (booking) => {
-      try {
-        const result = await rpcCall(chain.rpc, "eth_call", [
-          { to: chain.contract, data: chain.selectors.bookings + booking.bookingId.slice(2) },
-          "latest",
-        ]);
-        const detail = decodeBookingsResult(result);
-        booking.payer = detail.payer;
-        booking.seller = detail.seller;
-        booking.amount = detail.amount;
-        booking.serviceTime = detail.serviceTime;
-        booking.acceptDeadline = detail.acceptDeadline;
-        booking.complaintWindow = detail.complaintWindow;
-        booking.termsHash = detail.termsHash;
-        if (detail.disputeId !== 0n) booking.disputeId = Number(detail.disputeId);
-        if (booking.ruling === null && detail.ruling !== 0n) booking.ruling = Number(detail.ruling);
-      } catch {
-        // Log-derived fields stay usable if a per-booking call fails.
-      }
-    }),
-  );
-
-  await annotateTimestamps(chain, parsed.events);
-  return {
-    chain,
-    blockNumber: Number(BigInt(blockHex)),
-    config,
-    ...parsed,
-    fetchedAt: Date.now(),
-  };
+    await annotateTimestamps(chain, url, [...parsed.events, ...parsed.bookings.flatMap((booking) => booking.history)]);
+    return { blockNumber, logs, fullAt, config, ...parsed };
+  });
 }
 
 export async function loadAll() {

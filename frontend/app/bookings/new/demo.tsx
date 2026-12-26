@@ -17,7 +17,7 @@ import { canCover, format, payLabel, TOKENS, tokensFor } from "@/lib/tokens";
 const PICTURES = { cooking, scooter, tour: passes };
 
 export default function DemoNewBooking() {
-  return <Suspense fallback={<Screen><Bar title="Review booking" back="/bookings" here="bookings" /></Screen>}><Choose /></Suspense>;
+  return <Suspense fallback={<Screen><Bar title="Review booking" back="/bookings" here="bookings" /><main><h1 className="sr">Review booking</h1></main></Screen>}><Choose /></Suspense>;
 }
 
 function Choose() {

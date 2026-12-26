@@ -54,4 +54,5 @@ Shreysh's stream. Owns `frontend/, shared/qr/`. Full detail: `docs/SPEC.md` sect
 **Success Criteria** (what must be TRUE):
   1. no dead buttons
 **Window**: 03:00-05:00
-**Plans**: TBD
+**Plans**:
+  1. `05-01-PLAN.md`: audit and fixes. Left: ten minutes on a real phone.

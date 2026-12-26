@@ -1,65 +1,223 @@
-# ETHCHiangMAi: PromptPay PayFi
+# Soi (`ETHCHiangMAi`) — PromptPay PayFi & Protected Booking
 
-A user scans a Thai PromptPay QR code and pays in USDC on Optimism. In the hackathon build, the THB payout to the merchant is **simulated**.
+Scan a Thai PromptPay QR code and pay in USDC on Optimism, or escrow a Chiang Mai booking in USDC on Arbitrum with [Kleros](https://kleros.io/) v2 dispute resolution.
 
-Built for ETHChiangMai 2026. Spec: [docs/SPEC.md](docs/SPEC.md). Agents and people: start with [AGENTS.md](AGENTS.md)
+Built for **ETHChiangMai 2026** (PayFi & RWA main track; Kleros: Build the AI Economy track).
 
-## Folders
-
-| Folder | What goes in it | Deploys to |
+| Resource | URL | Status |
 | --- | --- | --- |
-| [frontend/](frontend/) | Mobile web app | Vercel |
-| [backend/](backend/) | Quote, settle and order API | Vercel (separate project) |
-| [blockchain/](blockchain/) | Smart contracts, tests, deploy scripts | Optimism, Arbitrum Sepolia |
-| [shared/](shared/) | QR parser, API types, ABIs, addresses | (used by the others) |
-| [agent/](agent/) | Agent demo script for the Kleros track | Runs locally |
-| [docs/](docs/) | Demo script and submission notes | |
+| **Web App (Website)** | https://ethchiangmai.vercel.app | Deployed on Vercel — **demo mode** (no wallet or funds required) |
+| **API** | https://ethchiangmai-api.vercel.app | Deployed on Vercel — **live on testnets** (Optimism Sepolia + Arbitrum Sepolia), simulated THB payouts |
+| **API Health** | https://ethchiangmai-api.vercel.app/api/health | JSON status (`ok`, `chain`, `contract`, `mode`) |
+| **Build Spec** | [docs/SPEC.md](docs/SPEC.md) | Frozen interfaces, states, and acceptance checks |
+| **Flow Monitor** | [blockchain/flow-gui/](blockchain/flow-gui/) | Local read-only dashboard reading both testnets via public RPC |
 
-## Branches
+> **Prototype notice:** All contracts are deployed on **testnets only** (Optimism Sepolia and Arbitrum Sepolia). No real money moves, and every THB merchant payout is **simulated**. See [Simulated vs. On-Chain & Legal Status](#simulated-vs-on-chain--legal-status).
 
-| Branch | Purpose |
-| --- | --- |
-| `main` | Stable code. Changes arrive only by pull request from `mergedTest` |
-| `mergedTest` | Combine and test everyone's work before it goes to `main` |
-| `piyush` | Piyush's work |
-| `shreysh` | Shreysh's work |
-| `varad` | Varad's work |
+---
 
-## Workflow
+## Products
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first commit.
+### Quick Pay (`PromptPayTreasury` — Optimism Sepolia)
 
-## Setup
+- Users scan or paste a Thai PromptPay EMVCo QR code (tag 29, currency `764` THB), validated on both client and server via [`@ethcm/qr`](shared/qr/).
+- The backend quotes a mid-market THB/USDC rate (Coinbase/CoinGecko, cached with a fallback) and applies a **40 bps (0.4%) spread** into `tokenAmount` (capped at `5 USDC`).
+- Quotes are EIP-712 signed by `quoteSigner` with a salted `qrCommitment` (`keccak256(salt, qrPayload)`) and expire within 2 minutes.
+- Optional EIP-2612 permit support falls back automatically to an existing ERC-20 allowance.
+- If the operator does not process or settle an order, the payer can call `refund(orderId)` on-chain after `refundDelay` (or after `processingTimeout` once `Processing`).
 
-Needs Node 24 (`.nvmrc`), pnpm 12 and [Foundry](https://getfoundry.sh). Each folder's README lists its environment variables.
+### Protected Booking (`ProtectedBooking` — Arbitrum Sepolia)
 
-## Smart contracts (testnet)
+- Tourists escrow bookings (tours, scooter rentals, rooms, classes; capped at `5 USDC`) in USDC on Arbitrum.
+- The seller must accept before `acceptDeadline` (`<= serviceTime`); otherwise the payer can cancel for a refund.
+- Once accepted, funds remain locked until the payer releases them or `serviceTime + complaintWindow` passes.
+- Within the complaint window, the payer can open a real **Kleros v2** dispute (Court `8` on Arbitrum Sepolia, 3 jurors, classic dispute kit `1`, fee `0.00081 ETH` paid by the payer).
+- Rulings execute directly on-chain: `0` or `1` pays the seller, `2` refunds the payer, and `3` splits 50/50.
 
-Testnet only. Mainnet is out of scope for now; no mainnet contracts are deployed.
+---
 
-| Contract | Network | Address | Deploy block |
+## Architecture & State Flows
+
+```mermaid
+flowchart LR
+  subgraph QP["Quick Pay (Optimism Sepolia)"]
+    Q0[None] -->|payPromptPay| Q1[Paid]
+    Q1 -->|markProcessing| Q2[Processing]
+    Q2 -->|"recordSettlement (USDC to treasury)"| Q3[Settled]
+    Q1 -->|"refund (payer after refundDelay / operator)"| Q4[Refunded]
+    Q2 -->|"refund (payer after processingTimeout / operator)"| Q4
+  end
+```
+
+```mermaid
+flowchart LR
+  subgraph PB["Protected Booking (Arbitrum Sepolia)"]
+    B0[None] -->|offer| B1[Offered]
+    B1 -->|accept| B2[Accepted]
+    B1 -->|"cancel (after acceptDeadline)"| B5[Refunded]
+    B2 -->|"release (payer / after complaintWindow)"| B3[Released]
+    B2 -->|"dispute (+ ETH arbitration fee)"| B4[Disputed]
+    B4 -->|"Kleros rule (0/1 seller, 2 payer, 3 split)"| B6[Ruled]
+  end
+```
+
+---
+
+## Repository Structure
+
+| Folder | Package / Stack | Purpose | Deploy Target |
 | --- | --- | --- | --- |
-| `PromptPayTreasury` | Optimism Sepolia (`11155420`) | `0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0` | `53236130` |
-| `ProtectedBooking` | Arbitrum Sepolia (`421614`) | `0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e` | `341183149` |
+| [`frontend/`](frontend/) | `frontend` (Next.js 16, React 19, wagmi, viem) | Landing page and mobile-first web app (Soi UI). Route map: [frontend/ROUTES.md](frontend/ROUTES.md) | Vercel (`ethchiangmai`) |
+| [`backend/`](backend/) | `@ethcm/backend` (Next.js API, viem, Upstash Redis, Zod) | Quote signing, idempotent settlement, booking terms/evidence/dispute API. Guide: [backend/README.md](backend/README.md) | Vercel (`ethchiangmai-api`) |
+| [`blockchain/`](blockchain/) | `@ethcm/blockchain` (Foundry, Solc 0.8.28, OZ 5.6.1, Kleros v2) | `PromptPayTreasury` and `ProtectedBooking` contracts, tests, deploy scripts, and read-only flow monitor. Guide: [blockchain/README.md](blockchain/README.md) | Optimism Sepolia, Arbitrum Sepolia |
+| [`shared/qr/`](shared/qr/) | `@ethcm/qr` (zero-dep TypeScript) | EMVCo PromptPay parser (tag 29, CRC-16, THB) shared by frontend and backend | Workspace package |
+| [`shared/api/`](shared/api/) | `@ethcm/api` (TypeScript types) | Spec §3.3 request/response wire types | Workspace package |
+| [`shared/contracts/`](shared/contracts/) | `@ethcm/contracts` (viem) | `addresses.json`, generated ABIs (`sync-abi.mjs`), and EIP-712 quote helpers | Workspace package |
+| [`agent/`](agent/) | TypeScript / n8n workflow | Kleros track agent artifacts (`n8n/tourist-concierge.ts`; standalone agent script not yet started) | Local / n8n |
+| [`docs/`](docs/) | Markdown | Build spec ([docs/SPEC.md](docs/SPEC.md)) and submission notes | — |
 
-Supporting addresses:
-- Optimism Sepolia USDC: `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`
-- Arbitrum Sepolia USDC: `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d`
-- KlerosCore (Arbitrum Sepolia, court 8, 3 jurors): `0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479`
-- DisputeTemplateRegistry (Arbitrum Sepolia): `0xe763d31Cb096B4bc7294012B78FC7F148324ebcb`; template ID `216`
-- Addresses, generated ABIs and EIP-712 helpers: [`shared/contracts/`](shared/contracts/) (`@ethcm/contracts`). Deploy and smoke tx hashes are in [`blockchain/README.md`](blockchain/README.md).
+---
 
-### What is tested
+## Smart Contracts (Testnet)
 
-- **55 Foundry tests pass** in `blockchain/`: 27 for `PromptPayTreasury` (EIP-712 quote signatures, optional permit fallback, refund rules, pause, operator/owner controls) and 28 for `ProtectedBooking` (offer/accept/release/cancel, dispute fee and caller checks, rulings 0–3, split rounding, duplicate ruling idempotency, template registration and 3-word `extraData`).
-- **12 `@ethcm/contracts` tests pass**: EIP-712 typehash/digest vector and signer recovery, addresses/checksum/ABI checks, deployed address resolution.
-- **Optimism Sepolia on-chain:** smoke payment reached `Settled` (txs in `blockchain/README.md`); refund timing checked on the live 60-second deployment — early refund reverted, refund after `refundDelay` succeeded, refund during `Processing` reverted, refund after `processingTimeout` succeeded. Team quote signer/operator keys and timeout were restored after the test.
-- **Arbitrum Sepolia on-chain:** smoke booking `0.1 USDC` completed offer → accept → release; Court 8 disputes `260` and `261` were created with evidence submitted (ruling pending at time of writing).
-- **Flow check GUI:** [`blockchain/flow-gui/`](blockchain/flow-gui/) is a read-only local blueprint dashboard that reads both testnets directly via public RPC and verifies live contract config/events (`eth_call`, `eth_getLogs`, `eth_blockNumber`; no wallet or writes). Run `python3 -m http.server 4173 --bind 127.0.0.1` from the repo root and open `http://127.0.0.1:4173/blockchain/flow-gui/`.
+Testnet deployments only. **No mainnet contracts are deployed.** Canonical addresses, deploy blocks, Kleros configuration, and generated ABIs live in [`shared/contracts/`](shared/contracts/) (`addresses.json`).
 
-### What is simulated
+| Contract | Network | Chain ID | Address | Deploy Block |
+| --- | --- | --- | --- | --- |
+| `PromptPayTreasury` | Optimism Sepolia | `11155420` | [`0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`](https://sepolia-optimism.etherscan.io/address/0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0) | `53236130` |
+| `ProtectedBooking` | Arbitrum Sepolia | `421614` | [`0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`](https://sepolia.arbiscan.io/address/0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e) | `341183149` |
 
-- **THB payout is simulated.** No merchant or bank is paid; the backend simulates the PromptPay payout and returns `SIMULATED: no money was sent` receipts with `DEMO-####` references.
-- **No real money or mainnet.** All contract calls above are on Optimism Sepolia and Arbitrum Sepolia; testnet USDC and testnet ETH only.
-- **Not simulated on-chain:** USDC custody, state transitions, refund rules, dispute fee forwarding and Kleros Court 8 rulings are real testnet contract behavior; a ruling moves escrowed USDC on Arbitrum Sepolia.
-- **Backend/frontend demo layer:** QR parsing/allowlist, quote signing/rates, simulated token payouts and receipt rendering happen off-chain; "pay with any token" is demo-only and contracts accept USDC only.
+Supporting testnet contracts and parameters:
+
+- **Optimism Sepolia USDC:** `0x5fd84259d66Cd46123540766Be93DFE6D43130D7` (`refundDelay`: `60s`, `processingTimeout`: `600s`, cap: `5 USDC`)
+- **Arbitrum Sepolia USDC:** `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d` (cap: `5 USDC`)
+- **KlerosCore (Arbitrum Sepolia, Court `8`, 3 jurors, dispute kit `1`):** `0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479`
+- **DisputeTemplateRegistry (Arbitrum Sepolia):** `0xe763d31Cb096B4bc7294012B78FC7F148324ebcb` (template ID `216`)
+- **EvidenceModule (Arbitrum Sepolia):** `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397`
+
+Full deployment transactions, smoke tests, and dispute hashes are documented in [blockchain/README.md](blockchain/README.md).
+
+---
+
+## API Overview
+
+Base URL: **`https://ethchiangmai-api.vercel.app`** (CORS allows `https://ethchiangmai.vercel.app` and `http://localhost:3000`).
+
+| Method & Path | Description |
+| --- | --- |
+| `GET /api/health` | Quick Pay chain ID, treasury contract address, mode (`mock` or `live`), and key/RPC check (`503` if misconfigured in live mode) |
+| `POST /api/quote` | Validate PromptPay QR against allowlist, fetch THB/USDC rate (+40 bps spread), return EIP-712 signed quote |
+| `POST /api/settle` | Idempotent settlement driven by on-chain order status (`markProcessing` -> simulated payout -> `recordSettlement`) |
+| `GET /api/order/:id` | Read order status (`quoted`, `paid`, `processing`, `settled`, `refunded`) and simulated receipt |
+| `POST /api/booking` | Create booking terms and return `bookingId`, `termsHash`, `termsUri`, and deadlines |
+| `GET /api/booking/:id` | Read booking status (`none` to `ruled`/`refunded`), `disputeId`, `ruling`, and tx hashes |
+| `GET /api/booking/:id/terms` | Exact bytes covered by `termsHash` |
+| `POST /api/booking/:id/evidence` | Store juror evidence JSON (up to 20 slots per booking) and return `evidenceUri` |
+| `POST /api/booking/:id/dispute` | Return arbitration cost, 3-word `extraData`, and unsigned `dispute` transaction for the payer's wallet |
+
+Money amounts are transmitted as **decimal strings** (never floats). Errors return `{ "error": { "code", "message" } }` using `BAD_QR`, `NOT_ALLOWED`, `QUOTE_EXPIRED`, `OVER_CAP`, `TX_NOT_FOUND`, `BUSY`, or `CHAIN_ERROR`. Rate limits per IP/minute: `quote` 20, `booking` 10, `evidence` 10. See [backend/README.md](backend/README.md) for payload details, evidence submission instructions, and retry semantics.
+
+---
+
+## Verification & On-Chain Evidence
+
+- **Smart contract tests:** **55 Foundry tests** pass in `blockchain/` (27 `PromptPayTreasury`, 28 `ProtectedBooking`) covering EIP-712 quote signatures, optional permit fallback, refund timing rules, pause and role controls, booking lifecycle, dispute fees, rulings `0–3`, split rounding, idempotency, template registration, and 3-word `extraData`.
+- **Shared contract tests:** **12 `@ethcm/contracts` tests** verify the EIP-712 typehash/digest vector, signer recovery, addresses/checksums, and ABI sync.
+- **Optimism Sepolia (on-chain):** Smoke payments and live-backend settlements reached `Settled` with USDC transferred to the treasury. Refund timing was verified on the 60-second test deployment (early refund reverted; refund after `refundDelay` succeeded; refund during `Processing` reverted; refund after `processingTimeout` succeeded), and team signer/operator keys and `600s` timeout were restored afterward.
+- **Arbitrum Sepolia (on-chain):** Smoke booking (`0.1 USDC`) completed `offer` -> `accept` -> `release`. Court `8` dispute `260` ruled `0` (seller paid `0.10 USDC`, payer `0.00`). Court `8` dispute `261`, filed through the live API, ruled `1`: the contract paid the seller the full `1 USDC` ([ruling tx](https://sepolia.arbiscan.io/tx/0xae7aee96051c1447cea7d48126b249890a57d100b124a5de16621c2612f4da13)), and `GET /api/booking/:id` shows it. Dispute `262` (a claim filed after the service time, with a non-delivery statement from the seller) is awaiting its ruling as of 26 Dec 2026, 19:55 (+07).
+- **Who played whom:** the team ran both the payer and the seller wallets in these test bookings. The jurors, the rulings and the payouts were Kleros and the contract, not us.
+- **Read-only Flow Monitor:** Serve [`blockchain/flow-gui/`](blockchain/flow-gui/) locally to inspect live contract config checks, state diagrams, dispute periods, and event timelines directly from public testnet RPCs (no wallet or writes):
+
+  ```bash
+  python3 -m http.server 4173 --bind 127.0.0.1
+  # Open http://127.0.0.1:4173/blockchain/flow-gui/
+  ```
+
+---
+
+## Simulated vs. On-Chain & Legal Status
+
+- **Real on-chain (testnets):** USDC custody and transfers, EIP-712 quote verification, state transitions, refund timing rules, arbitration fee forwarding, and Kleros Court `8` rulings that move escrowed testnet USDC.
+- **Simulated / demo layer:**
+  - **THB payouts are simulated.** No merchant or bank is paid. Receipts always display `SIMULATED: no money was sent` and sequential `DEMO-####` references, with no bank names, logos, or Mini-QR codes.
+  - **Hosted web app mode:** `https://ethchiangmai.vercel.app` runs in demo mode (in-memory fixtures). Live Quick Pay and Protected Booking flows are implemented behind `NEXT_PUBLIC_QUICKPAY=live` and `NEXT_PUBLIC_BOOKING=live`.
+  - **Token scope:** Smart contracts accept **USDC only**. "Pay with any token" and the in-app bridge/top-up exist only in demo mode.
+  - **Allowlist:** Quotes and bookings accept only allowlisted test QR proxy IDs and seller addresses.
+- **Trust model:** If the operator does nothing, the payer can reclaim escrowed funds after `refundDelay` (or `processingTimeout` once `Processing`) without permission. However, `PromptPayTreasury` cannot verify an off-chain bank transfer — `recordSettlement` releases USDC on the operator's call, leaving a public on-chain record rather than cryptographic proof of THB payout.
+- **Legal position:** This is a hackathon prototype for the use case of Thailand's [**TouristDigiPay**](https://www.sec.or.th/EN/Pages/Shortcut/TouristDigiPay.aspx) sandbox, in which SEC-licensed digital asset operators, together with e-money providers, convert foreign tourists' digital assets to baht for spending in Thailand. We are not a participant: this prototype is **not licensed or registered**, is not approved to operate, and must never be used to pay real merchants.
+
+### Comparison with WORPT
+
+Quick Pay explores a self-custodial, lower-spread PromptPay leg rather than cloning WORPT:
+
+| Dimension | Soi Prototype (Quick Pay) | WORPT |
+| --- | --- | --- |
+| Status | Testnet hackathon prototype (simulated THB payout) | Live for foreign tourists in the TouristDigiPay sandbox ([announcement, 26 Oct 2026](https://www.prnewswire.com/apac/news-releases/worpt-now-available-under-thailands-tourist-digipay-regulatory-sandbox-302919257.html)) |
+| Who runs it | A smart contract plus our operator; no licence | Waanx (SEC-licensed exchange and broker) and Wipay (e-money provider licensed by the Bank of Thailand) |
+| Where funds sit | In the user's own wallet until payment, then in the contract until settlement or refund | Deposited in the WORPT app, converted to a baht e-money balance |
+| Conversion cost | `0.4%` (`40 bps`) spread in the quote, plus network fees | `1.5%` conversion fee (incl. VAT) |
+| QR payment fee | None | `0 THB` (regular `5 THB`, covered by WORPT through 31 Mar 2028) |
+| If the payout fails | The payer can take the USDC back on-chain after a timer | Not stated on its fee page |
+| Protected bookings | `ProtectedBooking` escrow with Kleros v2 disputes | Not mentioned in the sources linked here |
+
+*WORPT fees are from [worpt.com/fee](https://www.worpt.com/fee), read on 26 Dec 2026; check again before quoting them. Our spread is a demo setting, not a commercial price: it covers no licence, compliance or bank payout costs.*
+
+---
+
+## Local Development
+
+### Prerequisites
+
+- **Node.js `>=24`** (see `.nvmrc`)
+- **pnpm `12.8.1`** (pinned in `package.json`)
+- **[Foundry](https://getfoundry.sh)** (for `blockchain/`)
+
+> Note: `@walletconnect/ethereum-provider` is pinned to `2.21.8` in `frontend/package.json`. Do not upgrade it without checking `pnpm install` across the workspace.
+
+### Install & Run
+
+```bash
+pnpm install
+
+# Frontend (http://localhost:3000, defaults to demo mode)
+pnpm --filter frontend dev
+pnpm --filter frontend typecheck && pnpm --filter frontend test && pnpm --filter frontend build
+
+# Backend (http://localhost:3001, defaults to mock mode with in-memory store)
+pnpm --filter @ethcm/backend dev
+pnpm --filter @ethcm/backend typecheck && pnpm --filter @ethcm/backend test && pnpm --filter @ethcm/backend build
+backend/scripts/smoke.sh   # run after build; exercises all routes against a local mock server
+
+# Smart contracts & shared ABI checks
+cd blockchain && forge build && forge test && forge fmt --check
+cd ..
+pnpm --filter @ethcm/contracts typecheck && pnpm --filter @ethcm/contracts test
+node shared/contracts/scripts/sync-abi.mjs --check
+
+# Shared QR parser & API types
+pnpm --filter @ethcm/qr test
+pnpm --filter @ethcm/api typecheck
+```
+
+### Feature Flags & Environment
+
+Copy each folder's `.env.example` into `.env.local` (never commit real keys or `.env` files). See [backend/README.md](backend/README.md) and [blockchain/README.md](blockchain/README.md) for all variables.
+
+| Variable | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_QUICKPAY` | `off` \| `mock` \| `live` | `mock` | Frontend build-time flag. `live` requires `NEXT_PUBLIC_API_URL` (and optional `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`). |
+| `NEXT_PUBLIC_BOOKING` | `off` \| `mock` \| `live` | `mock` | Frontend build-time flag for Arbitrum Sepolia booking screens. `live` requires `NEXT_PUBLIC_API_URL`; `off` disables `/bookings` routes. |
+| `CHAIN_MODE` | `mock` \| `live` | `mock` | Backend Quick Pay mode. Required in Vercel production. `live` needs Redis, RPC, treasury address, signer key, and operator key. |
+| `BOOKING_MODE` | `mock` \| `live` | `CHAIN_MODE` | Backend Protected Booking mode. `live` needs Redis, `BOOKING_ADDRESS`, `BOOKING_FROM_BLOCK`, `ARBITRUM_RPC_URL`, and `PUBLIC_API_URL`. |
+
+---
+
+## Team & Contributing
+
+| Person | Role | Branch | Owned Folders |
+| --- | --- | --- | --- |
+| Varad | Backend | `varad` | `backend/`, `shared/api/`, `agent/` |
+| Shreysh | Frontend | `shreysh` | `frontend/`, `shared/qr/` |
+| Piyush | Blockchain | `piyush` | `blockchain/`, `shared/contracts/` |
+
+Branch workflow: feature branch -> PR -> `mergedTest` -> test -> PR -> `main` (merge commits only; never commit directly to `main`). See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).

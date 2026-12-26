@@ -54,7 +54,7 @@ export default function DemoPay() {
   const expired = !!order && now >= order.expiresAt;
   useEffect(() => { if (phase === "wallet" && expired) setPhase("review"); }, [phase, expired]);
   useEffect(() => { if (phase === "wallet") sheet.current?.showModal(); else sheet.current?.close(); }, [phase]);
-  if (!order) return <Screen><Bar title="Review payment" back="/scan" here="scan" /></Screen>;
+  if (!order) return <Screen><Bar title="Review payment" back="/scan" here="scan" /><main><h1 className="sr">Review payment</h1></main></Screen>;
 
   const price = `${usdc(order.usdcMicro)} USDC`;
   const s = order.scenario;
