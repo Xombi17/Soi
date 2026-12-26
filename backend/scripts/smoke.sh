@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# Phase 2 "done means" check (spec 4.2): every route of the API on the mock chain.
+#
+#   smoke.sh            starts the built server, checks it, stops it
+#   smoke.sh BASE_URL   only sends requests; the target must allow DEMO_PROXY and DEMO_SELLER
+set -euo pipefail
+
+# Fake on purpose. The frontend uses the same ones: see backend/README.md.
+DEMO_PROXY=0066000000000
+DEMO_SELLER=0x000000000000000000000000000000000000dEaD
+DEMO_QR=00020101021129370016A000000677010111011300660000000005802TH530376463048956
+
+# Valid QR for a proxy id that is not allowed, and the demo QR with its CRC broken.
+OTHER_QR=00020101021129370016A000000677010111011300660000000015802TH530376463047967
+BAD_CRC_QR=${DEMO_QR%????}0000
+OTHER_SELLER=0x000000000000000000000000000000000000bEEF
+PAYER=0x000000000000000000000000000000000000bEEF
+ZERO_HASH=0x0000000000000000000000000000000000000000000000000000000000000000
+
+for tool in curl jq node; do
+  command -v "$tool" >/dev/null || { echo "smoke.sh needs $tool" >&2; exit 1; }
+done
+
+BACKEND_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+TMP=$(mktemp -d)
+SERVER_PID=
+
+cleanup() {
+  if [[ -n $SERVER_PID ]]; then
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+  fi
+  rm -rf "$TMP"
+}
+trap cleanup EXIT
+
+BASE=${1:-}
+BASE=${BASE%/}
+if [[ -z $BASE ]]; then
+  [[ -f $BACKEND_DIR/.next/BUILD_ID ]] || {
+    echo "no build found, run first: pnpm --filter @ethcm/backend build" >&2
+    exit 1
+  }
+  port=$(node -e 'const s = require("net").createServer().listen(0, "127.0.0.1", () => {
+    console.log(s.address().port); s.close();
+  })')
+  BASE=http://127.0.0.1:$port
+  (
+    cd "$BACKEND_DIR"
+    next_bin=$(node -p 'require.resolve("next/dist/bin/next")')
+    # Set but empty, so Next does not fill them from .env.local and write to the real database.
+    CHAIN_MODE=mock ALLOWED_QR_OR_WALLETS="$DEMO_PROXY,$DEMO_SELLER" PUBLIC_API_URL="$BASE" \
+      UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= \
+      exec node "$next_bin" start -H 127.0.0.1 -p "$port"
+  ) >"$TMP/server.log" 2>&1 &
+  SERVER_PID=$!
+
+  deadline=$((SECONDS + 15))
+  until curl -sf --max-time 1 "$BASE/api/health" >/dev/null 2>&1; do
+    if ! kill -0 "$SERVER_PID" 2>/dev/null || ((SECONDS >= deadline)); then
+      echo "server did not become healthy within 15 s:" >&2
+      cat "$TMP/server.log" >&2
+      exit 1
+    fi
+    sleep 0.2
+  done
+fi
+echo "smoke: $BASE"
+
+CHECKS=0
+FAILED=0
+ok() {
+  CHECKS=$((CHECKS + 1))
+  echo "ok    $1"
+}
+fail() {
+  CHECKS=$((CHECKS + 1))
+  FAILED=$((FAILED + 1))
+  echo "FAIL  $1"
+  echo "      ${2:0:300}"
+}
+
+# request METHOD URL [JSON]: sets STATUS and BODY, and leaves the exact bytes in $TMP/body.
+request() {
+  local data=()
+  if (($# > 2)); then data=(-H 'content-type: application/json' --data-raw "$3"); fi
+  : >"$TMP/body"
+  if [[ -z $2 ]]; then
+    STATUS=000 BODY="no URL: an earlier response lacked it"
+    return
+  fi
+  # The + form: bash before 4.4 (macOS) calls an empty array unbound under set -u.
+  STATUS=$(curl -s --max-time 10 -X "$1" ${data[@]+"${data[@]}"} -o "$TMP/body" -w '%{http_code}' "$2") || true
+  BODY=$(<"$TMP/body")
+}
+
+# expect NAME STATUS JQ_FILTER [JQ_ARGS...]: checks the last request.
+expect() {
+  local name=$1 status=$2 filter=$3
+  shift 3
+  if [[ $STATUS == "$status" ]] && jq -e "$@" "$filter" <<<"$BODY" >/dev/null 2>&1; then
+    ok "$name"
+  else
+    fail "$name" "HTTP $STATUS $BODY"
+  fi
+}
+
+# field JQ_PATH: a value from the last response, or nothing.
+field() {
+  jq -r "$1 // empty" <<<"$BODY" 2>/dev/null || true
+}
+
+random_hex32() {
+  node -e 'console.log("0x" + require("crypto").randomBytes(32).toString("hex"))'
+}
+
+quote_body() {
+  jq -nc --arg qr "$1" --arg thb "$2" --arg payer "$PAYER" \
+    '{qrPayload: $qr, thbAmount: $thb, payer: $payer}'
+}
+
+booking_body() {
+  jq -nc --arg seller "$1" --argjson serviceTime "$(($(date +%s) + 86400))" \
+    '{itemRef: "Smoke test booking", seller: $seller, amountUsdc: "2.50", serviceTime: $serviceTime}'
+}
+
+request GET "$BASE/api/health"
+expect "health: mode is mock" 200 '.ok == true and .mode == "mock"'
+if ((FAILED)); then
+  echo "smoke: not a healthy mock server, stopping" >&2
+  exit 1
+fi
+
+headers=$(curl -s --max-time 10 -D - -o /dev/null -X OPTIONS \
+  -H 'Origin: http://localhost:3000' \
+  -H 'Access-Control-Request-Method: POST' \
+  -H 'Access-Control-Request-Headers: content-type' \
+  "$BASE/api/quote" | tr -d '\r') || true
+if grep -q '^HTTP/[0-9.]* 20[04]' <<<"$headers" &&
+  grep -qi '^access-control-allow-origin: .' <<<"$headers" &&
+  grep -qi '^access-control-allow-methods: .*POST' <<<"$headers" &&
+  grep -qi '^access-control-allow-headers: .*content-type' <<<"$headers"; then
+  ok "CORS preflight"
+else
+  fail "CORS preflight" "$headers"
+fi
+
+# Quick Pay
+request POST "$BASE/api/quote" "$(quote_body "$DEMO_QR" 100)"
+expect "quote for the demo QR" 200 \
+  '(.quote.orderId | length) == 66 and (.signature | length) == 132 and .merchant.maskedId == "****0000"'
+ORDER=$(field .quote.orderId)
+
+request POST "$BASE/api/quote" "$(quote_body "$BAD_CRC_QR" 100)"
+expect "quote with a bad CRC is BAD_QR" 400 '.error.code == "BAD_QR"'
+request POST "$BASE/api/quote" "$(quote_body "$OTHER_QR" 100)"
+expect "quote for another QR is NOT_ALLOWED" 403 '.error.code == "NOT_ALLOWED"'
+request POST "$BASE/api/quote" "$(quote_body "$DEMO_QR" 1000)"
+expect "quote over 5 USDC is OVER_CAP" 400 '.error.code == "OVER_CAP"'
+
+request GET "$BASE/api/order/$ORDER"
+expect "order is quoted" 200 '.status == "quoted"'
+
+request POST "$BASE/api/settle" \
+  "$(jq -nc --arg o "$ORDER" --arg t "$ZERO_HASH" '{orderId: $o, txHash: $t}')"
+expect "settle with a zero tx hash is TX_NOT_FOUND" 404 '.error.code == "TX_NOT_FOUND"'
+
+# A fresh tx hash each run: the mock refuses one that already paid another order.
+settle=$(jq -nc --arg o "$ORDER" --arg t "$(random_hex32)" '{orderId: $o, txHash: $t}')
+pids=()
+for i in 1 2 3 4 5; do
+  curl -s --max-time 10 -X POST -H 'content-type: application/json' --data-raw "$settle" \
+    -o "$TMP/settle$i" -w '%{http_code}' "$BASE/api/settle" >"$TMP/status$i" &
+  pids+=($!)
+done
+wait "${pids[@]}" || true
+statuses=$(for i in 1 2 3 4 5; do echo "$(<"$TMP/status$i")"; done | sort -u)
+request POST "$BASE/api/settle" "$settle"
+refs=$({ cat "$TMP"/settle[1-5] && echo "$BODY"; } | jq -r '.receipt.ref // empty' | sort -u) || true
+if [[ $statuses == 200 && $refs =~ ^DEMO-[0-9]{4,}$ ]]; then
+  ok "5 parallel settles and one more give one ref: $refs"
+else
+  fail "5 parallel settles and one more give one ref" "HTTP ${statuses//$'\n'/,} refs ${refs//$'\n'/,}"
+fi
+expect "order is settled" 200 '.status == "settled" and .receipt.ref == $ref' --arg ref "$refs"
+receipt=$(jq -cS '.receipt' <<<"$BODY" 2>/dev/null) || receipt=null
+
+request GET "$BASE/api/order/$ORDER"
+expect "order returns the same receipt" 200 '.receipt != null and .receipt == $receipt' \
+  --argjson receipt "${receipt:-null}"
+
+request GET "$BASE/api/order/$(random_hex32)"
+expect "unknown order is 404" 404 '.error.code == "TX_NOT_FOUND"'
+
+# Protected Booking
+request POST "$BASE/api/booking" "$(booking_body "$DEMO_SELLER")"
+expect "booking created" 200 '(.bookingId | length) == 66 and (.termsHash | length) == 66'
+BOOKING=$(field .bookingId)
+terms_uri=$(field .termsUri)
+terms_hash=$(field .termsHash)
+
+request POST "$BASE/api/booking" "$(booking_body "$OTHER_SELLER")"
+expect "booking for another seller is NOT_ALLOWED" 403 '.error.code == "NOT_ALLOWED"'
+
+request GET "$terms_uri"
+# Hashed from the file: a shell variable would drop the final newline.
+hash=$(cd "$BACKEND_DIR" && node -e '
+  const { keccak256 } = require("viem");
+  console.log(keccak256(new Uint8Array(require("fs").readFileSync(process.argv[1]))));
+' "$TMP/body") || hash=
+if [[ $STATUS == 200 && -n $terms_hash && $hash == "$terms_hash" ]]; then
+  ok "terms hash matches termsHash"
+else
+  fail "terms hash matches termsHash" "HTTP $STATUS termsHash $terms_hash, got $hash"
+fi
+
+text="Smoke test evidence"
+request POST "$BASE/api/booking/$BOOKING/evidence" "$(jq -nc --arg t "$text" '{text: $t}')"
+expect "evidence stored" 200 '.evidenceUri | length > 0'
+evidence_uri=$(field .evidenceUri)
+
+request GET "$evidence_uri"
+expect "evidence URI opens" 200 '.description == $t' --arg t "$text"
+
+request POST "$BASE/api/booking/$BOOKING/dispute" \
+  "$(jq -nc --arg u "$evidence_uri" '{evidenceUri: $u}')"
+expect "dispute tx pays arbitrationCost, extraData is 64 bytes" 200 \
+  '.tx.value == .arbitrationCost and (.arbitrationCost | tonumber) > 0 and (.extraData | length) == 130
+   and (.tx.data | startswith("0x")) and (.tx.to | length) == 42'
+
+request GET "$BASE/api/booking/$BOOKING"
+expect "booking status is none" 200 '.status == "none"'
+
+echo "smoke: $CHECKS checks, $FAILED failed"
+((FAILED == 0))

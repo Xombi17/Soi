@@ -1,0 +1,51 @@
+import type { BookingStatus, ChainMode, Hex } from "@ethcm/api";
+
+export type ChainOrderStatus = "none" | "paid" | "processing" | "settled" | "refunded";
+
+export type ChainOrder = {
+  payer: Hex;
+  tokenAmount: bigint;
+  /** Unix seconds, as is `processingAt`. 0 means not set. */
+  refundableAt: number;
+  processingAt: number;
+  status: ChainOrderStatus;
+};
+
+export type ExpectedPayment = {
+  orderId: Hex;
+  payer: Hex;
+  qrCommitment: Hex;
+  thbSatang: bigint;
+  tokenAmount: bigint;
+};
+
+export interface TreasuryClient {
+  readonly chainId: number;
+  readonly contract: Hex;
+  /** Throws TX_NOT_FOUND when the receipt is missing or does not match. Safe to repeat. */
+  verifyPayment(txHash: Hex, expected: ExpectedPayment): Promise<void>;
+  getOrder(orderId: Hex): Promise<ChainOrder>;
+  /** Both writes resolve only once mined, and throw CHAIN_ERROR if they revert. */
+  markProcessing(orderId: Hex): Promise<Hex>;
+  recordSettlement(orderId: Hex, transRefHash: Hex): Promise<Hex>;
+}
+
+export type ChainBooking = {
+  status: BookingStatus;
+  disputeId?: bigint;
+  ruling?: number;
+  txHashes: Hex[];
+};
+
+export interface BookingClient {
+  readonly chainId: number;
+  readonly contract: Hex;
+  getBooking(id: Hex): Promise<ChainBooking>;
+  arbitrationCost(extraData: Hex): Promise<bigint>;
+}
+
+export interface ChainClient {
+  readonly mode: ChainMode;
+  readonly treasury: TreasuryClient;
+  readonly booking: BookingClient;
+}
