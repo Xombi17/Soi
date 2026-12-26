@@ -33,6 +33,7 @@ describe("rateLimit", () => {
     ["quote", 20],
     ["booking", 10],
     ["evidence", 10],
+    ["me", 60],
   ] as const)("lets %s through %i times a minute, then answers 429", async (route, limit) => {
     const t = setup();
     for (let i = 0; i < limit; i++) await t.hit("1.1.1.1", route);
