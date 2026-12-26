@@ -16,6 +16,21 @@
 .tk-option:disabled { background: var(--sand); color: var(--quiet); cursor: not-allowed; }
 .tk-option:disabled .tk-coin { opacity: 0.5; }
 
+.tk-row, .tk-option { transition: scale var(--press) var(--ease), background-color var(--hover), border-color var(--hover), box-shadow var(--hover); }
+.tk-row:active, .tk-option:not(:disabled):active { scale: 0.98; }
+.tk-chevron { transition: translate var(--hover) var(--ease); }
+@media (hover: hover) {
+  .tk-row:hover, .tk-option:not(:disabled):hover { background: #fff; }
+  .tk-option:not(:disabled):not([aria-pressed="true"]):hover { border-color: var(--ink); }
+  .tk-row:hover .tk-chevron { translate: 0 0.2rem; }
+}
+
+/* The check sits on the coin, so it takes no width from a narrow row. */
+.tk-mark { position: relative; display: flex; flex: none; }
+.tk-check { position: absolute; right: -0.25rem; bottom: -0.25rem; width: 1.25rem; height: 1.25rem; padding: 0.125rem; border-radius: 50%; background: var(--cobalt); fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.tk-option[aria-pressed="true"] .tk-check { opacity: 1; }
+.tk-option[aria-pressed="true"] .tk-check path { stroke-dasharray: 24; animation: draw var(--sheet) var(--ease) both; }
+
 .tk-also { display: block; font-size: 1.0625rem; letter-spacing: -0.01em; }
 
 .tk-held h2 { font-size: 1.5rem; margin-bottom: var(--s2); }

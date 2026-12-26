@@ -1,5 +1,7 @@
 "use client";
-import { useId, useRef, type MouseEvent } from "react";
+import { useEffect, useId, useRef, type MouseEvent } from "react";
+import { calm } from "@/components/motion";
+import { toast } from "@/components/toast";
 import { useStore } from "@/lib/store";
 import { canCover, format, payLabel, TOKEN_IDS, TOKENS, type TokenId } from "@/lib/tokens";
 import "./token.css";
@@ -20,9 +22,12 @@ export function TokenCoin({ id }: { id: string }) {
 export function TokenPicker({ usdcMicro, usdcHave }: { usdcMicro: bigint; usdcHave?: bigint }) {
   const { wallet, balances, payWith, setPayWith } = useStore();
   const sheet = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(closing.current), []);
   const title = useId();
   const have = { ...balances, USDC: usdcHave ?? wallet.usdcMicro };
-  const close = () => sheet.current?.close();
+  const close = () => { clearTimeout(closing.current); sheet.current?.close(); };
 
   // A click on the dialog element outside its box is a click on the backdrop.
   const backdrop = (e: MouseEvent<HTMLDialogElement>) => {
@@ -30,17 +35,23 @@ export function TokenPicker({ usdcMicro, usdcHave }: { usdcMicro: bigint; usdcHa
     const box = e.currentTarget.getBoundingClientRect();
     if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) close();
   };
-  const choose = (id: TokenId) => { setPayWith(id); close(); };
+  const choose = (id: TokenId) => {
+    if (id !== payWith) toast(`Paying with ${TOKENS[id].name}`, "wallet");
+    setPayWith(id);
+    clearTimeout(closing.current);
+    // Long enough to see which row took the choice.
+    if (calm()) close(); else closing.current = setTimeout(close, 120);
+  };
 
   return (
     <>
-      <button type="button" className="tk-row" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
+      <button ref={trigger} type="button" className="tk-row" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
         <TokenCoin id={payWith} />
         <span className="tk-words"><span>Pay with</span><b>{TOKENS[payWith].name}</b></span>
         <b className="tk-amount">{payLabel(usdcMicro, payWith)}</b>
         <svg className="tk-chevron" viewBox="0 0 24 24" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
       </button>
-      <dialog ref={sheet} className="sheet" aria-labelledby={title} onClick={backdrop}>
+      <dialog ref={sheet} className="sheet" aria-labelledby={title} onClick={backdrop} onClose={() => trigger.current?.focus()}>
         <h2 id={title}>Pay with</h2>
         <p>Anything other than USDC is swapped to USDC as you pay. This is simulated.</p>
         <ul className="tk-list">
@@ -49,7 +60,10 @@ export function TokenPicker({ usdcMicro, usdcHave }: { usdcMicro: bigint; usdcHa
             return (
               <li key={id}>
                 <button type="button" className="tk-option" aria-pressed={id === payWith} disabled={!enough} onClick={() => choose(id)}>
-                  <TokenCoin id={id} />
+                  <span className="tk-mark">
+                    <TokenCoin id={id} />
+                    <svg className="tk-check" viewBox="0 0 24 24" aria-hidden><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                  </span>
                   <span className="tk-words"><b>{TOKENS[id].name}</b><span>You have {format(have[id], id)} {id}</span></span>
                   <span className="tk-need">{enough ? <b>{payLabel(usdcMicro, id)}</b> : <b>Not enough</b>}</span>
                 </button>
