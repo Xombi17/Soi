@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { calm, Count } from "@/components/motion";
 import { Bar, Dot, Screen } from "@/components/soi";
 import { ITEMS, offer, shares, type Booking, type ItemId } from "@/lib/bookings";
+import { usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
 import { payLabel, type TokenId } from "@/lib/tokens";
 
@@ -62,6 +64,13 @@ export function useNow() {
   return now;
 }
 
+/** A share of the money, counted up from nothing when it first shows. */
+export function Rising({ micro }: { micro: bigint }) {
+  const [value, setValue] = useState(() => (typeof window === "undefined" || calm() ? Number(micro) : 0));
+  useEffect(() => setValue(Number(micro)), [micro]);
+  return <Count value={value} show={(n) => `${usdc(BigInt(Math.round(n)))} USDC`} />;
+}
+
 /** Stands in for the wallet app. Escape counts as declining. */
 export function WalletSheet({ open, title, confirm, decline = "Decline", onConfirm, onDecline, children }: {
   open: boolean; title: string; confirm: string; decline?: string; onConfirm(): void; onDecline(): void; children: ReactNode;
@@ -84,7 +93,7 @@ export const Missing = ({ title, children, href, link }: { title: string; childr
     <main className="bk-missing">
       <h1>{title}<Dot /></h1>
       <p>{children}</p>
-      <Link className="btn go" href={href}>{link}</Link>
+      <Link className="btn go" href={href} transitionTypes={["back"]}>{link}</Link>
     </main>
   </Screen>
 );

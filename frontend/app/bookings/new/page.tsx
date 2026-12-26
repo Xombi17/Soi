@@ -7,11 +7,12 @@ import passes from "@/art/passes.webp";
 import scooter from "@/art/scooter.webp";
 import { Missing, useBookings, useNow, WalletSheet } from "@/components/bookings";
 import { Art, Bar, Dot, Icon, Note, Rows, Screen, Stopped } from "@/components/soi";
+import { toast } from "@/components/toast";
 import { TokenPicker } from "@/components/token";
 import { acceptBy, COMPLAINT_MS, isItemId, ITEMS, toLocalInput, tomorrowAtTen, when, type ItemId } from "@/lib/bookings";
 import { usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
-import { canCover, format, payLabel, tokensFor } from "@/lib/tokens";
+import { canCover, format, payLabel, TOKENS, tokensFor } from "@/lib/tokens";
 
 const PICTURES = { cooking, scooter, tour: passes };
 
@@ -51,7 +52,10 @@ function Review({ id }: { id: ItemId }) {
     if (!(start > Date.now())) return;
     setSent(true);
     router.push(`/bookings/${hold(id, start, payWith)}`);
+    toast("Demo booking held", "calendar");
   };
+  const payInUsdc = () => { setPayWith("USDC"); toast(`Paying with ${TOKENS.USDC.name}`, "wallet"); };
+  const join = () => { connect(); toast("Wallet connected", "wallet"); };
 
   return (
     <Screen className="split">
@@ -66,7 +70,7 @@ function Review({ id }: { id: ItemId }) {
           <div className="bk-item"><h2>{item.name}</h2><p>{item.line}</p></div>
           <label className="field">
             <span>{id === "scooter" ? "Pick-up date and time, for one day" : "Date and time"}</span>
-            <input type="datetime-local" required value={time} min={toLocalInput(now)} onChange={(e) => setTime(e.target.value)} aria-invalid={time !== "" && !future} aria-describedby="time-help" />
+            <input type="datetime-local" required value={time} min={toLocalInput(now)} onChange={(e) => setTime(e.target.value)} aria-invalid={time !== "" && !future} data-valid={future || undefined} aria-describedby="time-help" />
             <small id="time-help" data-over={(time !== "" && !future) || undefined}>{time !== "" && !future ? "Pick a time in the future." : "In your local time."}</small>
           </label>
           <Rows rows={[
@@ -79,13 +83,13 @@ function Review({ id }: { id: ItemId }) {
           <Note icon="clock">The contract holds your USDC until 24 hours after the start time, or until you release it.{swapped && " Refunds come back as USDC."}</Note>
           <div role="alert">
             {short ? (swapped
-                ? <Stopped title={`You need ${format(tokensFor(item.amount, payWith) - have, payWith, true)} more ${payWith}`} action={<button className="btn ink" onClick={() => setPayWith("USDC")}>Pay with USDC</button>}>You have {format(have, payWith)} {payWith}. Nothing was sent.</Stopped>
+                ? <Stopped title={`You need ${format(tokensFor(item.amount, payWith) - have, payWith, true)} more ${payWith}`} action={<button className="btn ink" onClick={payInUsdc}>Pay with USDC</button>}>You have {format(have, payWith)} {payWith}. Nothing was sent.</Stopped>
                 : <Stopped title={`You need ${usdc(item.amount - wallet.usdcMicro)} more USDC`} action={<Link className="btn ink" href="/top-up">Top up</Link>}>You have {usdc(wallet.usdcMicro)}. Nothing was sent.</Stopped>)
               : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>Nothing was sent.</Stopped>
               : null}
           </div>
-          {!wallet.connected ? <button className="btn go wide" onClick={connect}>Connect wallet</button>
-            : !short && !declined && <button className="btn go wide" disabled={!future || sent} onClick={() => setAsking(true)}>Hold {pay} <Icon name="go" /></button>}
+          {!wallet.connected ? <button className="btn go wide" onClick={join}>Connect wallet</button>
+            : !short && !declined && <button className="btn go wide" disabled={!future || sent} aria-busy={asking || sent} onClick={() => setAsking(true)}>Hold {pay} {asking || sent ? <span className="spin" aria-hidden /> : <Icon name="go" />}</button>}
         </section>
       </main>
       <WalletSheet open={asking} title={`Approve ${pay}?`} confirm="Approve" onConfirm={approve} onDecline={() => { setAsking(false); setDeclined(true); }}>

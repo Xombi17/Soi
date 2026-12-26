@@ -4,10 +4,9 @@ import { useParams } from "next/navigation";
 import lock from "@/art/lock.webp";
 import passes from "@/art/passes.webp";
 import torn from "@/art/torn.webp";
-import { Missing, NotFound, useBookings } from "@/components/bookings";
+import { Missing, NotFound, Rising, useBookings } from "@/components/bookings";
 import { Art, Bar, Dot, Screen } from "@/components/soi";
 import { COURT_FEE, ITEMS, shares } from "@/lib/bookings";
-import { usdc } from "@/lib/money";
 
 export default function RulingScreen() {
   const { id } = useParams<{ id: string }>();
@@ -32,15 +31,15 @@ export default function RulingScreen() {
         </section>
         <section className="split-body">
           <dl className="bk-shares">
-            <div><dt>You</dt><dd>{usdc(paid.payer)} USDC</dd></div>
-            <div><dt>Seller</dt><dd>{usdc(paid.seller)} USDC</dd></div>
+            <div><dt>You</dt><dd><Rising micro={paid.payer} /></dd></div>
+            <div><dt>Seller</dt><dd><Rising micro={paid.seller} /></dd></div>
           </dl>
           <div className="bk-bar" aria-hidden>
             <i style={{ flex: Number(paid.payer) }} /><i style={{ flex: Number(paid.seller) }} />
           </div>
           <p>Kleros jurors decide. In this demo you picked the result.</p>
           <p>The {COURT_FEE} court fee is not returned.</p>
-          <Link className="btn go wide" href="/bookings">Done</Link>
+          <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
         </section>
       </main>
     </Screen>

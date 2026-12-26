@@ -5,6 +5,7 @@ import { useState } from "react";
 import scales from "@/art/scales.webp";
 import { Missing, NotFound, useBookings, useNow, WalletSheet } from "@/components/bookings";
 import { Art, Bar, Dot, Icon, Note, Rows, Screen, Stopped } from "@/components/soi";
+import { toast } from "@/components/toast";
 import { canReport, COURT_FEE, dispute, EVIDENCE_MAX, ITEMS, when } from "@/lib/bookings";
 import { usdc } from "@/lib/money";
 import { useStore } from "@/lib/store";
@@ -32,8 +33,10 @@ export default function Dispute() {
     setAsking(false);
     setFiled(true);
     act(b.id, (x, t) => dispute(x, "payer", text, t));
-    router.replace(back);
+    router.replace(back, { transitionTypes: ["back"] });
+    toast("Demo dispute filed", "file");
   };
+  const join = () => { connect(); toast("Wallet connected", "wallet"); };
 
   if (!review) return (
     <Screen className="split">
@@ -48,7 +51,7 @@ export default function Dispute() {
           <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) setReview(true); else setText(""); }}>
             <label className="field">
               <span>What happened</span>
-              <textarea required maxLength={EVIDENCE_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="For example: the class was cancelled and nobody told me." aria-describedby="count" />
+              <textarea required maxLength={EVIDENCE_MAX} value={text} onChange={(e) => setText(e.target.value)} data-valid={text.trim() ? true : undefined} placeholder="For example: the class was cancelled and nobody told me." aria-describedby="count" />
               <small id="count">{text.length} / {EVIDENCE_MAX}</small>
             </label>
             <Note>What you write becomes public, as evidence for the jurors. Leave out private details.</Note>
@@ -82,8 +85,8 @@ export default function Dispute() {
               : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>Nothing was sent.</Stopped>
               : null}
           </div>
-          {!wallet.connected ? <button className="btn go wide" onClick={connect}>Connect wallet</button>
-            : wallet.hasGas && !declined && <button className="btn go wide" disabled={filed} onClick={() => setAsking(true)}>File dispute <Icon name="go" /></button>}
+          {!wallet.connected ? <button className="btn go wide" onClick={join}>Connect wallet</button>
+            : wallet.hasGas && !declined && <button className="btn go wide" disabled={filed} aria-busy={asking || filed} onClick={() => setAsking(true)}>File dispute {asking || filed ? <span className="spin" aria-hidden /> : <Icon name="go" />}</button>}
           <button className="btn line wide" onClick={() => setReview(false)}>Edit what you wrote</button>
         </section>
       </main>
