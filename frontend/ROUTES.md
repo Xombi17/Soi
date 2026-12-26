@@ -10,6 +10,7 @@
 | `/receipt` | Simulated receipt | built | `GET /api/order/:id` | none |
 | `/test-qr` | Make a test QR and pick what happens | built | none | none |
 | `/top-up` | Test funds: faucet links when live, plus "Move USDC" when both modes are live and `NEXT_PUBLIC_BRIDGE=on` (`?to=arbitrum` or `?to=optimism`); a simulated bridge in mock | built | Circle's sandbox: fee and transfer status | USDC `approve`, `depositForBurnWithHook`, `receiveMessage` only if Circle does not finish |
+| `/verify` | Traveller check: your own passport photo and selfie, kept in the page's memory only, and a simulated result. A first visit to `/wallet`, `/scan`, `/test-qr`, `/top-up` or `/bookings` is sent here, with `?next=` to come back. Stores only the outcome on the device | built | none | none |
 | `/bookings` | Things to book, and the bookings kept on this device | built | `GET /api/booking/:id/terms` when needed | none (reads each booking from the contract) |
 | `/bookings/new` | Pick a time and create the booking | built | `POST /api/booking`, `GET /api/booking/:id/terms` | none |
 | `/bookings/[id]` | Hold, accept, release, cancel, send evidence, status | built | `GET /api/booking/:id/terms`, the evidence link, `POST` and `GET /api/booking/:id/seller` | USDC `approve`, `offer`, `accept`, `release`, `cancel`, `submitEvidence` |
