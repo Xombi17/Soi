@@ -2,7 +2,7 @@
 // guarantees that an order has one payout record.
 import { randomUUID } from "node:crypto";
 
-import type { Hex, OrderResponse, SettleRequest, SettleResponse } from "@ethcm/api";
+import type { Hex, OrderResponse, OrderStatus, Quote, Receipt, SettleRequest, SettleResponse } from "@ethcm/api";
 import { keccak256, toHex } from "viem";
 
 import { getBankRail } from "@/lib/bank";
@@ -212,6 +212,35 @@ export async function settleOrder(
     await store.releaseLock(lock, token).catch(() => {});
   }
   return view(deps, verified, paymentTx);
+}
+
+export type HistoryOrderStatus = { status: OrderStatus | "expired"; receipt?: Receipt };
+
+/** Status for a saved order snapshot, including orders whose 7-day `StoredOrder` has expired. */
+export async function historyOrderStatus(
+  { chain, store, now }: SettleDeps,
+  order: { quote: Pick<Quote, "orderId" | "thbSatang" | "tokenAmount" | "expiry">; thbPerUsdc: string },
+): Promise<HistoryOrderStatus> {
+  const verified = await store.get<VerifiedPayment>(verifiedPaymentKey(order.quote.orderId));
+  const result = await view(
+    { chain, store },
+    {
+      orderId: order.quote.orderId,
+      thbSatang: order.quote.thbSatang,
+      tokenAmount: order.quote.tokenAmount,
+      thbPerUsdc: order.thbPerUsdc,
+    },
+    verified?.paymentTx,
+  );
+  if (result.status === "quoted" && now() > Number(order.quote.expiry) + EXPIRY_GRACE_SECONDS) {
+    return { status: "expired" };
+  }
+  return result.status === "quoted"
+    ? { status: "quoted" }
+    : {
+        status: result.status,
+        ...(result.receipt ? { receipt: result.receipt } : {}),
+      };
 }
 
 export async function orderStatus(deps: ReadDeps, orderId: string): Promise<OrderResponse> {

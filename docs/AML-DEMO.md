@@ -115,8 +115,8 @@ Add to `backend/.env.example` (already documented there):
 
 ## 7. Verification performed
 
-- Backend: `npm run typecheck`, `npm test` (**973 tests, 38 files**), `npm run build`.
-- Frontend: `npm run typecheck`, `npm test` (**135 tests**), live-mode build with `NEXT_PUBLIC_BRIDGE=on`.
+- Backend: `npm run typecheck`, `npm test` (**981 tests, 39 files**), `npm run build`.
+- Frontend: `npm run typecheck`, `npm test` (**138 tests**), live-mode build with `NEXT_PUBLIC_BRIDGE=on`.
 - Live local API checks on built backend:
   - valid 0.01 ETH bridge quote returns 200 and the payout recipient;
   - 0.010000000000000001 ETH rejected with 400 "ethWei must be between 1 wei and 0.01 ETH";
@@ -134,6 +134,6 @@ Add to `backend/.env.example` (already documented there):
 - MLRO/compliance officer, licensing, independent audit, retention policy, regulated custody/fiat partners.
 - Mainnet deployment or real-value stablecoins. tUSD remains a test token with no value.
 
-For payload encryption, cache headers, CSP, browser storage, log redaction and retention, see [Payload security, encryption, and data retention](PRIVACY-SECURITY.md).
+For payload encryption, cache headers, CSP, browser storage, log redaction, wallet-linked server history and retention, see [Payload security, encryption, and data retention](PRIVACY-SECURITY.md).
 
 Before any real-money use, this prototype would need a licensed Thai partner/legal entity and a real compliance programme; the controls here demonstrate the product flow and auditability only.

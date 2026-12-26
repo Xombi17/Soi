@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { recordOrderActivity } from "@/lib/activity";
 import { auditRefusal, recordAuditEvent } from "@/lib/audit";
 import { getChain } from "@/lib/chain";
 import { requireApprovedCustomer } from "@/lib/compliance";
@@ -33,6 +34,11 @@ export const POST = route(async (req) => {
     assertAddressAllowed(payer);
     const deps = { chain: getChain(), store, rate: getRate, now: unixNow };
     const quote = await createQuote(deps, input);
+    await recordOrderActivity(store, {
+      ...(uid ? { uid } : {}),
+      order: { quote: quote.quote, rate: quote.rate, maskedId: quote.merchant.maskedId },
+      createdAt: unixNow() * 1000,
+    });
     await recordAuditEvent(store, {
       action: "quote",
       status: "allowed",
