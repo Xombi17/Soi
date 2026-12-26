@@ -37,13 +37,17 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. On live booking it answers `NOT_ALLOWED` unless the offer carried the stored terms' `termsHash`. |
 | `POST /api/booking/:id/seller`, `GET` | Asks the [seller agent](#seller-agent) to answer a booking; `GET` returns its last answer. |
 
-Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20, `/api/me` 60. Guarded routes also count these per account. Over that: `BUSY` with HTTP 429.
+Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, preview 20, booking 10, evidence 10, bank 20, seller 20, `/api/me` 60, settle 30, dispute 10. The reads of an order, payout, booking, terms, evidence and seller answer share one limit of 240. Guarded routes also count per account. Over that: `BUSY` with HTTP 429. The health routes have no limit: one result is shared for 10 s by every caller of a process, failures included. Every `/api` answer carries `nosniff`, `Referrer-Policy: no-referrer` and a CSP that loads and frames nothing.
 
 ## Accounts
 
 Firebase holds emails and passwords; this API never sees a password and has no login route. The client signs in with the Firebase SDK and sends `Authorization: Bearer <ID token>`. The token is checked against Google's published keys, so no service account key exists. Profiles are stored under `accounts:<project id>:`; the email is read from the token and not stored. Types and error codes (`UNAUTHENTICATED` 401, `EMAIL_NOT_VERIFIED` 403, `INVALID_ACCOUNT` 400) are in `@ethcm/api`. `BUSY` 503 means Google's keys could not be fetched: try again, stay signed in. A disabled account or a logout is noticed only when its token runs out, within an hour.
 
 `/api/me` always needs a token and `FIREBASE_PROJECT_ID`, verified email or not. `AUTH_REQUIRED=on` also guards `POST /api/quote`, `/api/booking` and `/api/booking/:id/seller`: a verified email, or `x-agent-key` equal to `AGENT_API_KEY`. It stays off until the frontend's login is live and the three of us agree (spec section 3). `pay-testnet.mjs`, `booking-testnet.mjs` and the agent send the key when `AGENT_API_KEY` is set in their shell or env file. The Telegram bot only reads open routes and needs no key.
+
+### App Check
+
+A login says who is calling, not from which app. With `APP_CHECK=on`, `POST /api/quote`, `/api/booking`, `/api/booking/:id/seller` and `/api/me` (traveller check included) also ask for a Firebase App Check token in `X-Firebase-AppCheck`, checked before the login, or a correct `x-agent-key`. A missing or bad one is `APP_NOT_VERIFIED` 403; `BUSY` 503 means Google's keys could not be fetched. Settle, the reads, evidence and dispute never ask for it, so a payment that has started can always be finished. The switch is independent of `AUTH_REQUIRED` and stays off until the frontend sends the token.
 
 ## After a lost connection
 
@@ -87,6 +91,8 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `FIREBASE_PROJECT_ID` | empty | Needed by `/api/me`, and by the guarded routes when the switch is on. `soi-chiangmai`. |
 | `AUTH_REQUIRED` | off | `on` or `off`; anything else is an error. See [Accounts](#accounts). |
 | `AGENT_API_KEY` | empty | At least 32 characters. Lets scripts and the agent call guarded routes. |
+| `APP_CHECK` | off | `on` or `off`; anything else is an error. See [App Check](#app-check). |
+| `FIREBASE_PROJECT_NUMBER`, `FIREBASE_APP_IDS` | empty | Needed with `APP_CHECK=on`: the project's number and the comma separated ids of the apps allowed to call. |
 | `BANK_MODE` | `simulated` | `simulated` (local, offline) or `sandbox`. Every payout keeps the `DEMO-` ref and moves no money. |
 | `BANK_PROVIDER` | `simulated` | With `BANK_MODE=sandbox`: `simulated`, `kbank` or `scb`. Ignored in simulated mode. |
 | `KBANK_BASE_URL`, `KBANK_CONSUMER_KEY`, `KBANK_CONSUMER_SECRET` | sandbox URL and KBank's published Try API sandbox credentials | KBank OpenAPI sandbox: OAuth2 client credentials and `/v1/verslip/kbank/verify`. |
