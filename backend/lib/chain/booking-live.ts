@@ -11,6 +11,8 @@ import {
 } from "viem";
 import { arbitrum, arbitrumSepolia } from "viem/chains";
 
+import { describeError } from "@/lib/errors";
+
 import { BOOKING_ABI, bookingFields } from "./booking-abi";
 import { chainError, contractAddress, required, rpcUrl } from "./settings";
 import type { BookingClient, ChainBooking } from "./types";
@@ -83,17 +85,20 @@ export function createLiveBooking({ transport }: { transport?: Transport } = {})
     }
   }
 
-  async function readLogs(id: Hex) {
+  // Only the tx links come from the logs, so losing them must not hide the status.
+  async function readTxHashes(id: Hex): Promise<Hex[]> {
     try {
-      return await reader.getLogs({
+      const logs = await reader.getLogs({
         address: contract,
         event: STATUS_CHANGED,
         args: { bookingId: id },
         fromBlock,
         toBlock: "latest",
       });
+      return logs.map((log) => log.transactionHash);
     } catch (e) {
-      throw chainError("could not read the booking logs", e);
+      console.error(describeError(e));
+      return [];
     }
   }
 
@@ -103,10 +108,19 @@ export function createLiveBooking({ transport }: { transport?: Transport } = {})
 
     async getBooking(id): Promise<ChainBooking> {
       await confirmChain();
-      const [fields, logs] = await Promise.all([readBooking(id), readLogs(id)]);
+      const [fields, txHashes] = await Promise.all([readBooking(id), readTxHashes(id)]);
       const status = BOOKING_STATUSES[fields.status];
       if (!status) throw chainError("the contract returned an unknown booking status");
-      return { status, txHashes: logs.map((log) => log.transactionHash) };
+      const ruled = status === "ruled";
+      if (ruled && fields.ruling > 3n) throw chainError("the contract returned an unknown ruling");
+      return {
+        status,
+        // 0 is a real dispute id and a real ruling, so only the status says whether they exist.
+        ...((ruled || status === "disputed") && { disputeId: fields.disputeId }),
+        ...(ruled && { ruling: Number(fields.ruling) }),
+        termsHash: fields.termsHash,
+        txHashes,
+      };
     },
 
     async arbitrationCost(extraData) {

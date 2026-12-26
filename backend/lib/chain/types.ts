@@ -34,6 +34,8 @@ export type ChainBooking = {
   status: BookingStatus;
   disputeId?: bigint;
   ruling?: number;
+  /** The mock leaves it out: nothing is offered there. Live always sets it, zero for status none. */
+  termsHash?: Hex;
   txHashes: Hex[];
 };
 
