@@ -15,7 +15,8 @@ import { allowanceFor, checkQuote, MIN_PAY_SECONDS, payArgs, REQUOTE_SECONDS, se
 import { clearScanned, saveScanned, type Scanned } from "@/lib/live/scanned";
 import { clock, useNow } from "@/lib/live/use-now";
 import { baht, parseBaht, usdc } from "@/lib/money";
-import { parseQr } from "@/lib/qr";
+import { thaiPhone } from "@/lib/live/qr-details";
+import styles from "./qr-details.module.css";
 import { parsePromptPay } from "@ethcm/qr";
 import { ConnectButton, shortAddress, useWallet } from "./connect";
 import { Unfinished } from "./unfinished";
@@ -35,9 +36,11 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
   const { mutateAsync: write } = useWriteContract();
 
   // The amount in the QR, or the one typed for a QR that has none.
-  const [fixed] = useState(() => { const qr = parseQr(scanned.payload); return qr.kind === "promptpay" ? qr.satang : null; });
+  const [qr] = useState(() => parsePromptPay(scanned.payload));
+  const fixed = qr.ok ? qr.amountSatang : null;
   const [satang, setSatang] = useState(fixed ?? scanned.satang);
-  const [shop] = useState(() => { const r = parsePromptPay(scanned.payload); return r.ok ? r.maskedId : ""; });
+  const [revealed, setRevealed] = useState(false);
+  const phone = qr.ok && revealed && thaiPhone(qr.target);
   const [typed, setTyped] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [price, setPrice] = useState<Price>();
@@ -199,12 +202,31 @@ export function Review({ scanned, onSent }: { scanned: Scanned; onSent: (orderId
       <Bar title="Review" back="/scan" here="scan" />
       <main>
         <section className="split-lead">
-          <div className="shop"><i aria-hidden><Icon name="cup" /></i><p><b>Demo shop</b><span>{quote?.maskedId ?? shop}</span></p></div>
+          <div className="shop"><i aria-hidden><Icon name="qr" /></i><p><b>PromptPay recipient</b>
+            {qr.ok && <span>{{ phone: "Phone", nationalId: "National ID", ewallet: "E-wallet" }[qr.target.type]} {qr.maskedId}</span>}
+          </p></div>
           <div className="price">
             {satang !== null ? <h1><span className="sr">{baht(satang)} Thai baht</span><span aria-hidden>฿{baht(satang)}</span></h1> : <h1><span className="sr">Type the amount</span><span aria-hidden>฿?</span></h1>}
             <p>{quote ? `${usdc(quote.tokenAmount)} USDC` : ""}</p>
             <Art src={cup} first sizes="(min-width: 56rem) 15rem, clamp(5.5rem, 27vw, 8rem)" />
           </div>
+          {qr.ok && (
+            <div className={styles.details}>
+              <b>{qr.dynamic ? "Dynamic" : "Static"} QR · Thailand · THB (764)</b>
+              <p>{fixed === null ? "No preset amount" : `Preset amount ฿${baht(fixed)}`} · CRC verified</p>
+              <p>Recipient name unverified. Only team QR codes work for demo payments.</p>
+              <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
+                {revealed ? "Hide ID and payload" : "Show ID and payload"}
+              </button>
+              {revealed && (
+                <dl>
+                  {phone && <><dt>Phone number</dt><dd>{phone}</dd></>}
+                  <dt>Encoded PromptPay ID</dt><dd className="mono">{qr.target.value}</dd>
+                  <dt>Raw payload</dt><dd className="mono">{scanned.payload.trim()}</dd>
+                </dl>
+              )}
+            </div>
+          )}
         </section>
         <section className="split-body">
           <Unfinished />

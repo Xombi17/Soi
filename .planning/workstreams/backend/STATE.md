@@ -10,7 +10,9 @@ created: 2026-12-26
 **Status:** All five phases done on testnet; phase 5 verified (`05-UAT.md`, 6 of 6)
 **Current Phase:** 5
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Varad authorized the live frontend and backend rollout. The /demo page checks the KBank sandbox separately from simulated payouts and links to testnet payment and booking examples. PRs #53 and #54 merged. Both Vercel projects deployed from main ebabbde. Both builds and typechecks passed with 613 backend tests, 23 smoke checks and 64 frontend tests.
+**Last Activity Description:** Tested a static phone QR from an image. Added masked review details and opt-in payload display. Typecheck, live build and 15 frontend test files passed. The deployed API correctly refused a non-team recipient. No new allowlist entries.
+
+**Previous release:** Varad authorized the live frontend and backend rollout. The /demo page checks the KBank sandbox separately from simulated payouts and links to testnet payment and booking examples. PRs #53 and #54 merged. Both Vercel projects deployed from main ebabbde. Both builds and typechecks passed with 613 backend tests, 23 smoke checks and 64 frontend tests.
 
 ## Progress
 

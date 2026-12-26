@@ -1,0 +1,6 @@
+.details { display: grid; gap: var(--s1); padding: var(--s3); background: var(--card); border: 1px solid var(--line); border-radius: var(--round); font-size: .9375rem; }
+.details p { color: var(--quiet); }
+.details button { justify-self: start; min-height: 2.75rem; color: var(--cobalt-deep); font-weight: 700; text-decoration: underline; }
+.details dl { display: grid; gap: .25rem; overflow-wrap: anywhere; }
+.details dt { font-weight: 700; }
+.details dd + dt { margin-top: var(--s1); }
