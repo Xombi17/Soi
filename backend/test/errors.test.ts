@@ -20,6 +20,7 @@ describe("errorResponse", () => {
   });
 
   it.each(ERROR_CODES)("maps %s to its status and body", async (code) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const res = errorResponse(new ApiException(code, "why"));
     expect(res.status).toBe(expected[code]);
     expect(await res.json()).toEqual({ error: { code, message: "why" } });
@@ -87,6 +88,43 @@ describe("the log of an unknown error", () => {
     expect(text).toContain("HttpRequestError: HTTP request failed.");
     expect(text).toContain("[url]");
     expect(text).not.toContain("SECRET");
+  });
+
+  const rpcFailure = () =>
+    new Error("HTTP request failed. URL: https://opt-mainnet.example/v2/SECRETKEY");
+
+  it.each<[string, (cause: Error) => ApiException]>([
+    [
+      "passed to the constructor",
+      (cause) => new ApiException("CHAIN_ERROR", "rpc failed", undefined, { cause }),
+    ],
+    [
+      "assigned afterwards",
+      (cause) => Object.assign(new ApiException("CHAIN_ERROR", "rpc failed"), { cause }),
+    ],
+  ])("logs the cause of a CHAIN_ERROR %s, without the key", async (_, wrap) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = errorResponse(wrap(rpcFailure()));
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: { code: "CHAIN_ERROR", message: "rpc failed" } });
+    expect(log).toHaveBeenCalledTimes(1);
+    const text = log.mock.calls[0]![0] as string;
+    expect(text).toContain("ApiException: rpc failed");
+    expect(text).toContain("caused by:\nError: HTTP request failed. URL: [url]");
+    expect(text).not.toContain("SECRETKEY");
+  });
+
+  it.each(ERROR_CODES.filter((code) => code !== "CHAIN_ERROR"))("does not log a %s", (code) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    errorResponse(new ApiException(code, "why", undefined, { cause: rpcFailure() }));
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("keeps a given status alongside a cause", () => {
+    const error = new ApiException("TX_NOT_FOUND", "why", 400, { cause: "because" });
+    expect(error).toMatchObject({ status: 400, cause: "because" });
   });
 
   it("never logs other fields of an error", () => {

@@ -16,8 +16,10 @@ export class ApiException extends Error {
     message: string,
     // The code list is frozen, so some cases borrow a code whose usual status would mislead.
     readonly status: number = STATUS[code],
+    /** `cause` is logged for CHAIN_ERROR and never sent. */
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "ApiException";
   }
 }
@@ -50,7 +52,11 @@ function describeError(error: unknown): string {
 }
 
 export function errorResponse(e: unknown): Response {
-  if (e instanceof ApiException) return body(e.code, e.message, e.status);
+  if (e instanceof ApiException) {
+    // The client gets a short fixed message, so the log is the only trace of what failed underneath.
+    if (e.code === "CHAIN_ERROR") console.error(describeError(e));
+    return body(e.code, e.message, e.status);
+  }
   console.error(describeError(e));
   return body("CHAIN_ERROR", "internal error", 500);
 }
