@@ -1,6 +1,6 @@
 # backend (Varad)
 
-Next.js API-only app. Spec 3.3 and 4.2. All routes of 3.3 work on the mock chain: health, quote, settle, order, booking (status, terms, evidence, dispute).
+Next.js API-only app. Spec 3.3 and 4.2. All routes of 3.3 work on the mock chain: health, quote, settle, order, booking (status, terms, evidence, dispute). Bank rail adds `/api/bank/health`, `/api/bank/slip/verify` and `/api/order/:id/payout`.
 
 Current facts only. Replace stale lines. Under 60 lines.
 
@@ -25,7 +25,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - State goes through `getStore()`, terms and evidence through `getBookingStore()` (`lib/store`): Upstash Redis when both `UPSTASH_REDIS_REST_*` are set, else memory (both modes `mock` only). Upstash database `ethchiangmai`, ap-southeast-1, eviction off.
 - Redis keys start `<mode>:<chainId>:<treasury contract>:`, terms and evidence `<booking mode>:shared:`, so links outlive a contract redeploy. Values are JSON; the client has `automaticDeserialization: false`, keep it so.
 - The Redis client retries, so a SET NX can succeed and still answer false: read back where that matters (settle lock, mock transitions).
-- Rate limit (`lib/rate-limit.ts`), per address per minute: quote 20, booking 10, evidence 10, then BUSY 429. Address is the first `x-forwarded-for`, hashed; none means one shared bucket.
+- Rate limit (`lib/rate-limit.ts`), per address per minute: quote 20, booking 10, evidence 10, bank 20, then BUSY 429. Address is the first `x-forwarded-for`, hashed; none means one shared bucket.
 - `VERCEL_ENV=production` with `CHAIN_MODE` unset throws. Settle has `maxDuration` 120 s, below the 150 s lock: keep it so.
 - `ALLOWED_QR_OR_WALLETS`: comma-separated PromptPay proxy ids (as in tag 29) and 0x sellers. Empty allows nothing.
 - `thbPerUsdc` is the mid-market rate; the 40 bps spread is applied to `tokenAmount`, not to the rate.
@@ -34,6 +34,8 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Evidence: 20 per booking, one SET NX slot each, so parallel requests cannot pass the limit. Text is keyed by its hash and never overwritten. `GET .../evidence?e=<hash>` (not in spec 3.3) serves jurors the text, every line quoted, then the terms.
 - Dispute: accepts only the exact evidence URI this server returned, and refuses an on-chain `termsHash` other than the stored terms'. It does not check on-chain status: the contract does. Jurors see only EvidenceModule events, so the payer's wallet then sends `submitEvidence` (README).
 - Links use `PUBLIC_API_URL`, else the origin of `req.url`. Validate ids from the URL with `bytes32` before they go into a store key.
+- Bank rail (`lib/bank`): `getBankRail()` is `simulated` (offline default) or, with `BANK_MODE=sandbox`, `BANK_PROVIDER=kbank|scb` (`BANK_PROVIDER` is ignored in simulated mode). Settle's payout calls `createPayout`; every provider keeps the `DEMO-` ref and answers "SIMULATED: no money was sent". Routes: `/api/bank/health` (503 when the token call fails), `/api/bank/slip/verify` (rate limit `bank`; `expectedThb` sets `amountMatches`), `/api/order/:id/payout` (reads `payout:` and optional processing/settlement tx hashes, 404 TX_NOT_FOUND when none). Shapes live in `lib/bank/types.ts`, not `@ethcm/api`.
+- KBank adapter: `POST /v2/oauth/token` (Basic auth, token cached) and `POST /v1/verslip/kbank/verify`, using the public Try API pair from BANK-SANDBOX-BRIEF.md unless both consumer variables are supplied (`TESTREF001`/`014` returns 1.00 THB dummy data). SCB adapter: `POST /v1/oauth/token` and `GET /v1/payment/billpayment/transactions/{transRef}?sendingBank=`, needs `SCB_API_KEY`/`SCB_API_SECRET`. No merchant-transfer product is enabled, so payouts stay simulated. Slip transport failures are CHAIN_ERROR 502 and never include keys or tokens. Proof: `node backend/scripts/bank-sandbox-demo.mjs`.
 
 ## Mock chain
 - The first `verifyPayment` for an order counts as its payment (no wallet). A repeat must match it.
@@ -50,10 +52,8 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change. https://sepolia.optimism.io refuses `eth_getLogs` over more than 10,000 blocks.
 - Live health checks the RPC chain, the code at the address and that both keys are the contract's, not the operator's gas nor Redis. The log says why it failed.
 - Testnet payments have settled through a local live server (`DEMO-0001`) and the deployed API (`DEMO-0002`, `DEMO-0003`). Live booking works end to end on Arbitrum Sepolia: dispute 261 (court 8) ruled 1 and paid out.
-- Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it.
-- With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
+- Without Redis, state (mock chain included) is per process: a restart loses it and Vercel instances do not share it. With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
 - `x-forwarded-for` is trusted: Vercel sets it, but behind another host a client can dodge the rate limit.
 - Tests use `test/fake-upstash.ts` (no network). Route tests that POST often need their own `x-forwarded-for`.
-- `next start` puts `localhost` in `req.url`, whatever host the client used. A client on another device needs `PUBLIC_API_URL` set, or its links will not open. Not checked on Vercel.
+- `next start` puts `localhost` in `req.url`, whatever host the client used. A client on another device needs `PUBLIC_API_URL` set, or its links will not open. Not checked on Vercel. `agentRules` and `experimental.agentUpgrade` are off in `next.config.ts`; with them on, `next dev` writes `backend/AGENTS.md`.
 - Anyone who knows a booking id (public on chain) can post evidence and use up its 20 places. There is no auth.
-- `agentRules` and `experimental.agentUpgrade` are off in `next.config.ts`; with them on, `next dev` writes `backend/AGENTS.md`.

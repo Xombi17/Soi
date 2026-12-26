@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { Hex, OrderResponse, SettleRequest, SettleResponse } from "@ethcm/api";
 import { keccak256, toHex } from "viem";
 
+import { getBankRail } from "@/lib/bank";
 import type { ChainClient, ChainOrderStatus } from "@/lib/chain";
 import { ApiException } from "@/lib/errors";
 import { bytes32 } from "@/lib/http";
@@ -28,7 +29,7 @@ type ReadDeps = Pick<SettleDeps, "chain" | "store">;
 type Payout = { ref: string; transRefHash: Hex };
 
 const paymentTxKey = (orderId: Hex) => `${orderKey(orderId)}:paymentTx`;
-const payoutKey = (orderId: Hex) => `payout:${orderId}`;
+export const payoutKey = (orderId: Hex) => `payout:${orderId}`;
 
 const isFinal = (status: ChainOrderStatus) => status === "settled" || status === "refunded";
 
@@ -63,12 +64,14 @@ async function view({ chain, store }: ReadDeps, order: StoredOrder): Promise<Ord
   };
 }
 
-// The record is the simulated payout. A real transfer would go here, keyed by the order id.
+// The record is the simulated payout, keyed by the order id. The bank rail picks the provider
+// (local simulator or a sandbox adapter); every provider keeps the DEMO- reference and moves no money.
 async function payoutOnce(store: Store, orderId: Hex): Promise<Payout> {
   const existing = await store.get<Payout>(payoutKey(orderId));
   if (existing) return existing;
 
-  const ref = `DEMO-${String(await store.incr("payout:seq")).padStart(4, "0")}`;
+  const demoRef = `DEMO-${String(await store.incr("payout:seq")).padStart(4, "0")}`;
+  const { ref } = await getBankRail().createPayout({ orderId, demoRef });
   // No expiry: an order must never be able to get a second one.
   await store.set(
     payoutKey(orderId),
