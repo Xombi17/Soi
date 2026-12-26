@@ -1,7 +1,7 @@
 # Demo script — Soi (ETHChiangMAi 2026)
 
-Last updated: 26 Dec 2026, 21:00 (+07). Run time: about 4 minutes.
-Main order: **262 (refund) → 265 (agent) → 261 (seller wins)**; Quick Pay at the end if there is time.
+Last updated: 26 Dec 2026, 22:40 (+07). Run time: about 4 minutes.
+Main order: **262 (refund) → 265 (agent refund) → 261 (seller wins)**; Quick Pay at the end if there is time.
 
 ## Before the demo
 
@@ -19,11 +19,11 @@ Have these tabs open:
 3. **API health:** `https://ethchiangmai-api.vercel.app/api/health`
 4. The transaction links in [Demo evidence](#demo-evidence) below.
 
-Do a hard refresh of the flow monitor. It reads Optimism Sepolia and Arbitrum Sepolia public RPCs directly and has an automatic backup RPC. At 20:44 (+07) it showed:
+Do a hard refresh of the flow monitor. It reads Optimism Sepolia and Arbitrum Sepolia public RPCs directly and has an automatic backup RPC. At 22:36 (+07) it showed:
 
 - Quick Pay: **6 orders** — 4 settled, 2 refunded.
-- Protected Booking: **5 bookings** — 3 ruled, 1 disputed (265), 1 released.
-- Disputes **260, 261, 262 ruled; 265 still Disputed**. All **13 contract settings match**.
+- Protected Booking: **5 bookings** — 4 ruled, 1 released.
+- Disputes **260, 261, 262 and 265 all ruled** (rulings 0, 1, 2, 2). All **13 contract settings match**.
 
 Read the live sentence on the page rather than memorising counts — they can change.
 
@@ -55,7 +55,7 @@ Point at **dispute 262** in the Disputes table (Ruled — “Payer was refunded�
 
 ## 2. Dispute 265 — the agent does it by itself (about 75 seconds)
 
-Point at **dispute 265** in the Disputes table (currently still in Court 8). If it has ruled by showtime, use the **265 result** line below; otherwise use the **still live** line.
+Point at **dispute 265** in the Disputes table (Ruled — “Payer was refunded”). Open the **Ruled/payout** transaction link.
 
 > “Second, the agent. This is an **autonomous agent that follows fixed rules**. It is **not an AI model** — there is no LLM in the decision path. Its rules are in code:
 >
@@ -69,15 +69,9 @@ Point at **dispute 265** in the Disputes table (currently still in Court 8). If 
 >
 > The agent used our payer test wallet and the accept used our seller test wallet; both test wallets are ours.”
 
-**If 265 is still live at showtime (current at 20:56 +07):**
+**Result (final at 22:12:18 +07):** Kleros Court 8 ruled **2 — the payer was refunded 1.00 USDC**. The contract's Ruled transaction returned the full 1.00 USDC escrow to the agent's payer wallet; the seller received 0.00.
 
-> “Dispute 265 is in Kleros Court 8 now. The contract applies the same rule automatically once the ruling is executed: 0 or 1 pays the seller, 2 refunds the payer, 3 splits it. We are watching it live.”
-
-**If 265 has ruled by showtime, say:**
-
-> “Court 8 ruled **[0 / 1] — the seller was paid 1.00 USDC**” / “ruled **2 — the payer was refunded 1.00 USDC**” / “ruled **3 — split 0.50 / 0.50 USDC**.”
-
-**Proof:** booking `0x3d401894…8fea`; dispute tx `0x663d6018…b96a`; agent evidence tx `0xfe1cbd40…6d60`; seller statement tx `0xa662d56d…3731`. The dispute was filed and both evidence statements were submitted from the payer and seller test wallets.
+**Proof:** ruling/payout tx `0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e` (block `341250768`, 22:12:18 +07) — ruling 2, seller paid 0, payer paid 1,000,000 raw USDC (1.00), with the USDC Transfer from ProtectedBooking to payer `0x86C239…aFe1`. Booking `0x3d401894…8fea`; dispute tx `0x663d6018…b96a`; agent evidence tx `0xfe1cbd40…6d60`; seller statement tx `0xa662d56d…3731`. The dispute was filed and both evidence statements were submitted from the payer and seller test wallets.
 
 ## 3. Dispute 261 — the seller wins when the claim has no proof (about 50 seconds)
 
@@ -103,7 +97,7 @@ If there is time, point at the Quick Pay map (6 orders: 4 settled, 2 refunded).
 
 - **Flow monitor empty or RPC down:** reload; it tries the backup RPC automatically. If both fail, it keeps the last snapshot and marks it “Not updating”. If the page never loaded, open the Arbiscan links from [Demo evidence](#demo-evidence) and `blockchain/README.md`.
 - **Page server stopped:** run `python3 -m http.server 4173 --bind 127.0.0.1` from the repo root again.
-- **265 still live:** use the “still live” line above; the Ruled row will appear on the monitor when Court 8 executes.
+- **265 has already ruled:** the Ruled/payout row is in the evidence table below and on the monitor.
 - **No wallet transaction is needed for this demo.** Everything is read-only; do not touch the treasury keys or the shared payer wallet during the demo.
 
 ## Demo evidence
@@ -115,11 +109,13 @@ Contract: [`0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`](https://sepolia.arbisca
 | Case | What it shows | Booking | Ruling | Payout | Key transaction |
 | --- | --- | --- | --- | --- | --- |
 | **262** | Tourist refunded | `0x2685f9ab…21266d` | **2** | Seller 0, payer **0.10 USDC** | [Ruled tx](https://sepolia.arbiscan.io/tx/0x8e97e5cef5faf02c850fee986d0c959d601037ee621db370e75dffafc06598e2) |
-| **265** | Agent files by itself | `0x3d401894…aa8fea` | **Pending at 20:56 +07** | 1.00 USDC per ruling | [Dispute tx](https://sepolia.arbiscan.io/tx/0x663d601850a8628f4a7bc6197c108164fc673d1d9c9224847bf0aab536d1b96a) · [Evidence tx](https://sepolia.arbiscan.io/tx/0xfe1cbd403d465ef908d4d129e9b0bfed548694d79d9dbabc7166bf08c5526d60) |
+| **265** | Agent files by itself; ruling 2 — refund the payer | `0x3d401894…aa8fea` | **2** | Seller 0, payer **1.00 USDC** | [Ruled/payout tx](https://sepolia.arbiscan.io/tx/0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e) |
 | **261** | Seller wins, claim had no proof | `0x2f269ab9…fc756` | **1** | Seller **1.00 USDC**, payer 0 | [Ruled tx](https://sepolia.arbiscan.io/tx/0xae7aee96051c1447cea7d48126b249890a57d100b124a5de16621c2612f4da13) |
 | **260** | AI juror voted to refuse (evidence had no booking terms); seller paid | `0x48a5b6f9…506c6` | **0** | Seller **0.10 USDC**, payer 0 | [Ruled tx](https://sepolia.arbiscan.io/tx/0x20a83f06267617e7180124d380be1d38eecd6c42dca052e60e45fa8a7b88cf22) |
 
 For disputes 260, 261 and 262, Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes.
+
+265 filing: [dispute tx](https://sepolia.arbiscan.io/tx/0x663d601850a8628f4a7bc6197c108164fc673d1d9c9224847bf0aab536d1b96a) · [agent evidence tx](https://sepolia.arbiscan.io/tx/0xfe1cbd403d465ef908d4d129e9b0bfed548694d79d9dbabc7166bf08c5526d60) · [seller statement tx](https://sepolia.arbiscan.io/tx/0xa662d56d0a86a14da0914b8a8b84eec5ad94e99871809b61d93b14fe56743731).
 
 Full transaction lists: `blockchain/README.md`. API status for 261 and 265: `https://ethchiangmai-api.vercel.app/api/booking/<bookingId>`.
 
@@ -136,7 +132,7 @@ Full transaction lists: `blockchain/README.md`. API status for 261 and 265: `htt
 | --- | --- |
 | Is the THB payout real? | **No.** THB payouts are simulated; receipts say `SIMULATED: no money was sent` and use `DEMO-####`. Testnet USDC and Kleros rulings are real. |
 | Are the agent and the users AI? | The agent is an **autonomous agent that follows fixed rules in code** — not an AI model. Both payer and seller wallets are our test wallets; no third-party users. |
-| Are these real Kleros cases? | Yes — Kleros court 8 on testnet on Arbitrum Sepolia, where an AI juror cast all three votes in 260–262. Disputes 260, 261 and 262 have final rulings (0, 1, 2); 265 is live. |
+| Are these real Kleros cases? | Yes — Kleros court 8 on testnet on Arbitrum Sepolia, where an AI juror cast all three votes in 260–262. All four disputes have final rulings: 260 = 0, 261 = 1, 262 = 2, 265 = 2 (the agent's case refunded the payer 1.00 USDC). |
 | Why not mainnet? | Mainnet is out of scope. This is an unlicensed prototype for the use case of Thailand's TouristDigiPay sandbox; a production launch needs a licensed partner and compliance. |
 | Why did 260 and 261 both pay the seller? | The contract maps rulings 0 and 1 to seller-paid, 2 to payer refund, 3 to split. In 260 the AI juror voted to refuse because the evidence had no booking terms (ruling 0, which the contract pays to the seller); 261 was ruling 1 on the merits. |
 | What is actually on chain? | USDC custody/transfers/refunds on Optimism Sepolia and Arbitrum Sepolia, Kleros arbitration-fee payment, Court 8 rulings, and escrow payouts. |

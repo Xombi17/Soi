@@ -1,7 +1,7 @@
 # Devfolio submission draft — Soi
 
-Draft updated 26 Dec 2026, 21:00 (+07).
-Open items before submitting: add the video URL; if dispute 265 has ruled, replace its row with the final ruling and payout. The demo script is in [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
+Draft updated 26 Dec 2026, 22:40 (+07).
+Open item before submitting: add the video URL. All four disputes are final; dispute 265 ruled 2 at 22:12:18 +07 (payer refunded 1.00 USDC). The demo script is in [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
 
 ## Form fields
 
@@ -39,15 +39,16 @@ This is a hackathon prototype, **not registered or licensed**, and cannot launch
 
 ### Four real Kleros cases on Court 8 (Arbitrum Sepolia)
 
-These are actual disputes filed against our deployed `ProtectedBooking` contract, not mock data. We ran both test wallets (payer and seller) in these demonstrations; Kleros and the contract determined and executed the outcomes. Disputes 260, 261 and 262 were decided in **Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes**.
+These are actual disputes filed against our deployed `ProtectedBooking` contract, not mock data. We ran both test wallets (payer and seller) in these demonstrations; Kleros and the contract determined and executed the outcomes. Disputes 260, 261 and 262 were decided in **Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes**. All four disputes now have final rulings: 260 → 0, 261 → 1, 262 → 2, 265 → 2.
 
 | Dispute | How it was filed | Final ruling | What the contract paid |
 | --- | --- | --- | --- |
 | **260** | Contract-level test booking (0.10 USDC) | **0** — AI juror voted to refuse (evidence had no booking terms) | Seller 0.10 USDC, payer 0 |
 | **261** | Live backend API (1.00 USDC); claim had no proof | **1** — seller wins | Seller 1.00 USDC, payer 0 |
 | **262** | Refund path (0.10 USDC); claim + seller statement confirmed non-delivery | **2** — refund the payer | Seller 0, payer 0.10 USDC |
-| **265** | Autonomous agent's 1.00 USDC booking; report said service not delivered | **Pending at 26 Dec 20:56 +07** — update with the final ruling when available | 1.00 USDC per ruling (0/1 seller, 2 payer, 3 split) |
+| **265** | Autonomous agent's 1.00 USDC booking; report said service not delivered | **2** — refund the payer | Seller 0, payer 1.00 USDC |
 
+- 265 ruling/payout tx: `0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e` (block `341250768`, 22:12:18 +07; ruling 2, seller 0, payer 1,000,000 raw USDC = 1.00; USDC Transfer from ProtectedBooking to payer)
 - 262 ruling tx: `0x8e97e5cef5faf02c850fee986d0c959d601037ee621db370e75dffafc06598e2`
 - 261 ruling tx: `0xae7aee96051c1447cea7d48126b249890a57d100b124a5de16621c2612f4da13`
 - 260 ruling tx: `0x20a83f06267617e7180124d380be1d38eecd6c42dca052e60e45fa8a7b88cf22`
@@ -61,7 +62,7 @@ For the Kleros track we built **an autonomous agent that follows fixed rules** i
 - delivered = no → file a Kleros dispute with evidence and ask for a full refund;
 - missing, repeated, unknown or contradictory report → stop and sign nothing.
 
-Every transaction it signs is guarded to Arbitrum Sepolia (chain 421614), three known contracts, and at most 1 USDC and 0.002 ETH of value per run. On 26 Dec at 20:12–20:17 (+07), with no person signing in between, it booked the “Doi Suthep sunrise tour” for 1 USDC through the API, the accept was sent with our test seller key, waited for the service time, read `Service delivered: no`, filed **dispute 265**, and submitted its evidence. Both test wallets — the agent's payer wallet and the seller wallet — are ours. We disclose that the seller accept came from the same run using the test seller key, and the evidence says so.
+Every transaction it signs is guarded to Arbitrum Sepolia (chain 421614), three known contracts, and at most 1 USDC and 0.002 ETH of value per run. On 26 Dec at 20:12–20:17 (+07), with no person signing in between, it booked the “Doi Suthep sunrise tour” for 1 USDC through the API, the accept was sent with our test seller key, waited for the service time, read `Service delivered: no`, filed **dispute 265**, and submitted its evidence. Both test wallets — the agent's payer wallet and the seller wallet — are ours. We disclose that the seller accept came from the same run using the test seller key, and the evidence says so. **On 26 Dec at 22:12:18 (+07), Kleros court 8 ruled 2: the contract refunded 1.00 USDC to the payer and paid the seller 0.00.** The Ruled/payout transaction is `0x292e99131c4900dbb1b70515272b483e7ba878cc0e928efade8616feca61df1e` (block `341250768`).
 
 ### What we built this weekend / how it works
 
