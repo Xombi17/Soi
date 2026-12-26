@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { BookingsOff } from "@/components/live/off";
+
+export const metadata: Metadata = { title: "Report a problem" };
 
 export default async function Page() {
   // Compared here and imported here, so a mock build carries no wallet code.

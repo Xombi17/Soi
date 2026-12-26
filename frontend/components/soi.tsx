@@ -96,6 +96,8 @@ export const Track = ({ steps }: { steps: Step[] }) => (
 export const Note = ({ icon = "info", loud, children }: { icon?: IconName; loud?: boolean; children: ReactNode }) => (
   <p className="note" data-loud={loud || undefined}><Icon name={icon} /><span>{children}</span></p>
 );
-export const Stopped = ({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) => (
-  <div className="stopped"><Icon name="alert" /><div><h2>{title}</h2><p>{children}</p></div>{action}</div>
-);
+/** `main` where it is the screen's only heading. */
+export const Stopped = ({ title, children, action, main }: { title: string; children: ReactNode; action?: ReactNode; main?: boolean }) => {
+  const Title = main ? "h1" : "h2";
+  return <div className="stopped"><Icon name="alert" /><div><Title>{title}</Title><p>{children}</p></div>{action}</div>;
+};

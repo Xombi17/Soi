@@ -7,17 +7,17 @@ created: 2026-12-26
 
 ## Current Position
 
-**Status:** Phases 3 and 4 built behind flags. The site stays on demo data for now (Varad, 26 Dec, 19:10)
-**Current Phase:** 3
+**Status:** Phases 3 to 5 built. Real payments and bookings are behind flags; the site stays on demo data for now (Varad, 26 Dec, 19:10)
+**Current Phase:** 5
 **Last Activity:** 2026-12-26
-**Last Activity Description:** Plan 04-01 built: booking screens on `ProtectedBooking` behind `NEXT_PUBLIC_BOOKING=live`. 62 tests and all builds pass; every Quick Pay and booking scenario passes against a simulated wallet and chain; dispute 261 reads correctly from the real one
+**Last Activity Description:** Plan 05-01: audit of every route in both versions, pages for unknown addresses and crashes, earlier refund, offline line, headings and titles. Dispute 261 was ruled and shows correctly from the chain
 
 ## Progress
 
 **Phases Complete:** 2
-**Current Plan:** 03-01 and 04-01, last checks
+**Current Plan:** 05-01
 
 ## Session Continuity
 
-**Stopped At:** 03-01 and 04-01 are done except their real runs (a payment, a booking), which wait for the team to allow real transactions from the app. Next: phase 5
+**Stopped At:** Waiting for people: ten minutes on a real phone with the camera (05-01), a real payment (03-01), a real booking (04-01)
 **Resume File:** None
