@@ -20,7 +20,7 @@ Varad's stream. Owns `backend/, shared/api/, agent/`. Full detail: `docs/SPEC.md
 **Success Criteria** (what must be TRUE):
   1. health returns the mode
 **Window**: 14:00-15:00
-**Plans**: TBD
+**Plans**: 1 (01-01)
 
 ### Phase 2: All routes on the mock client: quote, settle, order, booking, dispute; rate; receipts; allowlist
 **Goal**: All routes on the mock client: quote, settle, order, booking, dispute; rate; receipts; allowlist
