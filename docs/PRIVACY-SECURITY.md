@@ -42,7 +42,6 @@ This page records the payload/privacy hardening applied after the encryption aud
 | Quotes, orders, payouts, bridge requests | main store in Redis | Order TTL (7 days); bridge quote records 24 h (`bridge:quote:*`); issued-quote pending/paid records and per-wallet index `bridge:history:<address>` (max 50) have no TTL; `bridge:pending` max 1,000; no account-delete cleanup of bridge records |
 | Activity snapshots and indexes | main store in Redis (`activity:order:*`, `activity:booking:*`, `activity:uid:*`, `activity:addr:*`) | Snapshots have no TTL; uid/address index lists are capped at 200 each. `DELETE /api/me` removes uid index lists; public address indexes and snapshots remain. CSV export is generated per request and not stored |
 | Wallet-link challenges | account store (`wallet:link:nonce:*`) | 10 minutes; consumed on success |
-| Bridge bridge-account indexes / history | main store `bridge:history:<address>` | Address-indexed, max 50; not removed by `DELETE /api/me` |
 | Audit events | `audit:events` in Redis | Last 500 events; **not removed by `DELETE /api/me`**; admin route only |
 | Browser localStorage/sessionStorage | user device | Local records cleared per-account by `forget(uid)` on account deletion/switch; remaining keys (§ above) are not auto-expired; browser storage can be cleared by the user |
 | Logs | Vercel/platform logs | Platform retention; `describeError` strips payloads as above |
