@@ -45,6 +45,7 @@ From the repo root:
 
 ## Traps
 - `next dev` crashed once with a Turbopack internal error. Restart it; the production build was not affected.
-- The simulated Top Up (bridge) is in the demo only. Live mode shows faucet links there.
+- The simulated Top Up is in the demo only. Live `/top-up` shows faucet links and, with both modes live, "Move USDC".
+- Move USDC (`lib/live/bridge/`, `components/live/bridge.tsx`): Circle CCTP V2 with forwarding, no backend of ours. No real transfer has been made yet, so do not call it working. A transfer is saved before the wallet is asked; dismissed ones are kept (`closed`) so the log search cannot reuse their hash.
 - The camera needs HTTPS or localhost, so test scanning on a phone through a deployed URL. Real camera scanning is untested.
 - Demo test codes are plain text (`PAYFI-TEST|...`). The API and live mode reject them.
