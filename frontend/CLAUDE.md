@@ -50,8 +50,8 @@ From the repo root:
 
 ## Traps
 - `next dev` crashed once with a Turbopack internal error. Restart it; the production build was not affected.
-- The simulated Top Up is in the demo only. Live `/top-up` shows faucet links and, with both modes live and the bridge switched on, "Move USDC".
-- `NEXT_PUBLIC_BRIDGE=on` (both modes live) shows Move USDC, its links and offers. Unset builds none of it in: compare `process.env.NEXT_PUBLIC_BRIDGE` directly where the code is imported (`app/top-up/page.tsx`).
-- Move USDC (`lib/live/bridge/`, `components/live/bridge.tsx`): Circle CCTP V2 with forwarding, no backend of ours. No real transfer has been made yet, so do not call it working. A transfer is saved before the wallet is asked; dismissed ones are kept (`closed`) so the log search cannot reuse their hash.
+- The simulated Top Up is in the demo only. Live `/top-up` shows balances and faucet links; other screens link to its `#gas` and `#bookings` cards.
+- `NEXT_PUBLIC_BRIDGE=on` (both modes live) adds `/move`, its links and offers. Unset builds none of it in and `/move` is a 404: compare `process.env.NEXT_PUBLIC_BRIDGE` directly where the code is imported (`app/move/page.tsx`).
+- Move USDC (`lib/live/bridge/`, `components/live/bridge.tsx`): Circle CCTP V2 with forwarding, no backend of ours. No real transfer has been made yet, so do not call it working. The main button shows one step (`step.ts`). A transfer is saved before the wallet is asked; dismissed ones are kept (`closed`) so the log search cannot reuse their hash.
 - The camera needs HTTPS or localhost, so test scanning on a phone through a deployed URL. Real camera scanning is untested.
 - Demo test codes are plain text (`PAYFI-TEST|...`). The API and live mode reject them.
