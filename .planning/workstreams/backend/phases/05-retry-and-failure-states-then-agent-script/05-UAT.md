@@ -1,5 +1,5 @@
 ---
-status: testing
+status: complete
 phase: 05-retry-and-failure-states-then-agent-script
 source: [05-01-SUMMARY.md, 05-02-SUMMARY.md]
 started: 2026-12-26T21:01:00+07:00
@@ -8,12 +8,7 @@ updated: 2026-12-26T21:03:43+07:00
 
 ## Current Test
 
-number: 6
-name: Varad looks at the agent's case
-expected: |
-  https://sepolia.arbiscan.io/tx/0x663d601850a8628f4a7bc6197c108164fc673d1d9c9224847bf0aab536d1b96a opens and shows a successful dispute transaction,
-  and the README describes the agent as Varad would tell a judge.
-awaiting: user response
+[testing complete]
 
 ## Tests
 
@@ -44,14 +39,15 @@ source: run by Piyush at 20:12, checked by Claude on chain and through the API: 
 
 ### 6. Varad looks at the agent's case
 expected: The dispute transaction opens on the explorer, and the README describes the agent as Varad would tell a judge
-result: [pending]
+result: pass
+reported: "pass" (Varad, 26 Dec, 21:04)
 
 ## Summary
 
 total: 6
-passed: 5
+passed: 6
 issues: 0
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0
 
