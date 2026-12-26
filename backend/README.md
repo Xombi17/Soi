@@ -1,6 +1,6 @@
 # backend
 
-API-only Next.js app for section 3.3 of the spec. Every route runs on a mock chain: no wallet, contract or funds. State is in Upstash Redis when it is configured, else in memory, where a restart loses it.
+API-only Next.js app for section 3.3 of the spec. By default every route runs on a mock chain: no wallet, contract or funds. `CHAIN_MODE=live` uses the Quick Pay contract on Optimism; it is not tested against a deployed contract yet, and booking status and dispute are not live. State is in Upstash Redis when it is configured, else in memory, where a restart loses it.
 
 ## Run
 
@@ -30,9 +30,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/booking/:id/evidence` | Up to 20 per booking. `GET` on the returned URI serves `{name, description}`. |
 | `POST /api/booking/:id/dispute` | Returns an unsigned tx for the payer's wallet. |
 
-Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400.
-
-Limits per client address per minute: quote 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
+Spec 3.3 has no error code for a malformed body: quote answers `BAD_QR`, settle `TX_NOT_FOUND`, booking routes `NOT_ALLOWED`, all with HTTP 400. Limits per client address per minute: quote 20, booking 10, evidence 10. Over that: `BUSY` with HTTP 429.
 
 ## Demo QR and seller
 
@@ -49,9 +47,11 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 
 | Name | Default | Note |
 | --- | --- | --- |
-| `CHAIN_MODE` | `mock` | `mock` or `live`. Must be set in a Vercel production deployment. `live` is not implemented: health answers 503. |
+| `CHAIN_MODE` | `mock` | `mock` or `live`. Must be set in a Vercel production deployment. |
 | `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. Empty: every quote is NOT_ALLOWED. |
 | `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
+| `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. |
+| `TREASURY_CHAIN_ID` | `10` | Mainnet. `11155420` is Optimism Sepolia. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | empty | Both: state is in Redis. Neither: memory, in `mock` only. One alone is an error. |
 | `PUBLIC_API_URL` | origin of `req.url` | Base of `termsUri` and `evidenceUri`. `next start` puts `localhost` there, so set this if clients use another address. |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | The one origin CORS allows. Read at build time, so set it where the build runs. |

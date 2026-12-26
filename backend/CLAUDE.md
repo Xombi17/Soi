@@ -13,7 +13,7 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Redis check, from `backend/`: `node --env-file=.env.local scripts/check-redis.mjs` (the user runs it; agents never read `.env.local`).
 
 ## Decisions
-- Routes reach the chain only through `getChain()` (`lib/chain`). Interface in `types.ts`, mock in `mock.ts`. Chain amounts are bigint; wire types come from `@ethcm/api`.
+- Routes reach the chain only through `getChain()` (`lib/chain`). Interface in `types.ts`, mock in `mock.ts`, Optimism in `live.ts` (live booking throws until phase 4). Chain amounts are bigint; wire types come from `@ethcm/api`.
 - Money on the wire is a decimal string, never a float.
 - Fail with `ApiException(code, message)` and return `errorResponse(e)` (`lib/errors.ts`). Unknown errors are sent as a generic CHAIN_ERROR 500.
 - Unknown errors and CHAIN_ERROR `ApiException`s are logged: name, message, stack and causes, URLs replaced by `[url]`. Put the underlying error in `cause`. Never log a raw error object.
@@ -33,7 +33,6 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 - Dispute: accepts only the exact evidence URI this server returned. It does not check on-chain status: the contract does.
 - Links use `PUBLIC_API_URL`, else the origin of `req.url`.
 - Validate ids from the URL with `bytes32` before they go into a store key.
-- Imports use `@/*`; the alias is declared in both `tsconfig.json` and `vitest.config.ts`.
 
 ## Mock chain
 - The first `verifyPayment` for an order counts as its payment (no wallet). A repeat must match it.
@@ -45,10 +44,11 @@ From the repo root, `pnpm --filter @ethcm/backend <script>`:
 
 ## Addresses and URLs
 Local: http://localhost:3001. Not deployed.
-Demo QR (proxy id `0066000000000`) and demo seller `0x000000000000000000000000000000000000dEaD`: see README.md.
 
 ## Traps
-- `CHAIN_MODE=live` is not implemented: `getChain()` throws and health answers 503.
+- `TREASURY_CHAIN_ID` unset means mainnet. Settings are read once per process: restart after a change.
+- Live health checks the RPC chain and that the address has code, not the operator's role or gas, nor Redis. The log says why it failed.
+- Live has never run against a deployed contract. `lib/chain/treasury-abi.ts` copies spec 3.1 until `@ethcm/contracts` exists.
 - Mock chain state lives in one process even with Redis: a restart loses it and Vercel instances do not share it.
 - With no `QUOTE_SIGNER_KEY`, mock signs with a random key per process.
 - `x-forwarded-for` is trusted: Vercel sets it, but behind another host a client can dodge the rate limit.

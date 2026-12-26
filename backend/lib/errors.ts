@@ -30,10 +30,12 @@ function body(code: ErrorCode, message: string, status: number): Response {
 
 // RPC and Redis URLs carry keys or passwords. Greedy, so no tail of one is left behind.
 const URLS = /(?:https?|wss?|rediss?):\/\/\S+/gi;
+// Upstash errors end with the whole command, which holds stored values such as evidence text.
+const COMMANDS = /command was: .*/g;
 const MAX_CAUSES = 5;
 
 // Picks fields by name: a whole error object can carry URLs, headers and request bodies.
-function describeError(error: unknown): string {
+export function describeError(error: unknown): string {
   const lines: string[] = [];
   let current = error;
   for (let depth = 0; depth <= MAX_CAUSES && current != null; depth++) {
@@ -48,7 +50,7 @@ function describeError(error: unknown): string {
     current = cause;
     if (current != null) lines.push("caused by:");
   }
-  return lines.join("\n").replace(URLS, "[url]");
+  return lines.join("\n").replace(COMMANDS, "[command]").replace(URLS, "[url]");
 }
 
 export function errorResponse(e: unknown): Response {

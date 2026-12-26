@@ -26,6 +26,14 @@ describe("errorResponse", () => {
     expect(await res.json()).toEqual({ error: { code, message: "why" } });
   });
 
+  it("logs a Redis error without the command, which holds stored values", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    errorResponse(new Error('WRONGPASS bad token, command was: ["set","k","private evidence"]'));
+    const logged = String(log.mock.calls[0]?.[0]);
+    expect(logged).toContain("WRONGPASS");
+    expect(logged).not.toContain("private evidence");
+  });
+
   it("hides the message of an unknown error and logs it without the URL", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
