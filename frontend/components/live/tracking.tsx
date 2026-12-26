@@ -114,15 +114,19 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
   let title: string;
   let body: ReactNode;
   if (done) {
-    title = "Test payment complete";
+    title = "Payment confirmed";
     body = <>
-      <p>฿{receipt.thb} to Demo shop · {receipt.usdc} test USDC on Optimism Sepolia.</p>
-      <p><b>SIMULATED:</b> no money was sent to the shop.</p>
-      <ReferenceDetails rows={[
-        ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
-        ["Simulated payout reference", receipt.ref],
-      ]} />
-      <Link className="btn paper wide" href={`/receipt?order=${orderId}`}>See receipt and settlement details <Icon name="go" /></Link>
+      <p>{receipt.usdc} test USDC on Optimism Sepolia.</p>
+      <p>฿{receipt.thb} simulated payout.</p>
+      {payment.scannedPromptPay && <p>Scanned PromptPay · {payment.scannedPromptPay}</p>}
+      <details>
+        <summary>Transaction details</summary>
+        <ReferenceDetails rows={[
+          ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
+          ["Reference", receipt.ref],
+        ]} />
+      </details>
+      <Link className="btn paper wide" href={`/receipt?order=${orderId}`}>View receipt <Icon name="go" /></Link>
     </>;
   } else if (status === "refunded") {
     title = "Refunded";
@@ -156,14 +160,17 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
       <main>
         <section className="split-lead"><h1>{title}<Dot /></h1><Art src={hourglass} sizes="(min-width: 56rem) 19rem, min(54vw, 15rem)" className={!stuck && !isFinished(payment) ? "turning" : undefined} /></section>
         <section className="split-body">
-          {status !== "refunded" && status !== "expired" && <Track steps={[
+          {!done && status !== "refunded" && status !== "expired" && <Track steps={[
             { title: "Approved in your wallet", note: price, state: mark(0) },
             { title: "USDC received", note: "Held by the contract", state: mark(1) },
             { title: stuck ? "Shop payout not finished" : "Simulating baht payout", note: `฿${baht(payment.satang)}`, state: mark(2) },
           ]} />}
           <div key={title} className="after">
             {body}
-            {!done && txHash && <ReferenceDetails rows={[["Payment transaction ID", txHash, txUrl(txHash)]]} />}
+            {!done && txHash && <details>
+              <summary>Transaction details</summary>
+              <ReferenceDetails rows={[["Payment transaction ID", txHash, txUrl(txHash)]]} />
+            </details>}
           </div>
         </section>
         <p className="sr" role="status">{title}</p>
