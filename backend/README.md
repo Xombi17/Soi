@@ -25,6 +25,9 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `GET /api/health` | In live mode, 503 unless the RPC is on the chain, the address has code and both keys are the ones the contract names. The log says which failed. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
 | `POST /api/settle`, `GET /api/order/:id` | The payout is simulated. |
+| `GET /api/order/:id/payout` | The payout record and which bank rail answered: `provider`, `mode`, `ref`, `simulated`, `message`. Always `SIMULATED: no money was sent`. |
+| `GET /api/bank/health` | Bank rail health. In sandbox mode it asks the provider for an OAuth token. 503 when it fails or credentials are missing. |
+| `POST /api/bank/slip/verify` | `{transRef, sendingBank, expectedThb?}`. KBank or SCB sandbox slip verification (or the local simulator); checks the amount when `expectedThb` is given. Never moves money. |
 | `POST /api/booking`, `GET /api/booking/:id` | Status is always `none` on mock booking. |
 | `GET /api/booking/:id/terms` | The exact bytes `termsHash` covers. |
 | `POST /api/booking/:id/evidence` | Up to 20 per booking. `GET` on the returned URI serves `{name, description}`: the description is Markdown, the payer's text quoted line by line, then the stored terms. |
@@ -70,8 +73,39 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | empty | Both: state is in Redis. Neither: memory, only when both modes are `mock`. One alone is an error. |
 | `PUBLIC_API_URL` | origin of `req.url` | Base of `termsUri` and `evidenceUri`. `next start` puts `localhost` there, so set this if clients use another address. |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | Origins CORS allows, comma separated, each written as a browser sends it (`https://host`). Anything else fails the build. For the deployed API: `https://ethchiangmai.vercel.app,http://localhost:3000`. Read at build time, so set it where the build runs. |
+| `BANK_MODE` | `simulated` | `simulated` (local, offline) or `sandbox`. Every payout keeps the `DEMO-` ref and moves no money. |
+| `BANK_PROVIDER` | `simulated` | With `BANK_MODE=sandbox`: `simulated`, `kbank` or `scb`. Ignored in simulated mode. |
+| `KBANK_BASE_URL`, `KBANK_CONSUMER_KEY`, `KBANK_CONSUMER_SECRET` | sandbox URL and KBank's published Try API sandbox credentials | KBank OpenAPI sandbox: OAuth2 client credentials and `/v1/verslip/kbank/verify`. |
+| `SCB_BASE_URL`, `SCB_API_KEY`, `SCB_API_SECRET` | sandbox URL, keys empty | SCB OpenAPI sandbox: OAuth2 token and bill payment slip verification. Keys come from your SCB developer app; health is 503 without them. |
 
 `GET /api/health` describes Quick Pay only. `smoke.sh URL` expects both modes on mock.
+
+## Bank sandbox (KBank and SCB)
+
+The payout leg sits behind `BankRail` (`lib/bank`): `simulated` (default, offline), `kbank` and `scb`. The THB payout is still simulated in every mode: the ledger keeps the `DEMO-` reference and every response says `SIMULATED: no money was sent`. Merchant transfer needs a bank product we do not have, so the sandbox adapters implement OAuth2, slip verification and the payout interface; only slip verification calls the bank.
+
+- KBank OpenAPI sandbox (`openapi-sandbox.kasikornbank.com`) works out of the box with KBank's published Try API sandbox credentials: `POST /v2/oauth/token` (Basic auth, client credentials) and `POST /v1/verslip/kbank/verify` (returns dummy slip data). Override with `KBANK_CONSUMER_KEY`/`KBANK_CONSUMER_SECRET`/`KBANK_BASE_URL`.
+- SCB OpenAPI sandbox (`api-sandbox.partners.scb/partners/sandbox`): `POST /v1/oauth/token` (`applicationKey`/`applicationSecret`) and `GET /v1/payment/billpayment/transactions/{transRef}?sendingBank=`. Needs `SCB_API_KEY` and `SCB_API_SECRET` from your SCB developer app.
+
+Run a server with the KBank sandbox rail and a mock chain:
+
+```bash
+pnpm --filter @ethcm/backend build
+CHAIN_MODE=mock BOOKING_MODE=mock BANK_MODE=sandbox BANK_PROVIDER=kbank \
+  ALLOWED_QR_OR_WALLETS=0066000000000,0x000000000000000000000000000000000000dEaD \
+  pnpm --filter @ethcm/backend start
+```
+
+Then, from the repo root:
+
+```bash
+node backend/scripts/bank-sandbox-demo.mjs                              # live KBank sandbox token + slip verify
+API_URL=http://localhost:3001 node backend/scripts/bank-sandbox-demo.mjs   # also checks our routes
+curl -sS -X POST http://localhost:3001/api/bank/slip/verify -H 'content-type: application/json' \
+  -d '{"transRef":"TESTREF001","sendingBank":"014","expectedThb":"1.00"}'
+```
+
+After a Quick Pay settle, `GET /api/order/:id/payout` shows `provider`/`mode` beside the `DEMO-` ref. Default (`BANK_MODE` unset) is the local simulator, so tests and deploys need no network. `BANK_PROVIDER` is ignored unless `BANK_MODE=sandbox`.
 
 ## Testnet payment
 
