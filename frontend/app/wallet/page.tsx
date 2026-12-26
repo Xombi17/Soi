@@ -14,7 +14,7 @@ export default function Wallet() {
         <section className="home-lead"><h1>Your wallet<Dot /></h1><Art src={art} first /></section>
         <section className="home-body">
           {wallet.connected ? (
-            <div className="balance"><p><b>{usdc(wallet.usdcMicro)} USDC</b><span>Demo balance on Optimism</span></p><Link className="btn line small" href="/top-up">Top up <Icon name="plus" /></Link></div>
+            <div className="balance"><p><b>{usdc(wallet.usdcMicro)} USDC</b><span>Demo balance</span></p><Link className="btn line small" href="/top-up">Top up <Icon name="plus" /></Link></div>
           ) : (
             <div className="balance"><p><b>Not connected</b><span>Your money stays in your own wallet.</span></p><button className="btn ink small" onClick={connect}>Connect</button></div>
           )}

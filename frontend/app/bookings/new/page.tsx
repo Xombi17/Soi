@@ -73,7 +73,7 @@ function Review({ id }: { id: ItemId }) {
           <Note icon="clock">The contract holds your USDC until 24 hours after the start time, or until you release it.</Note>
           <div role="alert">
             {short ? <Stopped title={`You need ${usdc(item.amount - wallet.usdcMicro)} more USDC`} action={<Link className="btn ink" href="/top-up">Top up</Link>}>You have {usdc(wallet.usdcMicro)}. Nothing was sent.</Stopped>
-              : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>You declined in your wallet. Nothing was sent.</Stopped>
+              : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>Nothing was sent.</Stopped>
               : null}
           </div>
           {!wallet.connected ? <button className="btn go wide" onClick={connect}>Connect wallet</button>

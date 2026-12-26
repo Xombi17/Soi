@@ -11,6 +11,9 @@ import {
 } from "@/lib/bookings";
 import { usdc } from "@/lib/money";
 
+/** The page clock can be a second behind, so demo jumps land this far past the moment they aim for. */
+const TICK = 1_000;
+
 function steps(b: Booking, now: number): Step[] {
   if (b.status === "disputed") return [
     { title: "Filed", note: when(b.disputedAt!), state: "done" },
@@ -50,10 +53,10 @@ export default function Detail() {
   const controls: [string, (x: Booking, t: number) => Booking][] =
     b.status === "offered" && !missed ? [
       ["Seller accepts", accept],
-      ["Seller misses the deadline", (x, t) => jumpTo(x, x.acceptDeadline + 1, t)],
+      ["Seller misses the deadline", (x, t) => jumpTo(x, x.acceptDeadline + TICK, t)],
     ] : b.status === "accepted" ? [
-      ...(clock(b, now) < b.serviceTime ? [["Jump to start time", (x: Booking, t: number) => jumpTo(x, x.serviceTime, t)] as [string, (x: Booking, t: number) => Booking]] : []),
-      open ? ["Let 24 hours pass", (x, t) => jumpTo(x, reportUntil(x) + 1, t)] : ["Someone else releases the payment", (x, t) => release(x, "other", t)],
+      ...(clock(b, now) < b.serviceTime ? [["Jump to start time", (x: Booking, t: number) => jumpTo(x, x.serviceTime + TICK, t)] as [string, (x: Booking, t: number) => Booking]] : []),
+      open ? ["Let 24 hours pass", (x, t) => jumpTo(x, reportUntil(x) + TICK, t)] : ["Someone else releases the payment", (x, t) => release(x, "other", t)],
     ] : disputed ? [
       ["Seller wins", (x) => rule(x, 1)],
       ["You win", (x) => rule(x, 2)],
@@ -68,7 +71,7 @@ export default function Detail() {
           {disputed
             ? <><h1>In dispute<Dot /></h1><Art src={scales} className="bk-art" first /></>
             : <div className="bk-head"><h1>Booking detail<Dot /></h1><Art src={lock} first /></div>}
-          <p className="bk-pill" role="status">{statusWords(b, now)}</p>
+          <p className={disputed ? "sr" : "bk-pill"} role="status">{statusWords(b, now)}</p>
           <div>
             <p className="bk-amount">{price}</p>
             <p className="bk-under">{ITEMS[b.itemId].name}, {when(b.serviceTime)}. {paid ? "No longer held." : "Held by the contract."}</p>
@@ -84,7 +87,7 @@ export default function Detail() {
 
           {b.status === "accepted" && <>
             {!open && <Note>The 24 hours are over, so you can no longer report a problem. Anyone can now release the payment to the seller.</Note>}
-            <div role="alert">{declined && <Stopped title="You declined in your wallet">You declined in your wallet. Nothing was sent.</Stopped>}</div>
+            <div role="alert">{declined && <Stopped title="You declined in your wallet">Nothing was sent.</Stopped>}</div>
             <button className="btn go wide" onClick={() => { setDeclined(false); setAsking(true); }}>Release payment <Icon name="go" /></button>
             {open && <Link className="btn ink wide" href={`/bookings/${b.id}/dispute`}>Report a problem</Link>}
           </>}
@@ -92,7 +95,6 @@ export default function Detail() {
           {disputed && <details className="bk-evidence"><summary>What you wrote</summary><p>{b.evidence}</p></details>}
 
           {paid && <div className="after">
-            <h2>{statusWords(b, now)}</h2>
             <p>{paid.payer === 0n ? `The seller received ${price} in this demo.`
               : paid.seller === 0n ? `${price} is back in your wallet.`
               : `${usdc(paid.payer)} USDC is back in your wallet and the seller received ${usdc(paid.seller)} USDC.`}</p>

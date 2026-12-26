@@ -22,7 +22,7 @@ export default function RulingScreen() {
     : b.ruling === 0 ? "The jurors did not pick a side, so the seller receives the full payment." : "The full payment went to the seller.";
 
   return (
-    <Screen ground="ink" className="split bk-ruling">
+    <Screen ground={b.ruling === 3 ? "ink" : "paper"} className="split bk-ruling">
       <Bar title="Ruling" back={`/bookings/${b.id}`} here="bookings" />
       <main>
         <section className="split-lead">

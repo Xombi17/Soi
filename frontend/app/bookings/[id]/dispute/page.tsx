@@ -79,7 +79,7 @@ export default function Dispute() {
           <div role="alert">
             {!wallet.connected ? null
               : !wallet.hasGas ? <Stopped title="You need a little ETH" action={<Link className="btn ink" href="/top-up#gas">Get ETH</Link>}>The court fee is paid in ETH, not USDC. Nothing was sent.</Stopped>
-              : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>You declined in your wallet. Nothing was sent.</Stopped>
+              : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>Nothing was sent.</Stopped>
               : null}
           </div>
           {!wallet.connected ? <button className="btn go wide" onClick={connect}>Connect wallet</button>
