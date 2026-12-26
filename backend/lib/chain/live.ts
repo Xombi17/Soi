@@ -4,8 +4,10 @@ import type { Hex } from "@ethcm/api";
 import {
   BaseError,
   type Chain,
+  ContractFunctionRevertedError,
   createPublicClient,
   createWalletClient,
+  ExecutionRevertedError,
   http,
   isAddressEqual,
   parseEventLogs,
@@ -46,6 +48,9 @@ const PAYMENT_WAIT_MS = 20_000;
 const MINE_WAIT_MS = 30_000;
 const VISIBLE_WAIT_MS = 10_000;
 const VISIBLE_POLL_MS = 500;
+// The part of VISIBLE_WAIT_MS that may go before a send, on reverts from a node that is behind.
+// The rest is for after it: together they keep a settle call under its 120 s.
+const REVERT_WAIT_MS = 5_000;
 const CHECK_MS = 5_000;
 const SEND_ATTEMPTS = 3;
 // Another tx of the operator holds the nonce this one was given.
@@ -83,6 +88,13 @@ function notFound(): never {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const isRevert = (e: unknown) =>
+  e instanceof BaseError &&
+  e.walk(
+    (cause) =>
+      cause instanceof ContractFunctionRevertedError || cause instanceof ExecutionRevertedError,
+  ) !== null;
 
 /** `transport` replaces the RPC in tests. */
 export function createLiveChain({ transport }: { transport?: Transport } = {}): LiveChainClient {
@@ -185,19 +197,47 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
     });
   }
 
+  // A node that is behind reverts a valid call, so a revert is believed only after `until`, or
+  // once the order is already where the call would take it. Nothing has been sent at this point.
+  async function rehearse(
+    orderId: Hex,
+    reached: ChainOrderStatus,
+    until: number,
+    run: () => Promise<bigint>,
+  ): Promise<bigint> {
+    for (;;) {
+      try {
+        return await run();
+      } catch (e) {
+        if (!isRevert(e) || Date.now() >= until) throw e;
+        const status = await getOrder(orderId).then(
+          (order) => order.status,
+          () => "none" as const,
+        );
+        if (RANK[status] >= RANK[reached]) throw e;
+        await sleep(VISIBLE_POLL_MS);
+      }
+    }
+  }
+
   // The pending nonce is read again on each attempt: two orders settling at once would
-  // otherwise both take the same one.
-  async function submit(send: (nonce: number) => Promise<Hex>): Promise<Hex> {
+  // otherwise both take the same one, and a node that is behind gives an old one.
+  async function submit(
+    rehearsal: () => Promise<bigint>,
+    send: (nonce: number, gas: bigint) => Promise<Hex>,
+  ): Promise<Hex> {
     for (let attempt = 1; ; attempt++) {
       try {
+        const gas = await rehearsal();
         const nonce = await reader.getTransactionCount({
           address: account.address,
           blockTag: "pending",
         });
-        return await send(nonce);
+        return await send(nonce, gas);
       } catch (e) {
         const clash = e instanceof BaseError && NONCE_CLASH.test(e.details);
         if (!clash || attempt === SEND_ATTEMPTS) throw e;
+        await sleep(VISIBLE_POLL_MS);
       }
     }
   }
@@ -207,8 +247,9 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
     orderId: Hex,
     visible: (status: ChainOrderStatus) => boolean,
     late: string,
+    waitMs = VISIBLE_WAIT_MS,
   ): Promise<void> {
-    const deadline = Date.now() + VISIBLE_WAIT_MS;
+    const deadline = Date.now() + waitMs;
     let failure: unknown;
     for (;;) {
       try {
@@ -226,10 +267,16 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
     name: "markProcessing" | "recordSettlement",
     orderId: Hex,
     reached: ChainOrderStatus,
-    send: (nonce: number) => Promise<Hex>,
+    run: () => Promise<bigint>,
+    send: (nonce: number, gas: bigint) => Promise<Hex>,
   ): Promise<Hex> {
     try {
-      const hash = await submit(send);
+      const started = Date.now();
+      const hash = await submit(
+        () => rehearse(orderId, reached, started + REVERT_WAIT_MS, run),
+        send,
+      );
+      const waited = Math.min(Date.now() - started, REVERT_WAIT_MS);
       // A replacement on the same nonce could be another order's tx, so none is followed.
       const receipt = await reader.waitForTransactionReceipt({
         hash,
@@ -243,6 +290,7 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
         orderId,
         (status) => status === reached,
         "the tx was mined but the new order status is not visible",
+        VISIBLE_WAIT_MS - waited,
       );
       return hash;
     } catch (e) {
@@ -267,10 +315,17 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
           args: [orderId],
           account,
         } as const;
-        return write("markProcessing", orderId, "processing", async (nonce) => {
-          await reader.simulateContract(call);
-          return writer.writeContract({ ...call, nonce });
-        });
+        return write(
+          "markProcessing",
+          orderId,
+          "processing",
+          async () => {
+            await reader.simulateContract(call);
+            // By address: with the local account viem would also prepare a whole tx, nonce included.
+            return reader.estimateContractGas({ ...call, account: account.address });
+          },
+          (nonce, gas) => writer.writeContract({ ...call, nonce, gas }),
+        );
       },
 
       recordSettlement(orderId, transRefHash) {
@@ -281,10 +336,16 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
           args: [orderId, transRefHash],
           account,
         } as const;
-        return write("recordSettlement", orderId, "settled", async (nonce) => {
-          await reader.simulateContract(call);
-          return writer.writeContract({ ...call, nonce });
-        });
+        return write(
+          "recordSettlement",
+          orderId,
+          "settled",
+          async () => {
+            await reader.simulateContract(call);
+            return reader.estimateContractGas({ ...call, account: account.address });
+          },
+          (nonce, gas) => writer.writeContract({ ...call, nonce, gas }),
+        );
       },
     },
 
