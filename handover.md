@@ -55,6 +55,7 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Checkout confirmation** Review keeps the original PromptPay decode after switching to the demo shop. The paid screen shows the simulated reference. The live receipt loads the matching payout record and links to the settlement transaction and separate sandbox slip check. The laptop payment `DEMO-0004` matched its on-chain hash and the sample slip verified for ฿1.
 - **Quick Pay cap removal requested.** Piyush: update the Quick Pay portion of spec 3.2 with team agreement, remove the fixed cap from PromptPayTreasury, then test and deploy a replacement on Optimism Sepolia. Share its address and deployment block for the API and frontend cutover. Preserve access to existing orders on the old contract. The request applies to Quick Pay. Keep ProtectedBooking's separate limit.
 - **Last updated:** 26 Dec, 22:16
 - **Unsigned preview** Scan a supported PromptPay QR and enter an amount for the rate, fee and total. Use test shop switches to the approved demo recipient with the same amount and checks eligibility again. Test USDC goes to the treasury, never to the original recipient. Above 5 USDC, choose a smaller amount.

@@ -5,6 +5,8 @@ created: 2026-12-26
 
 # Project State
 
+**Checkout confirmation:** The frontend preserves the original QR details across the test-shop switch and displays the payout record on the live receipt. The laptop payment `DEMO-0004` settled on Optimism Sepolia and matched the stored payout hash. The separate KBank sandbox sample verified for ฿1. No API or contract changes.
+
 **Quick Pay cap removal pending:** A read-only Optimism Sepolia simulation at 5.000001 USDC returned `over cap` from the deployed treasury. After Piyush provides a replacement testnet deployment, update the API, checkout and testnet runner together. Verify a payment above 5 USDC through settlement and preserve access to old orders before switching production.
 
 ## Current Position

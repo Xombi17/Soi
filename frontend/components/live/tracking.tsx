@@ -114,7 +114,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
   let body: ReactNode;
   if (done) {
     title = "Demo complete";
-    body = <><p>The shop payout was simulated. No money reached a shop.</p><Link className="btn paper wide" href={`/receipt?order=${orderId}`}>See demo receipt <Icon name="go" /></Link></>;
+    body = <><p>Testnet payment confirmed. Simulated payout reference <b>{receipt.ref}</b>. No money was sent to the shop.</p><Link className="btn paper wide" href={`/receipt?order=${orderId}`}>See demo receipt <Icon name="go" /></Link></>;
   } else if (status === "refunded") {
     title = "Refunded";
     body = <><p>{price} is back in your wallet. The shop was never paid.</p><Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Back to wallet</Link></>;

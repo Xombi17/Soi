@@ -46,9 +46,11 @@ export function Review({ scanned, onTestShop, onSent }: {
   const [qr] = useState(() => parsePromptPay(scanned.payload));
   const fixed = qr.ok ? qr.amountSatang : null;
   const testShop = scanned.payload === demoPayload(fixed);
+  const originalPayload = testShop ? scanned.originalPayload : undefined;
+  const [decoded] = useState(() => originalPayload ? parsePromptPay(originalPayload) : qr);
   const [satang, setSatang] = useState(fixed ?? scanned.satang);
   const [revealed, setRevealed] = useState(false);
-  const phone = qr.ok && revealed && thaiPhone(qr.target);
+  const phone = decoded.ok && revealed && thaiPhone(decoded.target);
   const [typed, setTyped] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [price, setPrice] = useState<Price>();
@@ -169,7 +171,7 @@ export function Review({ scanned, onTestShop, onSent }: {
     } catch (error) {
       if (isRejected(error)) {
         removePayment(q.orderId);
-        saveScanned({ payload: scanned.payload, satang: q.thbSatang });
+        saveScanned({ ...scanned, satang: q.thbSatang });
         setAsked(undefined);
         setDeclined(true);
         return;
@@ -185,7 +187,7 @@ export function Review({ scanned, onTestShop, onSent }: {
     if (value === null) return setFailure("Type an amount in baht, like 20 or 20.50.");
     setFailure(undefined);
     setSatang(value);
-    saveScanned({ payload: scanned.payload, satang: value });
+    saveScanned({ ...scanned, satang: value });
   };
 
   const scanAgain = <Link className="btn ink" href="/scan" transitionTypes={["back"]}>Scan another QR</Link>;
@@ -241,19 +243,22 @@ export function Review({ scanned, onTestShop, onSent }: {
             <p>{quote ? `${usdc(quote.tokenAmount)} USDC` : ""}</p>
             <Art src={cup} first sizes="(min-width: 56rem) 15rem, clamp(5.5rem, 27vw, 8rem)" />
           </div>
-          {qr.ok && (
+          {decoded.ok && (
             <div className={styles.details}>
-              <b>{qr.dynamic ? "Dynamic" : "Static"} QR · Thailand · THB (764)</b>
-              <p>{fixed === null ? "No preset amount" : `Preset amount ฿${baht(fixed)}`} · CRC verified</p>
-              <p>{testShop ? "Test USDC goes to the demo treasury." : "Recipient name unverified."}</p>
+              <b>{originalPayload ? "Original scanned PromptPay QR" : testShop ? "Demo shop QR" : "Scanned PromptPay QR"}</b>
+              <p>{decoded.dynamic ? "Dynamic" : "Static"} QR · Thailand · THB (764) · CRC verified</p>
+              <p>{decoded.amountSatang === null ? "No preset amount. Amount entered separately in baht." : `Preset amount ฿${baht(decoded.amountSatang)}`}</p>
+              {!testShop && estimate && <p>The demo API accepted this QR for a THB estimate.</p>}
+              {originalPayload && <p>{{ phone: "Phone", nationalId: "National ID", ewallet: "E-wallet" }[decoded.target.type]} {decoded.maskedId} · Recipient name unverified</p>}
+              <p>{testShop ? "Test USDC goes to the demo treasury." : "Recipient name unverified."}{originalPayload && " The scanned recipient receives nothing."}</p>
               <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
                 {revealed ? "Hide ID and payload" : "Show ID and payload"}
               </button>
               {revealed && (
                 <dl>
                   {phone && <><dt>Phone number</dt><dd>{phone}</dd></>}
-                  <dt>Encoded PromptPay ID</dt><dd className="mono">{qr.target.value}</dd>
-                  <dt>Raw payload</dt><dd className="mono">{scanned.payload.trim()}</dd>
+                  <dt>Encoded PromptPay ID</dt><dd className="mono">{decoded.target.value}</dd>
+                  <dt>Raw payload</dt><dd className="mono">{(originalPayload ?? scanned.payload).trim()}</dd>
                 </dl>
               )}
             </div>

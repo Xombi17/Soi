@@ -2,19 +2,18 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { Hex, OrderResponse, Receipt } from "@ethcm/api";
 import { Copy } from "@/components/live/copy";
-import { Qr } from "@/components/qr";
 import { Bar, Icon, Logo, Note, Screen, Stopped } from "@/components/soi";
-import { ApiFailure, readOrder } from "@/lib/live/api";
+import { ApiFailure, readOrder, request } from "@/lib/live/api";
 import { BOOKING } from "@/lib/flags";
 import { txUrl } from "@/lib/live/chain";
+import { matchesPayout, type Payout } from "@/lib/live/demo";
 import { updatePayment, type Payment } from "@/lib/live/payments";
 import { showRate } from "@/lib/live/quote";
 import { usePayments } from "@/lib/live/use-payments";
-import { baht, usdc } from "@/lib/money";
 
-const NOTE = "SIMULATED: no money was sent";
 const isOrderId = (v: string | null): v is Hex => v !== null && /^0x[0-9a-fA-F]{64}$/.test(v);
 
 export function LiveReceipt() {
@@ -76,6 +75,14 @@ function Found() {
 
 function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: Payment }) {
   const time = payment && new Date(payment.createdAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const payout = useQuery({
+    queryKey: ["payout", id],
+    queryFn: ({ signal }) => request<Payout>(`/api/order/${id}/payout`, undefined, 20_000, signal),
+    retry: false,
+  });
+  const record = payout.data;
+  const matches = record && matchesPayout(id.toLowerCase() as Hex, receipt, record);
+  const settlement = matches && record?.settlementTx;
   return (
     <Frame>
       <article className="slip">
@@ -84,17 +91,20 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
         <p className="stamp"><b>SIMULATED:</b> no money was sent</p>
         <dl className="slip-rows">
           <div><dt>Shop</dt><dd>Demo shop{payment?.maskedId && ` ${payment.maskedId}`}</dd></div>
-          <div><dt>Status</dt><dd>Simulated</dd></div>
+          <div><dt>Settlement</dt><dd>Confirmed on testnet</dd></div>
+          <div><dt>Simulated payout</dt><dd role="status">{payout.isFetching ? "Checking…" : payout.isError ? "Record unavailable" : matches ? "Reference and hash match" : "Record needs verification"}</dd></div>
           <div><dt>In USDC</dt><dd>{receipt.usdc}</dd></div>
           <div><dt>Market rate</dt><dd>1 USDC = {showRate(receipt.rate)} THB</dd></div>
           <div><dt>Our fee</dt><dd>0.4%, in the price</dd></div>
           {time && <div><dt>Time</dt><dd>{time}</dd></div>}
         </dl>
-        <div className="slip-foot"><Qr text={NOTE} label={`QR code that reads: ${NOTE}`} quiet={1} /><Note icon="alert"><b>Never show this as proof of payment.</b> It is for demonstration only.</Note></div>
+        <div className="slip-foot"><Note icon="alert">Demo receipt for testnet USDC and a simulated THB payout.</Note></div>
       </article>
       <a className="btn line wide" style={{ marginTop: 0 }} href={txUrl(receipt.txHash)} target="_blank" rel="noreferrer">See the test payment on the explorer <Icon name="out" /></a>
+      {settlement && /^0x[0-9a-f]{64}$/i.test(settlement) && <a className="btn line wide" href={txUrl(settlement)} target="_blank" rel="noreferrer">See settlement on the explorer <Icon name="out" /></a>}
+      {!payout.isFetching && !matches && <button type="button" className="btn line wide" onClick={() => payout.refetch()}>Retry payout lookup</button>}
       <p style={{ textAlign: "center" }}>Test USDC moved on a test network. The shop was not paid.</p>
-      {BOOKING === "live" && <Link className="btn paper wide" href={`/demo?order=${id}`}>Check payout record</Link>}
+      {BOOKING === "live" && <Link className="btn paper wide" href={`/demo?order=${id}#bank-sandbox`}>Verify a sample sandbox slip</Link>}
       <Copy text={receipt.ref} label="Copy reference" className="btn line small copy" />
       {toWallet}
     </Frame>
