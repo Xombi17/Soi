@@ -9,13 +9,13 @@ created: 2026-12-26
 
 **Status:** In progress
 **Current Phase:** Phase 4 - ProtectedBooking, tests, dispute template, on Arbitrum Sepolia
-**Last Activity:** 2026-12-26 20:55 +07
-**Last Activity Description:** Reviewed, live-tested and merged Shreysh's flow GUI PR #39 into `piyush` (merge `f579a45`): two-screen transit map, chunked `eth_getLogs`, backup RPC; 11/11 tests pass and live render confirms 6 Quick Pay orders, 5 bookings, disputes 260/261/262 Ruled and 265 Disputed, 13/13 settings match. Added `docs/DEMO_SCRIPT.md` (262 → 265 → 261) and `docs/SUBMISSION.md` (Devfolio draft), fixing agent wording as "autonomous agent that follows fixed rules" (not an AI model) and disclosing both test wallets. 265 still Disputed (period 0/Evidence) at 20:46; watcher active. No treasury key, payer-wallet or mainnet actions.
+**Last Activity:** 2026-12-26 21:02 +07
+**Last Activity Description:** Fetched and merged `origin/main` into `piyush` (fast-forward `338a433`) and pushed. Varad confirmed BOOKING_MODE stays live on the public API (Arbitrum Sepolia); website stays demo. Fixed demo/submission docs facts: 260–262 decided in Kleros court 8 on testnet, where an AI juror (`0x2453…d8C6`) cast all three votes; 260 was a refusal because evidence had no booking terms; backend tests 579. 265 still Disputed at 20:56 +07 with watcher active (will report ruling/payout and update both docs). No treasury key, payer-wallet or mainnet actions.
 
 ## Progress
 
 **Phases Complete:** 2
-**Current Plan:** Phase 4 contract/deploy done; refund dispute 262 Ruled 2 (payer refunded); agent dispute 265 Disputed awaiting ruling; flow GUI PR #39 merged to piyush; demo script + submission draft added.
+**Current Plan:** Phase 4 contract/deploy done; refund dispute 262 Ruled 2 (payer refunded); agent dispute 265 Disputed awaiting ruling; flow GUI PR #39 merged to piyush; demo script + submission draft added and facts corrected; main synced (`338a433`).
 
 ## Session Continuity
 
