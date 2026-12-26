@@ -76,6 +76,19 @@ export type EthBridgeQuote = {
   recipient: Hex;
 };
 
+/** One entry of the wallet's bridge history, as listed by GET /api/bridge/history. */
+export type BridgeHistoryItem = {
+  sourceTx: Hex;
+  sender: Hex;
+  ethWei: string;
+  status: "pending" | "paid";
+  tusdOut?: string;
+  swapTxHash?: Hex;
+  payoutTxHash?: Hex;
+  createdAt: number;
+  updatedAt: number;
+};
+
 /** Result of the backend crediting tUSD for a verified bridge transaction. */
 export type BridgePayout = {
   status: "pending" | "paid";

@@ -14,7 +14,7 @@ import {
 } from "@/lib/bridge";
 import { readAuditEvents } from "@/lib/audit";
 import { BRIDGE_DAILY_ADDRESS_WEI, readBridgeUsage, reserveBridgeVolume } from "@/lib/bridge-limits";
-import { convertBridge, processPendingBridges, type BridgePayoutDeps } from "@/lib/bridge-payout";
+import { convertBridge, listBridgeHistory, processPendingBridges, type BridgePayoutDeps } from "@/lib/bridge-payout";
 import { createMemoryStore } from "@/lib/store/memory";
 
 const sender = getAddress("0x86c23956e64c9af42df26a83765102da10f0afe1");
@@ -181,6 +181,24 @@ describe("bridge tUSD payout", () => {
     const again = await convertBridge(d.client, sourceTx);
     expect(again.status).toBe("paid");
     expect(d.prepareSwap).toHaveBeenCalledTimes(2);
+  });
+
+  it("lists a wallet's bridge history without exposing the account uid", async () => {
+    const d = await deps();
+    await convertBridge(d.client, sourceTx, { uid: "uid-secret" });
+    const items = await listBridgeHistory(d.store, sender);
+    expect(items).toEqual([{
+      sourceTx,
+      sender,
+      ethWei: amount.toString(),
+      status: "paid",
+      swapTxHash: swapTx,
+      tusdOut: "315400",
+      payoutTxHash: payoutTx,
+      createdAt: 1_000,
+      updatedAt: 1_000,
+    }]);
+    expect(JSON.stringify(items)).not.toContain("uid-secret");
   });
 
   it("lets the worker finish a pending request without a browser or source-chain read", async () => {

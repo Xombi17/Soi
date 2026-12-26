@@ -51,6 +51,8 @@ const GAS_RESERVE_WEI = 300_000_000_000_000n; // 0.0003 ETH left in the operator
 const REQUEST_PREFIX = "bridge:request:";
 const PENDING_KEY = "bridge:pending";
 const PENDING_MAX = 1_000;
+const HISTORY_PREFIX = "bridge:history:";
+const HISTORY_MAX = 50;
 const PAYOUT_LOCK = "bridge:payout:lock";
 // Longer than the route's maxDuration, so an unfinished request's lock outlives the function.
 const PAYOUT_LOCK_SECONDS = 180;
@@ -137,6 +139,7 @@ export type VerifiedBridgeTx = {
 };
 
 const requestKey = (hash: Hex) => `${REQUEST_PREFIX}${hash.toLowerCase()}`;
+const historyKey = (address: Address) => `${HISTORY_PREFIX}${address.toLowerCase()}`;
 
 function result(record: BridgePayoutRecord, reason?: BridgePayoutResult["reason"]): BridgePayoutResult {
   return {
@@ -540,6 +543,10 @@ export async function convertBridge(
     // The background worker reads this list; a duplicate from a lost SET reply is harmless.
     await deps.store.lpush(PENDING_KEY, hash).catch(() => {});
     await deps.store.ltrim(PENDING_KEY, 0, PENDING_MAX - 1).catch(() => {});
+    // Per-wallet index for the activity page. No uid is exposed by the history listing.
+    const walletHistory = historyKey(record.sender);
+    await deps.store.lpush(walletHistory, hash).catch(() => {});
+    await deps.store.ltrim(walletHistory, 0, HISTORY_MAX - 1).catch(() => {});
     if (record.status === "paid") return result(record);
   }
 
@@ -557,6 +564,37 @@ export async function convertBridge(
   } finally {
     await deps.store.releaseLock(PAYOUT_LOCK, token).catch(() => {});
   }
+}
+
+export type BridgeHistoryItem = Pick<
+  BridgePayoutRecord,
+  "sourceTx" | "sender" | "ethWei" | "status" | "tusdOut" | "swapTxHash" | "payoutTxHash" | "createdAt" | "updatedAt"
+>;
+
+/** Recent bridge requests for one wallet, newest first. Public chain data; never includes the uid. */
+export async function listBridgeHistory(store: Store, address: Address, limit = 20): Promise<BridgeHistoryItem[]> {
+  const count = Math.min(HISTORY_MAX, Math.max(1, Math.trunc(limit)));
+  const listed = await store.lrange<unknown>(historyKey(address), 0, count - 1);
+  const hashes = [...new Set(listed.filter((value): value is string => (
+    typeof value === "string" && /^0x[0-9a-fA-F]{64}$/.test(value)
+  )).map((value) => value.toLowerCase()))];
+  const items: BridgeHistoryItem[] = [];
+  for (const hash of hashes) {
+    const record = await store.get<BridgePayoutRecord>(requestKey(hash as Hex));
+    if (!record || record.sender.toLowerCase() !== address.toLowerCase()) continue;
+    items.push({
+      sourceTx: record.sourceTx,
+      sender: record.sender,
+      ethWei: record.ethWei,
+      status: record.status,
+      ...(record.tusdOut ? { tusdOut: record.tusdOut } : {}),
+      ...(record.swapTxHash ? { swapTxHash: record.swapTxHash } : {}),
+      ...(record.payoutTxHash ? { payoutTxHash: record.payoutTxHash } : {}),
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+    });
+  }
+  return items;
 }
 
 export type BridgeWorkerResult = {
