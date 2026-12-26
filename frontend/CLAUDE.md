@@ -12,8 +12,8 @@ From the repo root:
 ## Decisions
 - Live /pay calls /api/quote/preview for supported Thai PromptPay transfers before connecting. Only eligible previews proceed to a signed quote. For external recipients, users can explicitly switch to the team test shop with the same amount up to 5 USDC. Recheck eligibility before signing. The original recipient receives nothing.
 - Checkout keeps the original scan details visible after switching to the demo shop. The full ID and payload are opt-in and are cleared from the tab scan state when payment starts.
-- The live receipt checks the backend payout record and links to settlement on the explorer. Its sample slip link opens `/demo`, where users can run a separate KBank sandbox check without a wallet. Dispute 262 links to the contract ruling because this API has no stored terms for it.
-- Confirmation, receipt and demo trace display copyable transaction IDs. The receipt uses confirmed block time in ICT. The demo shows the separate Kleros rulings and Arbitrum Sepolia transactions.
+- The receipt shows the confirmed testnet payment time in ICT and a compact THB simulation disclosure. Expand Transaction details to check the payout record and copy transaction IDs. The original masked PromptPay ID is available on the device that scanned it for payments made after this change. Public receipts omit it.
+- The activity page at `/demo` shows the separate KBank slip check and Arbitrum Sepolia rulings. Dispute 262 links to the contract ruling because the API has no stored terms for it.
 - Screens come in two versions, chosen at build time by `NEXT_PUBLIC_QUICKPAY` and `NEXT_PUBLIC_BOOKING`: `mock` (default, in-memory demo data), `live` (needs `NEXT_PUBLIC_API_URL`), `off`. A route's `page.tsx` picks `demo.tsx` beside it or a screen in `components/live/`. Compare `process.env.NEXT_PUBLIC_…` there directly and import dynamically, or wallet code lands in the demo build.
 - Quick Pay live is on Optimism Sepolia; booking live is on Arbitrum Sepolia (`lib/live/booking/`, `components/live/booking/`). `/wallet` and `/top-up` are live when either is. `useWallet("booking")` reads the booking chain.
 - `/bookings/0x…` is one address for payer and seller. Chain state is the truth for status and money. The test seller, the only one the API accepts, is `0x8D4e6059DCF8c3773c353c30F9b1c0AE5f98e795`.
@@ -50,8 +50,8 @@ From the repo root:
 
 ## Traps
 - `next dev` crashed once with a Turbopack internal error. Restart it; the production build was not affected.
-- The simulated Top Up is in the demo only. Live `/top-up` shows faucet links and, with both modes live and the bridge switched on, "Move USDC".
-- `NEXT_PUBLIC_BRIDGE=on` (both modes live) shows Move USDC, its links and offers. Unset builds none of it in: compare `process.env.NEXT_PUBLIC_BRIDGE` directly where the code is imported (`app/top-up/page.tsx`).
-- Move USDC (`lib/live/bridge/`, `components/live/bridge.tsx`): Circle CCTP V2 with forwarding, no backend of ours. No real transfer has been made yet, so do not call it working. A transfer is saved before the wallet is asked; dismissed ones are kept (`closed`) so the log search cannot reuse their hash.
+- The simulated Top Up is in the demo only. Live `/top-up` shows balances and faucet links; other screens link to its `#gas` and `#bookings` cards.
+- `NEXT_PUBLIC_BRIDGE=on` (both modes live) adds `/move`, its links and offers. Unset builds none of it in and `/move` is a 404: compare `process.env.NEXT_PUBLIC_BRIDGE` directly where the code is imported (`app/move/page.tsx`).
+- Move USDC (`lib/live/bridge/`, `components/live/bridge.tsx`): Circle CCTP V2 with forwarding, no backend of ours. No real transfer has been made yet, so do not call it working. The main button shows one step (`step.ts`). A transfer is saved before the wallet is asked; dismissed ones are kept (`closed`) so the log search cannot reuse their hash.
 - The camera needs HTTPS or localhost, so test scanning on a phone through a deployed URL. Real camera scanning is untested.
 - Demo test codes are plain text (`PAYFI-TEST|...`). The API and live mode reject them.
