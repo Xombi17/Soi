@@ -65,6 +65,8 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Shreysh: three changes to your traveller check, made at my request (27 Dec, 03:20).** The stay page refuses a date that has passed, before the selfie; coming back to `/verify` shows the finished result with "Do the check again"; the result says "Demo check complete. This is a simulation, so no real ID was verified." Please merge `main` before you edit `components/verify/check.tsx`. The bridge switch is on: `/bridge` (tUSD) and `/move` are live, neither tried yet with a real wallet.
+
 - **Released 27 Dec, about 03:00 (PR #82):** login, sign-up, traveller check, MetaMask Connect and the demo fixes are live. `AUTH_REQUIRED` and App Check are still off. **Piyush:** your tUSD bridge goes to `main` next, hidden behind `NEXT_PUBLIC_BRIDGE`, which is off; I put `/bridge` behind the login, like `/move`. Quick Pay still takes USDC only: paying with tUSD needs the API, the checkout and the treasury address moved together.
 
 - **Accounts checks** The local backend tests cover a Firebase Google-provider token, profile and traveller-check deletion, and account CORS preflight. Shreysh owns the Firebase browser integration, including deleting the Firebase user after `DELETE /api/me`. Keep `AUTH_REQUIRED` off until the browser flow is ready.
