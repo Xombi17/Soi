@@ -15,6 +15,7 @@
     "contracts": {
       "PromptPayTreasury": {
         "address": "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0",
+        "deployBlock": 53236130,
         "previous": []
       }
     }
@@ -42,11 +43,13 @@
       "klerosCore": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
       "disputeTemplateRegistry": "0xe763d31Cb096B4bc7294012B78FC7F148324ebcb",
       "courtId": 8,
-      "minJurors": 3
+      "minJurors": 3,
+      "templateId": 216
     },
     "contracts": {
       "ProtectedBooking": {
-        "address": null,
+        "address": "0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e",
+        "deployBlock": 341183149,
         "previous": []
       }
     }

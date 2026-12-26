@@ -3,6 +3,7 @@ import type { Address, Hex } from "viem";
 
 export interface ContractAddress {
   address: Address | null;
+  deployBlock?: number | null;
   previous: Address[];
 }
 

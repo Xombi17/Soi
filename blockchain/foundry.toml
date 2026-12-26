@@ -9,6 +9,7 @@ evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
 via_ir = false
+fs_permissions = [{ access = "read", path = "./script/templates" }]
 
 [rpc_endpoints]
 optimism = "${OPTIMISM_RPC_URL}"
