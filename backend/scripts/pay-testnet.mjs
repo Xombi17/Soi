@@ -2,7 +2,7 @@
 //   node backend/scripts/pay-testnet.mjs
 //   node backend/scripts/pay-testnet.mjs settle <orderId> <txHash>    finish a run that stopped; no key
 // Settings: TREASURY_ADDRESS and TEST_PAYER_KEY; optional API_URL, OPTIMISM_SEPOLIA_RPC_URL,
-// THB_AMOUNT, QR_PAYLOAD. Output never holds a key or an RPC URL, so library error messages are not
+// THB_AMOUNT, QR_PAYLOAD, AGENT_API_KEY. Output never holds a key or an RPC URL, so library error messages are not
 // printed.
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -152,12 +152,15 @@ const resumeCommand = ({ contract }, orderId, hash) =>
   `TREASURY_ADDRESS=${contract} node backend/scripts/pay-testnet.mjs settle ${orderId} ${hash}`;
 
 async function api({ apiUrl }, path, body, timeout = REQUEST_MS) {
+  const key = process.env.AGENT_API_KEY;
   const res = await fetch(`${apiUrl}${path}`, {
     ...(body && {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(key && { "x-agent-key": key }) },
       body: JSON.stringify(body),
     }),
+    // fetch would carry x-agent-key along a redirect to another host.
+    ...(key && { redirect: "error" }),
     signal: AbortSignal.timeout(timeout),
   });
   const json = await res.json().catch(() => null);
