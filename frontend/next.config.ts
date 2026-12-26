@@ -13,7 +13,7 @@ const config: NextConfig = {
   headers: async () => [{ source: "/:path*", headers: [
     { key: "X-Frame-Options", value: "DENY" },
     { key: "X-Content-Type-Options", value: "nosniff" },
-    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    { key: "Referrer-Policy", value: "no-referrer" },
   ] }],
   agentRules: false, experimental: { agentUpgrade: false }, transpilePackages: ["@ethcm/api", "@ethcm/contracts", "@ethcm/qr"], images: {
   // WebP only: Next encodes AVIF at 5/8 of the quality asked, which is visibly softer on these pictures.

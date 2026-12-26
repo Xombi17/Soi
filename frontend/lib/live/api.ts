@@ -55,6 +55,7 @@ async function once<T>(path: string, body: unknown, timeout: number, signal: Abo
   try {
     res = await fetch(`${base}${path}`, {
       ...(method !== "GET" && { method }),
+      ...(method === "GET" && { cache: "no-store" as const }),
       ...((body !== undefined || token) && { headers: { ...(body !== undefined && { "content-type": "application/json" }), ...(token && { authorization: `Bearer ${token}` }) } }),
       ...(body !== undefined && { body: JSON.stringify(body) }),
       signal: signal ? AbortSignal.any([signal, limit]) : limit,

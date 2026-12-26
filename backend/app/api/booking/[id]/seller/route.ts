@@ -1,5 +1,5 @@
 import { requireAccount, requireApp } from "@/lib/auth";
-import { route } from "@/lib/http";
+import { privateRoute, route } from "@/lib/http";
 import { rateLimit, rateLimitAccount } from "@/lib/rate-limit";
 import { sellerDeps } from "@/lib/seller";
 import { askSeller, sellerAnswer } from "@/lib/seller/agent";
@@ -20,7 +20,7 @@ export const POST = route(async (req, { params }: Context) => {
   return Response.json(await askSeller(sellerDeps(), id));
 });
 
-export const GET = route(async (req, { params }: Context) => {
+export const GET = privateRoute(async (req, { params }: Context) => {
   await rateLimit(getStore(), req, "read");
   const { id } = await params;
   const { store } = sellerDeps();
