@@ -13,12 +13,11 @@ import {
   type Transport,
   WaitForTransactionReceiptTimeoutError,
 } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
 import { optimism, optimismSepolia } from "viem/chains";
 
 import { ApiException } from "@/lib/errors";
 
-import { chainError, contractAddress, required, rpcUrl } from "./settings";
+import { chainError, contractAddress, keyAccount, required, rpcUrl } from "./settings";
 import { TREASURY_ABI } from "./treasury-abi";
 import type { ChainClient, ChainOrder, ChainOrderStatus, ExpectedPayment } from "./types";
 
@@ -43,7 +42,7 @@ const NONCE_CLASH = /nonce too low|replacement transaction underpriced|already k
 
 /** Quick Pay only: booking has its own client in booking-live.ts. */
 export type LiveChainClient = Pick<ChainClient, "mode" | "treasury"> & {
-  /** Rejects unless the RPC is on the configured chain and the contract has code. */
+  /** Rejects unless the RPC is on the chain, the contract has code and both keys are its own. */
   check(): Promise<void>;
 };
 
@@ -63,11 +62,9 @@ function operatorAccount() {
   if (key.toLowerCase() === process.env.QUOTE_SIGNER_KEY?.toLowerCase()) {
     throw new Error("OPERATOR_KEY must differ from QUOTE_SIGNER_KEY");
   }
-  try {
-    return privateKeyToAccount(key as Hex);
-  } catch {
-    throw new Error("OPERATOR_KEY is not a valid private key");
-  }
+  const account = keyAccount(key);
+  if (!account) throw new Error("OPERATOR_KEY is not a valid private key");
+  return account;
 }
 
 function notFound(): never {
@@ -255,6 +252,8 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
       const late = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(chainError("the RPC did not answer in time")), CHECK_MS);
       });
+      const keyHolder = (functionName: "operator" | "quoteSigner") =>
+        reader.readContract({ address: contract, abi: TREASURY_ABI, functionName });
       try {
         const [id, code] = await Promise.race([
           Promise.all([reader.getChainId(), reader.getCode({ address: contract })]),
@@ -262,6 +261,25 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
         ]);
         if (id !== chain.id) throw chainError("the RPC is on another chain");
         if (!code) throw chainError("there is no contract at TREASURY_ADDRESS");
+
+        const [operator, signer] = await Promise.race([
+          Promise.all([keyHolder("operator"), keyHolder("quoteSigner")]).catch((e: unknown) => {
+            throw chainError("could not read the contract's operator and quoteSigner", e);
+          }),
+          late,
+        ]);
+        if (!isAddressEqual(operator, account.address)) {
+          throw chainError(`OPERATOR_KEY is not the key of the contract's operator ${operator}`);
+        }
+        const signing = keyAccount(process.env.QUOTE_SIGNER_KEY ?? "");
+        if (!signing) {
+          throw chainError(
+            `QUOTE_SIGNER_KEY is missing or invalid: the contract's quoteSigner is ${signer}`,
+          );
+        }
+        if (!isAddressEqual(signer, signing.address)) {
+          throw chainError(`QUOTE_SIGNER_KEY is not the key of the contract's quoteSigner ${signer}`);
+        }
       } finally {
         clearTimeout(timer);
       }

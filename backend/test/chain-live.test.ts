@@ -135,7 +135,7 @@ function fakeRpc() {
 
   function call(data: Hex): { result: Hex; apply: () => void } {
     const { functionName, args } = decodeFunctionData({ abi: TREASURY_ABI, data });
-    const found = order(args[0] as Hex);
+    const found = order(args![0] as Hex);
     if (functionName === "orders") {
       const status = found.lag > 0 ? found.before : found.status;
       if (found.lag > 0) found.lag--;

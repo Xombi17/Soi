@@ -2,6 +2,7 @@
 // the value: an RPC URL may hold a key.
 import type { Hex } from "@ethcm/api";
 import { getAddress, isAddress, zeroAddress } from "viem";
+import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 
 import { ApiException } from "@/lib/errors";
 
@@ -9,6 +10,15 @@ export function required(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is required in live mode`);
   return value;
+}
+
+/** undefined for a bad key. viem's error can quote the key, so it is not passed on. */
+export function keyAccount(key: string): PrivateKeyAccount | undefined {
+  try {
+    return privateKeyToAccount(key as Hex);
+  } catch {
+    return undefined;
+  }
 }
 
 export function contractAddress(name: string): Hex {
