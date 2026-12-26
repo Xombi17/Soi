@@ -168,10 +168,12 @@ The ruling is read on each `GET /api/booking/:id`, so a client asks about every 
 
 `node backend/scripts/watch-dispute.mjs <sepolia|one> <disputeId>` shows the period, the ruling and the next call. Read only, no key. `RPC_URL` replaces the public RPC.
 
-`backend/scripts/booking-testnet.mjs` takes one booking to a filed dispute on Arbitrum Sepolia, through a running API whose links are https. It filed dispute 261 on court 8 (testnet).
+`backend/scripts/booking-testnet.mjs` takes one booking to a filed dispute on Arbitrum Sepolia, through a running API whose links are https. It filed dispute 261 on court 8 (testnet). `refund` exists because jurors in two earlier testnet disputes did not refund a claim that had no support beyond the payer's word: it files only after the booked time has passed and adds the seller's own statement, sent from the seller's address.
 
 ```bash
 node backend/scripts/booking-testnet.mjs                                    # file a dispute and submit the evidence
+node backend/scripts/booking-testnet.mjs refund                             # dispute after the booked time, with the seller's statement
+node backend/scripts/booking-testnet.mjs seller <bookingId>                 # only the seller's statement (TEST_SELLER_KEY, no payer key)
 node backend/scripts/booking-testnet.mjs evidence <bookingId> <evidenceUri> # only the evidence transaction
 node backend/scripts/booking-testnet.mjs check <bookingId>                  # once ruled: do the payments match?
 ```
