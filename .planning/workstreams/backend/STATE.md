@@ -24,7 +24,7 @@ created: 2026-12-26
 
 **Next, in order:**
 1. Phase 4: 04-01 and 04-03 are done, merged into `varad` and deployed in mock mode (16:37: remote smoke 19 of 19, CORS for both frontends). 04-02 comes last.
-   Pull requests 9 to 12 are merged: `main` has everything on `varad` up to `1ff49ef`, Piyush's work at `8055f7b` included. `forge test` was not run at the merge (no Foundry on this machine). The deployed backend still runs the build from 16:37.
+   `main` has all three branches (pull requests 13 to 16): `varad` at `251827f`, `piyush` at `2a592ee`, `shreysh` at `f2bb3d5`. Foundry is not installed here; `forge test` ran through the npm package `@foundry-rs/forge`, outside the repo. The deployed backend still runs the build from 16:37.
 2. 03-03 is done: a testnet payment reached `Settled` (`03-03-SUMMARY.md`). Next, with Varad's approval, Quick Pay on testnet on the deployed API: `CHAIN_MODE=live`, `TREASURY_CHAIN_ID=11155420`, `TREASURY_ADDRESS`, `OPTIMISM_RPC_URL`, and Varad types `QUOTE_SIGNER_KEY` and `OPERATOR_KEY` into Vercel. Without `TREASURY_CHAIN_ID` it would be mainnet.
 3. 03-03 task 4, mainnet: out of scope until the demo (Varad, 26 Dec). Ask Varad before reopening it. If Quick Pay goes live before booking, set `BOOKING_MODE=mock`.
 4. 05-01 is done (`05-01-SUMMARY.md`), not deployed. 05-02 comes after 04-02 and has not been through the plan checker.
