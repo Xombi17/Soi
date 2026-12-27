@@ -75,11 +75,17 @@ describe("addresses.json", () => {
     }
   });
 
-  it("records the Optimism Sepolia deployment", () => {
+  it("records the Optimism Sepolia tUSD treasury as the canonical Quick Pay contract", () => {
     expect(getContractAddress("optimismSepolia", "PromptPayTreasury")).toBe(
+      "0x023cb527983155E6cC88E36063FDFEef32Ced9e3",
+    );
+    expect(addresses.optimismSepolia.contracts.PromptPayTreasury?.deployBlock).toBe(53255891);
+    expect(addresses.optimismSepolia.contracts.PromptPayTreasury?.previous).toEqual([
+      "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0",
+    ]);
+    expect(getContractAddress("optimismSepolia", "PromptPayTreasuryUsdc")).toBe(
       "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0",
     );
-    expect(addresses.optimismSepolia.contracts.PromptPayTreasury?.deployBlock).toBe(53236130);
   });
 
   it("records the Arbitrum Sepolia ProtectedBooking deployment", () => {

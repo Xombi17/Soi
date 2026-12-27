@@ -24,6 +24,8 @@ import { TREASURY_ABI } from "./treasury-abi";
 import type { ChainClient, ChainOrder, ChainOrderStatus, ExpectedPayment } from "./types";
 
 const CHAINS: readonly Chain[] = [optimism, optimismSepolia];
+/** Quick Pay took USDC here until 27 Dec 2026. Its receipts are still shown. */
+const USDC_TREASURY: Hex = "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0";
 /** The contract's `enum Status`, in its order. */
 const STATUSES: readonly ChainOrderStatus[] = [
   "none",
@@ -172,11 +174,11 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
     );
   }
 
-  async function getOrder(orderId: Hex): Promise<ChainOrder> {
+  async function getOrder(orderId: Hex, from: Hex = contract): Promise<ChainOrder> {
     let order;
     try {
       order = await reader.readContract({
-        address: contract,
+        address: from,
         abi: TREASURY_ABI,
         functionName: "orders",
         args: [orderId],
@@ -305,7 +307,10 @@ export function createLiveChain({ transport }: { transport?: Transport } = {}): 
       chainId: chain.id,
       contract,
       verifyPayment,
-      getOrder,
+      getOrder: (orderId) => getOrder(orderId),
+      ...(chain.id === optimismSepolia.id && !isAddressEqual(contract, USDC_TREASURY)
+        ? { getPastOrder: (orderId: Hex) => getOrder(orderId, USDC_TREASURY) }
+        : {}),
 
       markProcessing(orderId) {
         const call = {

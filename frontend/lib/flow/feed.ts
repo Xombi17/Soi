@@ -1,7 +1,7 @@
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem";
 import type { Hex } from "@ethcm/api";
 import { USDC_ABI } from "../live/abi.ts";
-import { CHAIN_ID, DEPLOY_BLOCK, TREASURY_ADDRESS, USDC_ADDRESS } from "../live/chain.ts";
+import { CHAIN_ID, USDC_TREASURY } from "../live/chain.ts";
 import { BOOKING_ABI } from "../live/booking/abi.ts";
 import { BOOKING_ADDRESS, BOOKING_CHAIN_ID, BOOKING_DEPLOY_BLOCK, BOOKING_USDC_ADDRESS, COURT_ADDRESS } from "../live/booking/chain.ts";
 import { BOOKING, parseBookings, parseOrders, type BookingRecord, type RawLog } from "./events.ts";
@@ -10,7 +10,7 @@ import type { Feed, FeedState, FlowId, Story, Wire } from "./types.ts";
 
 export const FEEDS = {
   pay: {
-    chainId: CHAIN_ID, address: TREASURY_ADDRESS, usdc: USDC_ADDRESS, deployBlock: DEPLOY_BLOCK,
+    chainId: CHAIN_ID, ...USDC_TREASURY,
     ws: "wss://optimism-sepolia-rpc.publicnode.com",
     http: ["https://sepolia.optimism.io", "https://optimism-sepolia-rpc.publicnode.com"],
     // sepolia.optimism.io refuses more than 10,000 blocks in one log query.

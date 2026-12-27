@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { usdc } from "./money.ts";
 import { canCover, format, payLabel, TOKEN_IDS, TOKENS, tokensFor } from "./tokens.ts";
 
-test("USDC is exact and the demo balance is unchanged", () => {
-  for (const micro of [0n, 1n, 4_630_000n, 5_000_000n]) assert.equal(tokensFor(micro, "USDC"), micro);
-  assert.equal(TOKENS.USDC.balance, 12_400_000n);
+test("tUSD is exact and the demo balance is unchanged", () => {
+  for (const micro of [0n, 1n, 4_630_000n, 5_000_000n]) assert.equal(tokensFor(micro, "tUSD"), micro);
+  assert.equal(TOKENS.tUSD.balance, 12_400_000n);
 });
 
 test("needed base units round up and never fall short", () => {
@@ -31,8 +31,8 @@ test("coverage is exact at the boundary", () => {
 });
 
 test("amounts to pay round up and balances round down", () => {
-  assert.equal(format(12_409_999n, "USDC"), "12.40");
-  assert.equal(format(12_400_001n, "USDC", true), "12.41");
+  assert.equal(format(12_409_999n, "tUSD"), "12.40");
+  assert.equal(format(12_400_001n, "tUSD", true), "12.41");
   assert.equal(format(TOKENS.DAI.balance, "DAI"), "18.00");
   assert.equal(format(TOKENS.ETH.balance, "ETH"), "0.01200");
   assert.equal(format(1n, "ETH"), "0.00000");
@@ -40,8 +40,8 @@ test("amounts to pay round up and balances round down", () => {
   assert.equal(format(1_234_500_000n, "USDT"), "1,234.50");
 });
 
-test("labels name the token, and USDC reads like the rest of the app", () => {
+test("labels name the token, and tUSD reads like the rest of the app", () => {
   assert.equal(payLabel(4_630_000n, "ETH"), "0.00298 ETH");
   assert.equal(payLabel(4_630_000n, "DAI"), "4.63 DAI");
-  for (const micro of [1n, 4_630_001n]) assert.equal(payLabel(micro, "USDC"), `${usdc(micro)} USDC`);
+  for (const micro of [1n, 4_630_001n]) assert.equal(payLabel(micro, "tUSD"), `${usdc(micro)} tUSD`);
 });

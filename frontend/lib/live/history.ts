@@ -6,6 +6,7 @@ import { chainNow, role, shares, STATUS, statusWords, unoffered, type ChainBooki
 import type { Payment, PaymentStatus } from "./payments.ts";
 import { receiptFee } from "./quote.ts";
 import { formatMoney, type BridgeHistoryItem } from "./tusd-bridge.ts";
+import { tokenAt } from "./chain.ts";
 
 export type Kind = "payment" | "booking" | "bridge";
 export type State = "done" | "open" | "refunded" | "failed";
@@ -14,9 +15,9 @@ export type Entry = {
   /** Milliseconds. */
   at: number;
   satang?: bigint; usdc: bigint; href: string;
-  /** Replaces the USDC amount in the row, e.g. "0.001 ETH → 1.58 tUSD". */
+  /** Replaces the tUSD amount in the row, e.g. "0.001 ETH → 1.58 tUSD". */
   amount?: string;
-  /** USDC returned to the payer, when the contract says so. */
+  /** tUSD returned to the payer, when the contract says so. */
   refundUsdc?: bigint;
   /** True when only part of the booking amount was refunded (ruling 3). */
   partial?: boolean;
@@ -75,7 +76,7 @@ export function paymentEntry(p: Payment): Entry {
     id: p.orderId, kind: "payment", title, status, state: PAYMENT_STATE[p.status], at: p.createdAt, satang: p.satang, usdc: p.usdc,
     href: p.status === "settled" ? `/receipt?order=${p.orderId}` : `/pay?order=${p.orderId}`,
     words: searchable([
-      title, status, ...amountWords(`฿${baht(p.satang)}`), ...amountWords(`${usdc(p.usdc)} USDC`),
+      title, status, ...amountWords(`฿${baht(p.satang)}`), ...amountWords(`${usdc(p.usdc)} ${tokenAt(p.createdAt)}`),
       p.receipt?.ref, p.maskedId, p.scannedPromptPay, dateWords(p.createdAt),
     ]),
   };
@@ -193,7 +194,7 @@ export function ofKind(entry: Pick<Entry, "kind" | "state">, filter: Filter): bo
 
 export type Spending = {
   satang: bigint; usdc: bigint; count: number; average?: bigint;
-  /** Micro-USDC. Undefined when any payment's fee cannot be worked out. */
+  /** Micro-tUSD. Undefined when any payment's fee cannot be worked out. */
   fees?: bigint;
   refunded: { count: number; usdc: bigint };
 };

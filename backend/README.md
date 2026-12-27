@@ -30,7 +30,7 @@ cd backend && node --env-file=.env.local scripts/check-redis.mjs   # checks Redi
 | `POST /api/activity/sync` | Login required. `{orderIds?, bookings?: [{id, createdAt?}]}` backfills indexes from local records only when the order's payer is a linked wallet (or the snapshot is owned by this uid) and the booking's on-chain payer is linked. |
 | `GET /api/activity/export` | Login required. CSV of every indexed row for the account's linked wallets (up to 500); spreadsheet-formula-safe cells; `Cache-Control: no-store`. |
 | `GET /api/health` | In live mode, 503 unless the RPC is on the chain, the address has code and both keys are the ones the contract names. The log says which failed. |
-| `POST /api/quote/preview` | Send `{qrPayload, thbAmount?}` without a wallet to estimate any valid tag 29 THB transfer. Returns `thbSatang`, `tokenAmount` and included `feeMicro` as decimal strings, plus `rate` and `eligible`. Both USDC fields use micro-units. Eligibility requires an approved recipient and at most 5 USDC. No order or signature is created. |
+| `POST /api/quote/preview` | Send `{qrPayload, thbAmount?}` without a wallet to estimate any valid tag 29 THB transfer. Returns `thbSatang`, `tokenAmount` and included `feeMicro` as decimal strings, plus `rate` and `eligible`. Both tokenAmount fields use micro-units. Eligibility requires an approved recipient and at most 5 tUSD. No order or signature is created. |
 | `POST /api/quote` | `rate.thbPerUsdc` is the mid-market rate; the 40 bps spread is in `tokenAmount`. |
 | `GET /api/bridge/quote?ethWei=<wei>` | tUSD swap quote: reads `tusdPerEth()` from `EthToTusdSwap` on OP Sepolia and returns `chainId`, `ethWei`, `tusdOut`, `tusdPerEth`, `tusdDecimals: 6`, `swap` and `tusd`. `ethWei` is a positive decimal string up to the 0.01 ETH demo cap; an amount whose tUSD output rounds to zero returns `NOT_ALLOWED` 400. Rate cached 30 s; failures return `CHAIN_ERROR`. Limit 30/min. Requires the demo customer gate when `AUTH_REQUIRED=on`. |
 | `GET /api/bridge/eth-quote?ethWei=<wei>&payer=<0x…>` | Direct bridge quote: requests a fresh signed Wormhole Executor quote for Ethereum Sepolia (10002) → OP Sepolia (10005), reads the source core `messageFee()`, stores the issued quote for 24 h (the key for `convert`) and returns the signed quote, relayer addresses, execution fee, message fee, total value in wei and the payout `recipient` (the address derived from `OPERATOR_KEY`; a missing/invalid key fails closed with `CHAIN_ERROR`, no fallback address). Enforces the 0.01 ETH per-tx cap and (when `payer` is given) the daily wallet/account/global caps and demo block list; paused during `BRIDGE_PAYOUTS_PAUSED=on`. Same `bridge` 30/min limit; upstream failures return `CHAIN_ERROR`. Requires the demo customer gate when `AUTH_REQUIRED=on`. |
@@ -103,7 +103,7 @@ Put real values in `backend/.env.local` (ignored by git). `.env.example` lists e
 | `CHAIN_MODE` | `mock` | `mock` or `live`. Must be set in a Vercel production deployment. |
 | `ALLOWED_QR_OR_WALLETS` | empty | PromptPay proxy ids and 0x sellers, comma separated. An empty list blocks signed quotes and leaves previews available. |
 | `QUOTE_SIGNER_KEY` | random in mock | Signs quotes. Required in `live`. |
-| `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. The operator key must differ from the signer key. Bridge payouts also use `OPERATOR_KEY`; its address is the bridge recipient (no fallback; missing/invalid fails bridge quotes with `CHAIN_ERROR`), so bridged ETH refills the payout float. |
+| `OPERATOR_KEY`, `OPTIMISM_RPC_URL`, `TREASURY_ADDRESS` | empty | Required in `live`. `TREASURY_ADDRESS` is the tUSD `PromptPayTreasury` on OP Sepolia (`0x023cb527983155E6cC88E36063FDFEef32Ced9e3`); the old USDC treasury is `0x2060…5E0`. The operator key must differ from the signer key. Bridge payouts also use `OPERATOR_KEY`; its address is the bridge recipient (no fallback; missing/invalid fails bridge quotes with `CHAIN_ERROR`), so bridged ETH refills the payout float. |
 | `TREASURY_CHAIN_ID` | `10` | Mainnet. `11155420` is Optimism Sepolia. |
 | `BRIDGE_RPC_URL` | `https://sepolia.optimism.io` | Optional OP Sepolia RPC for bridge quotes, rate reads, tUSD payout and `POST /api/bridge/convert`. |
 | `ETHEREUM_SEPOLIA_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` | Optional Ethereum Sepolia RPC for `GET /api/bridge/eth-quote` (`messageFee()`) and verifying source transactions in `POST /api/bridge/convert`. |
@@ -202,7 +202,7 @@ After a Quick Pay settle, `GET /api/order/:id/payout` shows `provider`/`mode` be
    TEST_PAYER_KEY=
    ```
 
-   That wallet needs at least 0.0005 Optimism Sepolia ETH, and test USDC from https://faucet.circle.com (network: OP Sepolia). 20 THB is about 0.6 USDC.
+   That wallet needs at least 0.0005 Optimism Sepolia ETH, and test tUSD (use Bridge & Convert on `/bridge`, or mint TestUSD from its owner for testnet demos). 20 THB is about 0.6 tUSD.
 
 3. First terminal, from the repo root. These settings win over the same names in `.env.local`. `BOOKING_MODE=mock` is required: without it booking follows `CHAIN_MODE`, and the booking routes fail.
 

@@ -49,7 +49,7 @@ const CUPS = ["One coffee", "Two coffees"];
 const STEPS = ["Scan", "Check", "Pay"];
 const SAYS = [
   "Point your camera at the shop's PromptPay QR.",
-  "See the price in baht and in USDC. It is held for two minutes.",
+  "See the price in baht and in tUSD. It is held for two minutes.",
   "Review the amount and confirm in your wallet. No money is sent to the shop.",
 ];
 const CUP_SIZES = "(min-width: 56rem) 16vw, 32vw";
@@ -88,7 +88,7 @@ export function ModePay() {
 
       <div className="pass-line">
         <Picker legend="How many coffees" names={CUPS} at={cups} onPick={(i) => { stop(); setCups(i); }} />
-        <p>฿<Roll value={price} />, sample price<span className="sr">, {dollars} USDC</span></p>
+        <p>฿<Roll value={price} />, sample price<span className="sr">, {dollars} tUSD</span></p>
       </div>
 
       <Steps legend="Steps to pay" names={STEPS} at={step} punched={(i) => i <= step} onPick={(i) => { stop(); setStep(i); }} />

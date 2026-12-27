@@ -26,12 +26,12 @@
 
 /* 2. Coins */
 .bits [data-bit="token"] { transition: color 200ms 120ms; }
-.bits [data-pick="ETH"], .bits [data-pick="USDC"] { color: #fff; }
+.bits [data-pick="ETH"], .bits [data-pick="tUSD"] { color: #fff; }
 .bit-flood { position: absolute; inset: 0; z-index: -1; }
 .bit-flood[data-coin="ETH"] { background: var(--ink); }
 .bit-flood[data-coin="DAI"] { background: var(--persimmon); }
 .bit-flood[data-coin="USDT"] { background: var(--violet); }
-.bit-flood[data-coin="USDC"] { background: var(--cobalt); }
+.bit-flood[data-coin="tUSD"] { background: var(--cobalt); }
 .bit-flood[data-grow] { animation: bit-flood 550ms var(--ease) both; }
 .bit-rings { position: absolute; z-index: -1; top: -5rem; right: -5rem; width: 17rem; height: 17rem; fill: none; stroke: currentColor; stroke-width: 1; opacity: 0.11; pointer-events: none; }
 .bit-pic:has(.bit-coins) { container-type: inline-size; justify-items: stretch; }
