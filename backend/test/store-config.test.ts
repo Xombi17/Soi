@@ -72,6 +72,15 @@ describe("getStore", () => {
     },
   );
 
+  it("lets the tUSD treasury go on with the USDC treasury's records", async () => {
+    env("live", "https://redis.test", "token");
+    chain.treasury = { chainId: 11155420, contract: "0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0" };
+    await getStore().set("order", "old");
+    clearStores();
+    chain.treasury = { chainId: 11155420, contract: "0x023cb527983155E6cC88E36063FDFEef32Ced9e3" };
+    expect(await getStore().get("order")).toBe("old");
+  });
+
   it("uses memory in mock mode with neither variable", async () => {
     env("mock", "", "");
     await getStore().set("k", "v");
