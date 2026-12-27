@@ -134,30 +134,6 @@ export function SmoothScroll() {
   return null;
 }
 
-/** Slides its content a little slower than the page. `by` is the total travel in pixels. */
-export function Drift({ by = 60, className, children }: { by?: number; className?: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    const inner = el?.firstElementChild as HTMLElement | null;
-    if (!el || !inner || calm()) return;
-    let frame = 0;
-    const draw = () => {
-      frame = 0;
-      const box = el.getBoundingClientRect();
-      const at = (box.top + box.height / 2) / innerHeight - 0.5;
-      inner.style.transform = `translate3d(0, ${(Math.max(-0.75, Math.min(0.75, at)) * by).toFixed(1)}px, 0)`;
-    };
-    const ask = () => { frame ||= requestAnimationFrame(draw); };
-    // Listens only while it is near the screen.
-    const near = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { addEventListener("scroll", ask, { passive: true }); ask(); } else removeEventListener("scroll", ask);
-    }, { rootMargin: "20% 0px" });
-    near.observe(el);
-    return () => { near.disconnect(); removeEventListener("scroll", ask); cancelAnimationFrame(frame); };
-  }, [by]);
-  return <div ref={ref} className={className}><div>{children}</div></div>;
-}
 
 /** Counts from the last value to the new one. Screen readers get only the final text. */
 export function Count({ value, show }: { value: number; show(n: number): string }) {

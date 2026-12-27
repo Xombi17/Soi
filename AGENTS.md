@@ -47,7 +47,7 @@ Do this before any other work, in every new session.
 ## 6. Safety
 
 - Never commit keys, seed phrases or `.env` files.
-- Receipts always say "SIMULATED: no money was sent" and use `DEMO-` references. No bank names, logos or Mini-QR.
+- Receipts use `DEMO-` references, say "Never show this as proof of payment", and state under Details that the payout is simulated. No bank names, logos or Mini-QR.
 - Quotes and bookings accept only the team's allowlisted QR codes and sellers.
 - Do not claim something works until you have run it.
 

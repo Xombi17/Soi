@@ -338,7 +338,7 @@ export function TusdBridgeScreen() {
 
   return (
     <Screen className="bridge-tusd">
-      <Bar title="Bridge & Convert" back="/top-up" here="wallet" />
+      <Bar title="Bridge & Convert" back="/wallet" here="wallet" />
       <main>
         <header className="bridge-head">
           <h1>Bridge &amp; Convert<Dot /></h1>
