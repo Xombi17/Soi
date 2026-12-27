@@ -10,6 +10,9 @@ From the repo root:
 - If the pnpm launcher fails on Windows: `pnpm_config_manage_package_manager_versions=false npx -y pnpm@12.8.1 --filter frontend dev`.
 
 ## Decisions
+- **Booking listings were removed on 27 Dec 2026** (Varad): no list, no new booking, no booking wording on the home page. The Kleros part stays: `/demo` is the Disputes tab, `/bookings/0x…` with its dispute and ruling pages still open by link, and `/live` tells the dispute story. Do not add listings back.
+- Get test funds opens `/bridge` when the bridge is on; `/top-up` (faucets) is reached from a payment that is short of USDC or ETH. The bridge gives tUSD, which Soi cannot spend.
+- Receipts have no SIMULATED stamp (27 Dec 2026). They keep the DEMO reference, "test USDC", "Never show this as proof of payment" and the simulated payout under Details.
 - Live /pay calls /api/quote/preview for supported Thai PromptPay transfers before connecting. Only eligible previews proceed to a signed quote. For external recipients, users can explicitly switch to the team test shop with the same amount up to 5 USDC. Recheck eligibility before signing. The original recipient receives nothing.
 - Checkout keeps the original scan details visible after switching to the demo shop. The full ID and payload are opt-in and are cleared from the tab scan state when payment starts.
 - The receipt shows the confirmed testnet payment time in ICT and a compact THB simulation disclosure. Expand Transaction details to check the payout record and copy transaction IDs. The original masked PromptPay ID is available on the device that scanned it for payments made after this change. Public receipts omit it.

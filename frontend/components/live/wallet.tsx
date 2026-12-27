@@ -17,8 +17,8 @@ import { useOutcome } from "@/lib/verify";
 import { Row, useHistory } from "./history";
 
 const QUICK = QUICKPAY === "live";
-const BOOKED = BOOKING === "live";
-const NETWORKS: number[] = [...(QUICK ? [CHAIN_ID] : []), ...(BOOKED ? [BOOKING_CHAIN_ID] : [])];
+// Disputes on older bookings still use Arbitrum, so a wallet on it is not on a wrong network.
+const NETWORKS: number[] = [...(QUICK ? [CHAIN_ID] : []), ...(BOOKING === "live" ? [BOOKING_CHAIN_ID] : [])];
 
 /** Read again when the tab is shown: a faucet or a payment may have changed the balances. */
 function useShownRefresh(refresh: () => Promise<void>) {
@@ -35,7 +35,7 @@ export function LiveWallet() {
   const { entries } = useHistory(3);
   const outcome = useOutcome();
   useShownRefresh(refresh);
-  const funds = <Link className="btn line wide" href="/top-up">Get test funds <Icon name="plus" /></Link>;
+  const funds = <Link className="btn line wide" href={TUSD_BRIDGE ? "/bridge" : "/top-up"}>Get test funds <Icon name="plus" /></Link>;
 
   return (
     <Screen className="home">
@@ -53,7 +53,6 @@ export function LiveWallet() {
               </div>
               {(held === 0n || eth === 0n) && funds}
               {failed && <><Note icon="alert">Could not read your {QUICK ? "" : "booking "}balances.</Note><button className="btn line small" onClick={() => void refresh()}>Check again</button></>}
-              {QUICK && BOOKED && <BookingFailed />}
               {!NETWORKS.includes(chainId ?? 0) && (
                 <>
                   <Note icon="network" loud>Your wallet is on another network. Switch to {QUICK ? "Optimism" : "Arbitrum"} Sepolia, a test network.</Note>
@@ -62,15 +61,14 @@ export function LiveWallet() {
               )}
             </>
           )}
-          <nav className="tiles" aria-label="Pay or book">
+          <nav className="tiles" aria-label="Pay or see disputes">
             <Link href="/scan"><Icon name="scan" />Scan QR</Link>
-            <Link href="/bookings" data-warm><Icon name="calendar" />Protected Booking</Link>
+            <Link href="/demo" data-warm><Icon name="scales" />Kleros disputes</Link>
           </nav>
           <div className="home-head"><h2>Activity</h2><Link href="/activity">See all</Link></div>
           {entries.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make a test QR</Link> and pay it.</p> : (
             <ul className="activity">{entries.map((e) => <Row key={e.kind + e.id} entry={e} />)}</ul>
           )}
-          {QUICK && BOOKED && <Link className="btn line wide" href="/demo">View testnet records <Icon name="go" /></Link>}
           {address && TUSD_BRIDGE && <Link className="btn line wide" href="/bridge">Bridge &amp; Convert <Icon name="go" /></Link>}
           {QUICK && outcome !== undefined && outcome !== "approved" && <CheckEntry />}
           <details className="home-more">
@@ -79,7 +77,6 @@ export function LiveWallet() {
               {address && (
                 <>
                   {QUICK && <p><b>{eth === undefined ? "…" : format(eth, "ETH")} ETH</b> for fees on Optimism Sepolia, a test network.</p>}
-                  {BOOKED && <BookingBalance />}
                   <p className="mono" title={address}>{shortAddress(address)}</p>
                   <div className="pair">
                     <Copy text={address} label="Copy address" />
@@ -96,21 +93,5 @@ export function LiveWallet() {
       </main>
       <Tabs here="wallet" />
     </Screen>
-  );
-}
-
-/** Outside the folded part, so a failed read is never hidden. */
-function BookingFailed() {
-  const { failed, refresh } = useWallet("booking");
-  return failed ? <><Note icon="alert">Could not read your booking balances.</Note><button className="btn line small" onClick={() => void refresh()}>Check again</button></> : null;
-}
-
-function BookingBalance() {
-  const { usdc: held, eth, refresh } = useWallet("booking");
-  useShownRefresh(refresh);
-  return (
-    <div className="balance">
-      <p><b>{held === undefined ? "…" : format(held, "USDC")} USDC</b><span>{eth === undefined ? "…" : format(eth, "ETH")} ETH for fees. For bookings, on Arbitrum Sepolia, {QUICK ? "another" : "a"} test network. No value.</span></p>
-    </div>
   );
 }

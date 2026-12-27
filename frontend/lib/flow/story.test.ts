@@ -48,8 +48,8 @@ test("every simulation", () => {
     assert.equal(ids(story), "offered accepted disputed voting ruled");
     balances(story);
   }
-  assert.equal(simulateBook("happens").steps[0].say, "The traveller puts 4.50 USDC in the contract and asks the host for a scooter.");
-  assert.equal(simulateBook("happens").steps[2].say, "The rental went well, so the contract pays the host 4.50 USDC.");
+  assert.equal(simulateBook("happens").steps[0].say, "The traveller puts 4.50 USDC in the contract and asks the host for a service.");
+  assert.equal(simulateBook("happens").steps[2].say, "The service went well, so the contract pays the host 4.50 USDC.");
   assert.equal(simulatePay("fails", price).steps[2].moves[0].stops, true);
   assert.equal(simulatePay("works", price).steps[2].moves[0].stops, undefined);
   assert.deepEqual(simulateBook("split").steps.at(-1)!.moves.map((m) => m.label), ["2.25 USDC", "2.25 USDC"]);

@@ -15,7 +15,7 @@ import { useCalm, usePlayer } from "./player";
 import { Stage } from "./stage";
 import { Strip } from "./strip";
 
-const FLOWS: [FlowId, string][] = [["pay", "Pay a shop"], ["book", "Book a trip"]];
+const FLOWS: [FlowId, string][] = [["pay", "Pay a shop"], ["book", "Kleros disputes"]];
 const CHAINS: Record<FlowId, string> = { pay: "Optimism Sepolia", book: "Arbitrum Sepolia" };
 
 const ENDS: Record<Step["id"], string> = {

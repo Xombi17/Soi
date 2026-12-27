@@ -37,7 +37,7 @@ export default function DemoWallet() {
           )}
           <nav className="tiles" aria-label="Pay or book">
             <Link href="/scan"><Icon name="scan" />Scan QR</Link>
-            <Link href="/bookings" data-warm><Icon name="calendar" />Protected Booking</Link>
+            <Link href="/demo" data-warm><Icon name="scales" />Kleros disputes</Link>
           </nav>
           <div className="home-head"><h2>Activity</h2><Link href="/activity">See all</Link></div>
           {activity.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make a test QR</Link> and pay it.</p> : <DemoRows list={activity.slice(0, 3)} />}

@@ -10,7 +10,6 @@ import { Art, Bar, Dot, Icon, Note, Rows, Screen, Stopped, Track, type Step } fr
 import { USDC_ABI } from "@/lib/live/abi";
 import { acceptCall, approveCall, cancelCall, offerCall, releaseCall } from "@/lib/live/booking/calls";
 import { BOOKING_ADDRESS, BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS, DEMO_SELLER } from "@/lib/live/booking/chain";
-import { itemIdOf } from "@/lib/live/booking/check";
 import { shouldAsk } from "@/lib/live/booking/seller";
 import { getBooking, saveBooking, type StoredBooking } from "@/lib/live/booking/store";
 import { useStoredBookings } from "@/lib/live/booking/use-bookings";
@@ -29,7 +28,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 export default function Detail() {
   const { id } = useParams<{ id: string }>();
-  return <BookingScreen id={id} title="Booking" back="/bookings">{(x) => <Booking key={x.id} {...x} />}</BookingScreen>;
+  return <BookingScreen id={id} title="Booking" back="/demo">{(x) => <Booking key={x.id} {...x} />}</BookingScreen>;
 }
 
 const span = (seconds: bigint) =>
@@ -54,7 +53,7 @@ function Booking(x: Loaded) {
 
   return (
     <Screen className="split">
-      <Bar title="Booking" back="/bookings" here="bookings" />
+      <Bar title="Booking" back="/demo" here="disputes" />
       <main>
         <section className="split-lead">
           {disputed
@@ -113,8 +112,7 @@ function Bystander({ address }: { address?: Loaded["address"] }) {
 function Unheld({ id, booking: b, item, now, refresh }: Loaded) {
   const stored = useStoredBookings().find((s) => s.id === id);
   if (!actions(b, "other", now).hold) {
-    const listing = itemIdOf(item);
-    return <Stopped title="The time to accept has passed" action={<Link className="btn ink" href={listing ? `/bookings/new?item=${listing}` : "/bookings"}>Start again</Link>}>This booking cannot be held any more. Make a new one.</Stopped>;
+    return <Stopped title="The time to accept has passed">This booking cannot be held any more.</Stopped>;
   }
   return <>
     <Rows rows={[
@@ -255,7 +253,7 @@ function Paid({ id, booking: b, who }: Loaded) {
     <div className="after">
       <p>{[paid.seller > 0n && got(seller, "seller", paid.seller), paid.payer > 0n && got(payer, "payer", paid.payer)].filter(Boolean).join(" ")}</p>
       {b.status === STATUS.Ruled && <Link className="btn line wide" href={`/bookings/${id}/ruling`}>See the ruling <Icon name="out" /></Link>}
-      <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
+      <Link className="btn go wide" href="/demo" transitionTypes={["back"]}>Done</Link>
     </div>
   );
 }

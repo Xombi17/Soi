@@ -155,8 +155,8 @@ export function Demo({ id }: { id: Hex }) {
     <main className={styles.demo}>
       <header>
         <div>
-          <h1>Testnet activity<Dot /></h1>
-          <p>View payments, bookings and disputes without connecting a wallet.</p>
+          <h1>Kleros disputes<Dot /></h1>
+          <p>See how a court ruling moves the money, without connecting a wallet.</p>
         </div>
         <Art src={passes} first sizes="(min-width: 48rem) 15rem, 22vw" />
       </header>
@@ -178,7 +178,7 @@ export function Demo({ id }: { id: Hex }) {
       <Bank />
       <div className={styles.actions}>
         <Link className="btn go" href="/test-qr">Make a test QR <Icon name="qr" /></Link>
-        <Link className="btn ink" href="/bookings">Try a booking <Icon name="calendar" /></Link>
+        <Link className="btn ink" href="/live">See how the money moves <Icon name="go" /></Link>
       </div>
     </main>
   );
