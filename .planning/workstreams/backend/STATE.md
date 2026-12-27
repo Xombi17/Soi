@@ -5,6 +5,8 @@ created: 2026-12-26
 
 # Project State
 
+**Devfolio submission:** Soi is published at https://devfolio.co/projects/soi-bf52 with six verified screenshots from https://soi-eth.vercel.app, current project and challenge descriptions, and the demo video. Both track applications are present.
+
 **Bookings restored, 27 Dec:** the listings, new-booking flow and home page booking parts are back on the website at Varad's request; backend and contract unchanged. 139 frontend tests and both builds pass. Open: a new booking from a real wallet.
 
 **Soi demo copy:** The landing page, checkout in both modes, receipts and supporting screens use neutral wording on `varad` at Varad’s request. The presenter will explain the simulation during the demo. The API keeps the simulated payout fields and `DEMO-` references.
