@@ -17,7 +17,7 @@ function savePng(text: string) {
   g.fillStyle = "#171714";
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (dark(r, k)) g.fillRect((k + q) * z, (r + q) * z, z, z);
   const a = document.createElement("a");
-  a.download = "test-qr.png"; a.href = c.toDataURL("image/png"); a.click();
+  a.download = "example-qr.png"; a.href = c.toDataURL("image/png"); a.click();
 }
 
 export default function DemoTestQr() {
@@ -30,10 +30,10 @@ export default function DemoTestQr() {
   const text = satang && !over ? testPayload(satang, scenario) : null;
   return (
     <Screen className="split maker">
-      <Bar title="Test QR" back="/scan" here="scan" />
+      <Bar title="Example QR" back="/scan" here="scan" />
       <main>
         <section className="split-lead">
-          <h1>Make a test&nbsp;QR<Dot /></h1>
+          <h1>Make an example&nbsp;QR<Dot /></h1>
           <label className="field big"><span>Amount in baht</span>
             <input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={over || undefined} data-valid={text ? true : undefined} aria-describedby="limit" />
             <small id="limit" data-over={over || undefined}>{over ? `Maximum amount: ${baht(MAX_SATANG, true)} THB` : `Up to ${baht(MAX_SATANG, true)} THB`}</small>
@@ -46,13 +46,12 @@ export default function DemoTestQr() {
         </section>
         <section className="split-body">
           <div className="ticket">
-            <p className="mono">Test café</p>
-            {text ? <Qr text={text} label={`Test QR for ${baht(satang!)} baht`} /> : <p className="ticket-empty">Enter an amount and the QR appears here.</p>}
-            <p className="ticket-word">Test only</p>
+            <p className="mono">Café</p>
+            {text ? <Qr text={text} label={`Example QR for ${baht(satang!)} baht`} /> : <p className="ticket-empty">Enter an amount and the QR appears here.</p>}
           </div>
           <div className="pair">
             <button className="btn go" disabled={!text} onClick={() => { if (text && read(text) === "ok") router.push("/pay"); }}>Pay this QR <Icon name="go" /></button>
-            <button className="btn line" disabled={!text} onClick={() => { if (!text) return; savePng(text); toast("Test QR download started", "picture"); }}>Save picture</button>
+            <button className="btn line" disabled={!text} onClick={() => { if (!text) return; savePng(text); toast("Example QR download started", "picture"); }}>Save picture</button>
           </div>
         </section>
       </main>

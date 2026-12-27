@@ -69,7 +69,7 @@ export default function LiveActivity() {
           {QUICKPAY === "live" && <Summary payments={payments.filter((p) => inPeriod(p.createdAt, period, now))} />}
         </section>
         <section className="split-body">
-          {entries.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make a test QR</Link> and pay it.</p> : (
+          {entries.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make an example QR</Link> and pay it.</p> : (
             <>
               <label className="field"><span>Search</span><input type="search" value={query} placeholder="Amount, item, reference" autoComplete="off" onChange={(e) => setQuery(e.target.value)} /></label>
               <Choice<Filter> label="Show" name="kind" options={FILTERS} value={filter} onChange={setFilter} />
@@ -119,15 +119,14 @@ function Summary({ payments }: { payments: readonly Payment[] }) {
   return (
     <section className="summary" aria-labelledby="spent">
       <h2 id="spent">Shop payments</h2>
-      <p className="summary-total"><b>฿{baht(satang)}</b><span>{usdc(micro)} test USD</span></p>
+      <p className="summary-total"><b>฿{baht(satang)}</b><span>{usdc(micro)} USD</span></p>
       <dl className="rows">
         <div><dt>Payments</dt><dd>{count}</dd></div>
         <div><dt>Average</dt><dd>{average === undefined ? "None" : `฿${baht(average)}`}</dd></div>
         {/* Exact: rounding a fee of under a cent up to one would overstate it. */}
-        {fees !== undefined && <div><dt>Fees</dt><dd>{formatUnits(fees, 6)} test USD</dd></div>}
-        <div><dt>Refunded</dt><dd>{refunded.count ? `${refunded.count}, ${usdc(refunded.usdc)} test USD` : "None"}</dd></div>
+        {fees !== undefined && <div><dt>Fees</dt><dd>{formatUnits(fees, 6)} USD</dd></div>}
+        <div><dt>Refunded</dt><dd>{refunded.count ? `${refunded.count}, ${usdc(refunded.usdc)} USD` : "None"}</dd></div>
       </dl>
-      <p className="history-quiet">Test payments. No baht was sent.</p>
     </section>
   );
 }

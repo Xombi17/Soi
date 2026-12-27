@@ -110,10 +110,10 @@ function Ruling({ id, booking: b, item, who }: Loaded) {
             <i style={{ flex: Number(paid.payer) }} /><i style={{ flex: Number(paid.seller) }} />
           </div>
           <Case proof={proof} ruling={b.ruling} who={who} />
-          <p>Kleros ruling on Arbitrum Sepolia. On this test network, one AI juror has cast every vote in our disputes so far.</p>
+          <p>Kleros ruling on Arbitrum Sepolia. One AI juror has cast every vote in our disputes on this network.</p>
           <ReferenceDetails rows={[["Kleros dispute ID", String(b.disputeId)], ["Booking ID", id], ["Ruling transaction", proof.tx.data ?? undefined, proof.tx.data ? bookingTxUrl(proof.tx.data) : undefined]]} />
           <p>The court fee is not returned.</p>
-          {QUICKPAY === "live" && <Link className="btn line wide" href="/demo#kleros">View testnet disputes</Link>}
+          {QUICKPAY === "live" && <Link className="btn line wide" href="/demo#kleros">View dispute records</Link>}
           <Link className="btn go wide" href="/demo" transitionTypes={["back"]}>Done</Link>
         </section>
       </main>

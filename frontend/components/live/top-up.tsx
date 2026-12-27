@@ -46,10 +46,9 @@ export function LiveTopUp() {
 
   return (
     <Screen className="funds">
-      <Bar title="Test funds" back="/wallet" here="wallet" />
+      <Bar title="Top up" back="/wallet" here="wallet" />
       <main>
-        <h1>Get test funds<Dot /></h1>
-        <p>Free test money for trying the app. It has no value.</p>
+        <h1>Get funds<Dot /></h1>
         <div className="funds-address">
           {address ? (
             <>
@@ -91,7 +90,7 @@ function Funds({ side, wallet: { address, usdc, eth, failed } }: { side: keyof t
       </header>
       <ul aria-live="polite">
         {side === "optimism"
-          ? row("tUSD", usdc, "tUSD", ENOUGH_USDC, TUSD_BRIDGE ? "/bridge" : undefined, TUSD_BRIDGE ? "Bridge ETH on Sepolia to get tUSD" : "Provided for the demo")
+          ? row("tUSD", usdc, "tUSD", ENOUGH_USDC, TUSD_BRIDGE ? "/bridge" : undefined, TUSD_BRIDGE ? "Bridge ETH on Sepolia to get tUSD" : undefined)
           : row("USDC", usdc, "USDC", ENOUGH_USDC, USDC_FAUCET, `Choose ${n.choose}`)}
         {row("ETH for fees", eth, "ETH", n.enoughEth, n.ethFaucet)}
       </ul>

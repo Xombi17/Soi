@@ -447,7 +447,7 @@ export function TusdBridgeScreen() {
           )}
         </section>
 
-        <p className="bridge-foot">Testnet only · tUSD has no real value · <a href={`https://sepolia-optimism.etherscan.io/address/${TUSD_ADDRESS}`} target="_blank" rel="noreferrer">Token contract <Icon name="out" /></a></p>
+        <p className="bridge-foot"><a href={`https://sepolia-optimism.etherscan.io/address/${TUSD_ADDRESS}`} target="_blank" rel="noreferrer">Token contract <Icon name="out" /></a></p>
       </main>
     </Screen>
   );

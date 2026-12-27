@@ -155,7 +155,7 @@ test("server-backed rows convert to the same entries as local rows", () => {
     thbSatang: "6000", tokenAmount: "1778041", thbPerUsdc: "33.88", expiry: "1800000000", status: "settled",
     receipt: { ref: "DEMO-0007", thb: "60.00", usdc: "1.778041", rate: "33.88", txHash: hex(2), transRefHash: hex(3) },
   });
-  assert.equal(paymentEntry(payment).status, "Test payment confirmed");
+  assert.equal(paymentEntry(payment).status, "Payment confirmed");
   assert.equal(paymentEntry(payment).at, now);
 
   const booking = activityBooking({

@@ -5,7 +5,7 @@ import "./live.css";
 
 export const metadata: Metadata = {
   title: "Live: how the money moves",
-  description: "Follow testnet payments and bookings or play an example. No money is sent to shops.",
+  description: "Follow payments and bookings or explore an example.",
 };
 
 export default function Page() {

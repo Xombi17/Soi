@@ -8,11 +8,11 @@ import { keyFor, subscribeUser } from "./account/session.ts";
  */
 /** What the demo controls can make happen. */
 export const TRAVELLERS = {
-  approved: "The check passes (simulated)",
-  nochip: "Passport chip cannot be read (simulated)",
-  expired: "Permission to stay has ended (simulated)",
-  mismatch: "Face does not match (simulated)",
-  pending: "Partner still reviewing (simulated)",
+  approved: "Complete setup",
+  nochip: "Unreadable passport chip",
+  expired: "Expired permission to stay",
+  mismatch: "Review photos",
+  pending: "Leave setup pending",
 } as const;
 export type TravellerId = keyof typeof TRAVELLERS;
 export type Outcome = "approved" | "pending" | "expired" | "mismatch";

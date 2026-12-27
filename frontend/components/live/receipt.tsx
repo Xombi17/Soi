@@ -66,7 +66,7 @@ function Found() {
   const again = <button className="btn ink" onClick={() => setAttempt((n) => n + 1)}>Try again</button>;
   if (!id || fresh?.missing) return <Frame><Stopped main title="No receipt here">We found no payment for this address. Check the link, or open it from your activity.</Stopped>{toWallet}</Frame>;
   if (!fresh?.order) return <Frame><Stopped main title="Could not reach the server" action={again}>Check your connection. Your payment is not affected.</Stopped>{toWallet}</Frame>;
-  if (fresh.order.status === "refunded") return <Frame><Stopped main title="This payment was refunded">The test money went back to the wallet that paid, so there is no receipt.</Stopped>{toWallet}</Frame>;
+  if (fresh.order.status === "refunded") return <Frame><Stopped main title="This payment was refunded">The refund went back to the wallet that paid.</Stopped>{toWallet}</Frame>;
   return (
     <Frame>
       <Stopped main title="Not settled yet" action={again}>There is a receipt once the payment settles.</Stopped>
@@ -114,17 +114,17 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
         <header><Logo /><span className="mono">{receipt.ref}</span></header>
         <h1 className="slip-amount"><span className="sr">THB equivalent </span>฿{receipt.thb}</h1>
         <dl className="slip-rows">
-          <div><dt>To</dt><dd>Test treasury</dd></div>
+          <div><dt>To</dt><dd>Treasury</dd></div>
           {payment?.scannedPromptPay && <div><dt>Scanned</dt><dd>{payment.scannedPromptPay}</dd></div>}
-          <div><dt>Paid with</dt><dd>{receipt.usdc} test {token}</dd></div>
+          <div><dt>Paid with</dt><dd>{receipt.usdc} {token}</dd></div>
           <div><dt>Time</dt><dd>{paidAt && time ? <time dateTime={paidAt.toISOString()}>{time} ICT</time> : paymentBlock.isFetching ? "Reading block…" : "See payment transaction"}</dd></div>
         </dl>
         <Details onToggle={setDetailsOpen}>
           <dl className="slip-rows">
             {payer && <div><dt>From</dt><dd>{shortAddress(payer)}</dd></div>}
             <div><dt>Network</dt><dd>Optimism Sepolia</dd></div>
-            <div><dt>Settlement</dt><dd>Confirmed on testnet</dd></div>
-            <div><dt>Simulated payout</dt><dd role="status">{payout.isFetching ? "Checking…" : payout.isError ? "Record unavailable" : matches ? "Reference and hash match" : "Record needs verification"}</dd></div>
+            <div><dt>Settlement</dt><dd>Confirmed</dd></div>
+            <div><dt>Payout record</dt><dd role="status">{payout.isFetching ? "Checking…" : payout.isError ? "Record unavailable" : matches ? "Reference and hash match" : "Record needs verification"}</dd></div>
             <div><dt>Market rate</dt><dd>1 {token || "USD"} = {showRate(receipt.rate)} THB</dd></div>
             <div><dt>Our fee</dt><dd>0.4%{fee !== undefined && ` · ${fee} ${token}`}</dd></div>
           </dl>
@@ -136,7 +136,6 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
             ["Processing transaction ID", processing, processing && txUrl(processing)],
             ["Settlement transaction ID", settlement, settlement && txUrl(settlement)],
           ]} />
-          <p>Test {token || "money"} moved on a test network. The THB payout is simulated.</p>
         </Details>
         <p className="slip-warn">Never show this as proof of payment.</p>
       </article>

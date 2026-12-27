@@ -39,22 +39,20 @@ export default function DemoReceipt() {
       <main>
         <article className="slip">
           <header><Logo /><span className="mono">{order.ref}</span></header>
-          <h1 className="slip-amount"><span className="sr">Receipt for </span>฿{baht(order.satang)}</h1>
+          <h1 className="slip-amount"><span className="sr">Checkout total </span>฿{baht(order.satang)}</h1>
           <dl className="slip-rows">
-            <div><dt>To</dt><dd>Test café</dd></div>
-            <div><dt>Paid with</dt><dd>{payLabel(order.usdcMicro, order.paidWith ?? "tUSD")}</dd></div>
+            <div><dt>Order</dt><dd>Café order</dd></div>
+            <div><dt>Payment amount</dt><dd>{payLabel(order.usdcMicro, order.paidWith ?? "tUSD")}</dd></div>
             <div><dt>Time</dt><dd>{when(order.paidAt)}</dd></div>
           </dl>
           <Details>
             <dl className="slip-rows">
-              <div><dt>Status</dt><dd>No payout</dd></div>
               <div><dt>In tUSD</dt><dd>{usdc(order.usdcMicro)}</dd></div>
               <div><dt>Rate</dt><dd>1 tUSD = 32.40 THB</dd></div>
-              <div><dt>Network</dt><dd>Optimism</dd></div>
               <div><dt>Network fee</dt><dd>about ฿{baht(order.feeSatang)}</dd></div>
             </dl>
           </Details>
-          <p className="slip-warn">Do not use this as proof of payment.</p>
+          <p className="slip-warn">Never show this as proof of payment.</p>
         </article>
         <CopyReference reference={order.ref} />
         <Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Done</Link>

@@ -143,7 +143,7 @@ export function Review({ scanned, onTestShop, onSent }: {
       if (secondsLeft(q.expiry, Date.now()) < REQUOTE_SECONDS) again();
     } catch (error) {
       if (isRejected(error)) setDeclined(true);
-      else setFailure("The approval did not go through. No tUSD moved.");
+      else setFailure("The approval did not go through.");
       allowance.refetch();
     }
   });
@@ -161,7 +161,7 @@ export function Review({ scanned, onTestShop, onSent }: {
         }
       }
     } catch (error) {
-      setFailure(mentions(error, /EnforcedPause/) ? "Payments are paused right now. Nothing was sent." : "This payment would not go through. Nothing was sent.");
+      setFailure(mentions(error, /EnforcedPause/) ? "Payments are paused right now." : "This payment would not go through.");
       return;
     }
     if (!mounted.current || secondsLeft(q.expiry, Date.now()) < MIN_PAY_SECONDS) return;
@@ -198,9 +198,9 @@ export function Review({ scanned, onTestShop, onSent }: {
   const scanAgain = <Link className="btn ink" href="/scan" transitionTypes={["back"]}>Scan another QR</Link>;
   const retryPrice = <button className="btn ink" onClick={again}>Try again</button>;
   const priceError = (code: ApiFailureCode): Problem =>
-    code === "BAD_QR" ? { title: "This is not a supported QR", body: "Nothing was sent.", action: scanAgain }
-    : code === "BUSY" ? { title: "The server is busy", body: "Try again in a minute. Nothing was sent.", action: retryPrice }
-    : { title: "No price yet", body: "Could not get a price, try again. Nothing was sent.", action: retryPrice };
+    code === "BAD_QR" ? { title: "This is not a supported QR", body: "Scan a PromptPay QR to continue.", action: scanAgain }
+    : code === "BUSY" ? { title: "The server is busy", body: "Try again in a minute.", action: retryPrice }
+    : { title: "No price yet", body: "Check your connection and try again.", action: retryPrice };
 
   const recheck = <button className="btn line" onClick={() => wallet.refresh()}>Check again</button>;
   const topUp = (hash: string, label: string) => <><Link className="btn ink" href={`/top-up${hash}`}>{label}</Link>{recheck}</>;
@@ -218,30 +218,30 @@ export function Review({ scanned, onTestShop, onSent }: {
   }
   else if (unavailable) problem = undefined;
   else if (!wallet.ready) waiting = "Checking your wallet";
-  else if (!address) problem = { title: "Connect your wallet", body: "Connect to request a testnet quote for this QR. The price may change.", action: <ConnectButton />, calm: true };
-  else if (!rightChain) problem = { title: "Wrong network", body: "This payment uses Optimism Sepolia, a test network. Nothing was sent.", action: <button className="btn ink" onClick={async () => { setFailure(undefined); if (!(await wallet.switchChain())) setFailure("The network did not change. Switch to Optimism Sepolia in your wallet."); }}>Switch network</button> };
+  else if (!address) problem = { title: "Connect your wallet", body: "Connect to get a quote for this QR. The price may change.", action: <ConnectButton />, calm: true };
+  else if (!rightChain) problem = { title: "Wrong network", body: "This payment uses Optimism Sepolia.", action: <button className="btn ink" onClick={async () => { setFailure(undefined); if (!(await wallet.switchChain())) setFailure("The network did not change. Switch to Optimism Sepolia in your wallet."); }}>Switch network</button> };
   else if (!current) waiting = "Getting the price";
   else if (current.error) problem = priceError(current.error);
   else if (quote) {
-    if (left < MIN_PAY_SECONDS) problem = { title: "This price has run out", body: "Nothing was sent. Get a new price to continue.", action: <button className="btn ink" onClick={again}>Get a new price</button> };
-    else if (wallet.failed || allowance.isError) problem = { title: "Could not read your wallet", body: "Nothing was sent.", action: <button className="btn ink" onClick={() => { wallet.refresh(); allowance.refetch(); }}>Check again</button> };
+    if (left < MIN_PAY_SECONDS) problem = { title: "This price has run out", body: "Get a new price to continue.", action: <button className="btn ink" onClick={again}>Get a new price</button> };
+    else if (wallet.failed || allowance.isError) problem = { title: "Could not read your wallet", body: "Check that your wallet is connected and try again.", action: <button className="btn ink" onClick={() => { wallet.refresh(); allowance.refetch(); }}>Check again</button> };
     else if (wallet.usdc === undefined || wallet.eth === undefined || allowance.data === undefined) waiting = "Checking your wallet";
-    else if (wallet.usdc < quote.tokenAmount) problem = { title: `You need ${usdc(quote.tokenAmount - wallet.usdc)} more tUSD`, body: "Nothing was sent.", action: topUp("", "Get tUSD") };
-    else if (wallet.eth < MIN_ETH) problem = { title: "You need a little test ETH", body: "The network fee is paid in ETH, not tUSD. Nothing was sent.", action: topUp("#gas", "Get test ETH") };
-    else if (declined) problem = { title: "You declined in your wallet", body: "Nothing was sent. You can try again while the price holds.", action: <button className="btn ink" onClick={() => setDeclined(false)}>Try again</button> };
+    else if (wallet.usdc < quote.tokenAmount) problem = { title: `You need ${usdc(quote.tokenAmount - wallet.usdc)} more tUSD`, body: "Top up your wallet to continue.", action: topUp("", "Get tUSD") };
+    else if (wallet.eth < MIN_ETH) problem = { title: "You need a little ETH", body: "The network fee is paid in ETH on Optimism Sepolia.", action: topUp("#gas", "Get ETH") };
+    else if (declined) problem = { title: "You declined in your wallet", body: "You can try again while the price holds.", action: <button className="btn ink" onClick={() => setDeclined(false)}>Try again</button> };
   }
   // A step in progress keeps its button, whatever the clock says meanwhile.
   if (busy) { problem = undefined; waiting = undefined; }
   const needsAllowance = !!quote && allowance.data !== undefined && allowance.data < quote.tokenAmount
     && !(approved && approved.payer === quote.payer && approved.amount >= quote.tokenAmount);
 
-    const who = {
-    icon: "qr" as const, name: testShop ? "Test treasury" : "PromptPay recipient",
-    sub: originalPayload ? "The scanned recipient receives nothing" : testShop ? "tUSD only" : scannedPromptPay,
+  const who = {
+    icon: "qr" as const, name: testShop ? "Treasury" : "PromptPay QR",
+    sub: testShop ? "tUSD only" : scannedPromptPay,
   };
   const facts = decoded.ok && (
     <div className={styles.details}>
-      <b>{originalPayload ? "Original scanned PromptPay QR" : testShop ? "Test QR" : "Scanned PromptPay QR"}</b>
+      <b>{originalPayload ? "Original scanned PromptPay QR" : testShop ? "Treasury QR" : "Scanned PromptPay QR"}</b>
       <p>{decoded.dynamic ? "Dynamic" : "Static"} QR · Thailand · THB (764) · CRC verified</p>
       <p>{decoded.amountSatang === null ? "No preset amount. Amount entered separately in baht." : `Preset amount ฿${baht(decoded.amountSatang)}`}</p>
       {originalPayload && <p>{scannedPromptPay}</p>}
@@ -259,12 +259,12 @@ export function Review({ scanned, onTestShop, onSent }: {
     </div>
   );
   const rows: Parameters<typeof Rows>[0]["rows"] = quote ? [
-    ["network", "Network", "Optimism Sepolia (test)"],
+    ["network", "Network", "Optimism Sepolia"],
     ["rate", "Market rate", `1 tUSD = ${showRate(quote.rate.thbPerUsdc)} THB`],
     ["fee", "Our fee", "0.4%, in the price"],
     ["wallet", "Total", `${usdc(quote.tokenAmount)} tUSD`],
   ] : estimate ? [
-    ["network", "Network", "Optimism Sepolia (test)"],
+    ["network", "Network", "Optimism Sepolia"],
     ["rate", estimate.rate.source === "fallback" ? "Fallback rate" : "Market rate", `1 tUSD = ${showRate(estimate.rate.thbPerUsdc)} THB`],
     ["wallet", "Before fee", `${formatUnits(estimate.total - estimate.fee, 6)} tUSD`],
     ["fee", "Fee (0.4%)", `${formatUnits(estimate.fee, 6)} tUSD`],
@@ -313,13 +313,13 @@ export function Review({ scanned, onTestShop, onSent }: {
                 )}
                 {unavailable && estimate && <>
                   {estimate.total > MAX_USDC_MICRO || current?.error === "OVER_CAP" ? <>
-                    <Note>Test payments are limited to 5 tUSD. Choose a smaller amount.</Note>
-                    {fixed !== null && <Link className="btn go wide" href="/test-qr">Make a smaller test QR</Link>}
+                    <Note>Payments are limited to 5 tUSD. Choose a smaller amount.</Note>
+                    {fixed !== null && <Link className="btn go wide" href="/test-qr">Make a QR with a smaller amount</Link>}
                   </> : testShop ? (
-                    <Note>The test treasury is unavailable. No payment was made.</Note>
+                    <Note>The treasury is unavailable.</Note>
                   ) : <>
-                    <p className="pay-line">The scanned recipient receives nothing. tUSD goes to the test treasury.</p>
-                    <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use test treasury · ฿{baht(satang)}</button>
+                    <p className="pay-line">This QR isn't eligible. You can continue with a treasury payment.</p>
+                    <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use treasury · ฿{baht(satang)}</button>
                   </>}
                   <Link className="btn line wide" href="/scan">Scan another QR</Link>
                 </>}
@@ -329,7 +329,7 @@ export function Review({ scanned, onTestShop, onSent }: {
                 </div>
                 {!problem && !unavailable && (
                   <>
-                    {estimate && <p className="pay-line">tUSD goes to the treasury. No baht is sent to the shop.</p>}
+                    {estimate && <p className="pay-line">tUSD goes to the treasury.</p>}
                     {!busy && needsAllowance && <p className="pay-line">Two steps: first allow the tUSD, then pay.</p>}
                     {quote && left >= MIN_PAY_SECONDS && left < 30 && <p className="pay-line pay-low" role="timer">Price runs out in {clock(left)}</p>}
                     {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
