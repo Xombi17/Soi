@@ -19,7 +19,7 @@ const APP_LINKS = [
   ["/wallet", "Wallet"],
   ["/scan", "Scan to pay"],
   ["/demo", "Disputes"],
-  ["/test-qr", "Make a test QR"],
+  ["/test-qr", "Make an example QR"],
 ] as const;
 
 /** Stays at the top. The underline follows the section being read; small screens get the sections and app routes in a sheet. */
@@ -55,7 +55,7 @@ export function SiteBar() {
         {SECTION_LINKS.map(([id, name]) => (
           <a key={id} href={`#${id}`} aria-current={here === id ? "true" : undefined}>{name}</a>
         ))}
-        <Link href="/test-qr">Test QR</Link>
+        <Link href="/test-qr">Example QR</Link>
       </nav>
       <EnterApp className="btn ink small" />
       <button className="site-menu" aria-haspopup="dialog" aria-label="Menu" onClick={() => menu.current?.showModal()}><i /><i /></button>
@@ -73,22 +73,21 @@ export function SiteBar() {
 
 /** The words between asterisks carry the colour. */
 const ASKED: [string, ReactNode][] = [
-  ["Can I use it in a *real shop* today?", "No. Soi supports test payments only. Shops do not receive money."],
   ["Which *tokens* can I use?", LIVE
-    ? "tUSD, our test dollar, on Optimism Sepolia. Refunds come back as tUSD."
-    : "tUSD. You can also try swapping USDT, DAI or ETH to tUSD using practice funds. Refunds come back as tUSD."],
+    ? "tUSD on Optimism Sepolia. Refunds come back as tUSD."
+    : "tUSD. The wallet also displays conversions from USDT, DAI and ETH to tUSD. Refunds come back as tUSD."],
   ["What does it *cost*?", LIVE
-    ? "0.4% inside the exchange rate you see, plus a network fee paid in ETH. The rate follows the market. On the test network both are test money with no value."
-    : "Practice checkout uses a fixed exchange rate and shows the fee in ETH."],
+    ? "0.4% inside the exchange rate you see, plus a network fee paid in ETH. The rate follows the market."
+    : "Checkout uses a fixed exchange rate and shows the fee in ETH."],
   ["Is there a *limit*?", `Yes. 5 tUSD for each payment, about ${LIVE ? 165 : 162} baht.`],
-  ["What if the shop *never gets paid*?", LIVE
-    ? "The contract holds your tUSD until the payout is done. You can take it back without asking us: one minute after paying if the payout has not started, or ten minutes after it starts if it does not finish."
-    : "In practice checkout, you can try claiming a refund a few seconds after a payout fails."],
-  ["Why do you *check travellers*?", "Thailand's TouristDigiPay sandbox lets licensed partners turn a tourist's digital money into baht after checking who they are. In Soi your passport photo and selfie stay on your device and are wiped when you finish, and the check itself is simulated."],
-  ["What does *Kleros* do here?", <>Our contract can hold USDC until a service happens. If there is a problem, a Kleros court decides who gets it. We took four test bookings to court, and every ruling moved the money. <Link href="/demo">See the disputes</Link></>],
+  ["How do *refunds* work?", LIVE
+    ? "You can claim a refund from the contract one minute after paying if processing has yet to start, or ten minutes after it starts if settlement is still pending."
+    : "The refund option appears a few seconds after a payout fails."],
+  ["What happens to my *photos*?", "Your passport photo and selfie stay on your device and are wiped when you finish."],
+  ["What does *Kleros* do here?", <>Our contract can hold USDC until a service happens. If there is a problem, a Kleros court decides who gets it. You can review four rulings and the corresponding transactions. <Link href="/demo">See the disputes</Link></>],
   ["Do I need a Thai *bank account*?", LIVE
-    ? "No. You need your own wallet. The bridge turns free Sepolia ETH into tUSD, and you keep a little ETH on Optimism Sepolia for fees. None of it has real value."
-    : "No. Soi provides a practice wallet."],
+    ? "No. You need your own wallet. The bridge turns free Sepolia ETH into tUSD, and you keep a little ETH on Optimism Sepolia for fees."
+    : "No. You can open a wallet in Soi."],
 ];
 export const Questions = () => (
   <Reveal className="asked">
@@ -96,6 +95,6 @@ export const Questions = () => (
       const [before, key, after] = q.split("*");
       return <details key={q} name="asked"><summary><h3>{before}<em>{key}</em>{after}</h3><Icon name="plus" /></summary><p>{a}</p></details>;
     })}
-    <p className="asked-more"><Link href="/test-qr">Make a test QR</Link> to try checkout.</p>
+    <p className="asked-more"><Link href="/test-qr">Make an example QR</Link> to try checkout.</p>
   </Reveal>
 );

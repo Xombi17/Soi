@@ -62,7 +62,7 @@ function Booking(x: Loaded) {
           <p className={disputed ? "sr" : "bk-pill"} role="status"><span key={words}>{words}</span></p>
           <div>
             <p className="bk-amount">{usdc(b.amount)} USDC</p>
-            <p className="bk-under">{item}, {when(b.serviceTime)}. {paid ? "No longer held." : b.status === STATUS.None ? "Test USDC, not held yet." : "Held by the contract."}</p>
+            <p className="bk-under">{item}, {when(b.serviceTime)}. {paid ? "No longer held." : b.status === STATUS.None ? "USDC, not held yet." : "Held by the contract."}</p>
           </div>
         </section>
         <section className="split-body">
@@ -166,7 +166,7 @@ function Hold({ stored, refresh }: { stored: StoredBooking; refresh: Loaded["ref
   const short = wallet.usdc !== undefined && wallet.usdc < amount;
   return (
     <Gate wallet={wallet}>
-      {short && !hold.busy ? <Stopped title={`You need ${usdc(amount - wallet.usdc!)} more test USDC`} action={<><Link className="btn ink" href="/top-up#bookings">Get test USDC</Link><button type="button" className="btn line" onClick={() => wallet.refresh()}>Check again</button></>}>Nothing was sent for this booking.</Stopped>
+      {short && !hold.busy ? <Stopped title={`You need ${usdc(amount - wallet.usdc!)} more USDC`} action={<><Link className="btn ink" href="/top-up#bookings">Get USDC</Link><button type="button" className="btn line" onClick={() => wallet.refresh()}>Check again</button></>}>Nothing was sent for this booking.</Stopped>
         : allowance.isError && !allowed ? <Stopped title="Could not read your wallet" action={<button type="button" className="btn ink" onClick={() => allowance.refetch()}>Check again</button>}>Check your connection.</Stopped>
         : seeing || (allowance.data === undefined && !allowed) ? <button type="button" className="btn go wide" disabled aria-busy>{seeing ? "Checking the approval" : "Checking your wallet"} <span className="spin" aria-hidden /></button>
         : !allowed ? <>

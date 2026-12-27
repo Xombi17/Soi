@@ -56,7 +56,6 @@ p { text-wrap: pretty; }
 .bar-nav { display: none; gap: 2.25rem; font-weight: 600; }
 .bar-nav a { position: relative; padding-block: 0.5rem; }
 .bar-nav a > i { position: absolute; left: 0; right: 0; bottom: 0.1rem; height: 3px; border-radius: 3px; background: var(--persimmon); }
-.bar-demo { margin-left: auto; font: 500 var(--t-s)/1 var(--mono); padding: 0.4rem 0.625rem; border-radius: 99rem; background: var(--persimmon); color: var(--ink); }
 
 /* Shared pieces */
 .rows > div { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 0.625rem 0; border-bottom: 1px solid var(--line); }
@@ -223,7 +222,6 @@ progress { width: 100%; height: 0.75rem; accent-color: var(--cobalt); }
   .bar-back { order: -1; }
   .bar-nav { margin-left: auto; }
   .bar-title { display: none; }
-  .bar-demo { margin-left: 0; }
   .home > main, .split > main { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--s6); align-items: center; align-content: center; padding-block: var(--s5); }
   .home-lead .art { width: 100%; max-width: 36rem; margin-top: var(--s3); }
   .home-body, .split-body { gap: var(--s4); }

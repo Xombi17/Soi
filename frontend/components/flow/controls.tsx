@@ -6,7 +6,7 @@ import type { FlowId, Step } from "@/lib/flow/types";
 export type Actions = { jump(at: number): void; back(): void; next(): void; toggle(): void; again(): void; choose(choice: string): void; record(by: number): void };
 
 export const CHOICES: Record<FlowId, [string, string][]> = {
-  pay: [["works", "Payout completes"], ["fails", "Payout fails"], ["live", "Testnet payments"]],
+  pay: [["works", "Payout completes"], ["fails", "Payout fails"], ["live", "Recorded payments"]],
   book: [["happens", "All goes well"], ["seller", "Problem: host wins"], ["payer", "Problem: traveller wins"], ["split", "Problem: split"], ["live", "Real bookings (live)"]],
 };
 

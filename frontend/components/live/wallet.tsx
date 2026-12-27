@@ -35,7 +35,7 @@ export function LiveWallet() {
   const { entries } = useHistory(3);
   const outcome = useOutcome();
   useShownRefresh(refresh);
-  const funds = <Link className="btn line wide" href={TUSD_BRIDGE ? "/bridge" : "/top-up"}>Get test funds <Icon name="plus" /></Link>;
+  const funds = <Link className="btn line wide" href={TUSD_BRIDGE ? "/bridge" : "/top-up"}>Get funds <Icon name="plus" /></Link>;
 
   return (
     <Screen className="home">
@@ -49,13 +49,13 @@ export function LiveWallet() {
           ) : (
             <>
               <div className="balance">
-                <p><b>{held === undefined ? "…" : format(held, "tUSD")} tUSD</b><span>{QUICK ? "For Quick Pay" : "For bookings"}. Test money, no value.</span></p>
+                <p><b>{held === undefined ? "…" : format(held, "tUSD")} tUSD</b><span>{QUICK ? "For Quick Pay" : "For bookings"}</span></p>
               </div>
               {(held === 0n || eth === 0n) && funds}
               {failed && <><Note icon="alert">Could not read your {QUICK ? "" : "booking "}balances.</Note><button className="btn line small" onClick={() => void refresh()}>Check again</button></>}
               {!NETWORKS.includes(chainId ?? 0) && (
                 <>
-                  <Note icon="network" loud>Your wallet is on another network. Switch to {QUICK ? "Optimism" : "Arbitrum"} Sepolia, a test network.</Note>
+                  <Note icon="network" loud>Your wallet is on another network. Switch to {QUICK ? "Optimism" : "Arbitrum"} Sepolia.</Note>
                   <button className="btn ink wide" onClick={() => void switchChain()}>Switch network</button>
                 </>
               )}
@@ -66,7 +66,7 @@ export function LiveWallet() {
             <Link href="/demo" data-warm><Icon name="scales" />Kleros disputes</Link>
           </nav>
           <div className="home-head"><h2>Activity</h2><Link href="/activity">See all</Link></div>
-          {entries.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make a test QR</Link> and pay it.</p> : (
+          {entries.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make an example QR</Link> and pay it.</p> : (
             <ul className="activity">{entries.map((e) => <Row key={e.kind + e.id} entry={e} />)}</ul>
           )}
           {address && TUSD_BRIDGE && <Link className="btn line wide" href="/bridge">Bridge &amp; Convert <Icon name="go" /></Link>}
@@ -76,7 +76,7 @@ export function LiveWallet() {
             <div>
               {address && (
                 <>
-                  {QUICK && <p><b>{eth === undefined ? "…" : format(eth, "ETH")} ETH</b> for fees on Optimism Sepolia, a test network.</p>}
+                  {QUICK && <p><b>{eth === undefined ? "…" : format(eth, "ETH")} ETH</b> for fees on Optimism Sepolia.</p>}
                   <p className="mono" title={address}>{shortAddress(address)}</p>
                   <div className="pair">
                     <Copy text={address} label="Copy address" />

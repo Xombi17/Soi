@@ -31,7 +31,7 @@ const PAYMENT_WORDS: Record<PaymentStatus, string> = {
   quoted: "Not confirmed yet",
   paid: "Paid, payout not started",
   processing: "Payout in progress",
-  settled: "Test payment confirmed",
+  settled: "Payment confirmed",
   refunded: "Refunded to your wallet",
   expired: "Price ran out",
 };

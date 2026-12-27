@@ -9,9 +9,9 @@ import { baht, MAX_SATANG } from "@/lib/money";
 import { useStore, type ReadResult } from "@/lib/store";
 
 const PROBLEMS: Record<Exclude<ReadResult, "ok"> | CameraProblem | "no-code", [string, string]> = {
-  unsupported: ["This QR is not supported", "It is not a Thai baht payment code. Nothing was sent. Try another one."],
-  "not-listed": ["Use a test QR", "Only test shop codes work in practice checkout."],
-  "too-much": [`Payment limit: ${baht(MAX_SATANG, true)} THB`, "Make a test QR with a smaller amount."],
+  unsupported: ["This QR is not supported", "It is not a Thai baht payment code. Try another one."],
+  "not-listed": ["Use an example QR", "This QR is outside the supported set."],
+  "too-much": [`Payment limit: ${baht(MAX_SATANG, true)} THB`, "Make an example QR with a smaller amount."],
   "no-code": ["No QR in that picture", "Crop closer to the code, or use a sharper picture."],
   denied: ["Your camera is blocked", "Allow it for this site in your browser settings, or use one of the options below."],
   missing: ["No camera found", "Upload a picture of the QR, or paste its text."],
@@ -74,7 +74,7 @@ export default function DemoScan() {
         <p className="scan-hint" data-off={!live || undefined}>Point at a PromptPay QR</p>
         <nav className="scan-ways" aria-label="Other ways to pay">
           <button disabled={busy} aria-busy={busy} onClick={() => file.current?.click()}><i aria-hidden>{busy ? <span className="spin" /> : <Icon name="picture" />}</i>Upload picture</button>
-          <Link href="/test-qr"><i aria-hidden><Icon name="qr" /></i>Make test QR</Link>
+          <Link href="/test-qr"><i aria-hidden><Icon name="qr" /></i>Make example QR</Link>
           <button onClick={() => sheet.current?.showModal()}><i aria-hidden><Icon name="paste" /></i>Paste text</button>
         </nav>
       </main>

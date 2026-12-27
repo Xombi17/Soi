@@ -10,19 +10,19 @@ import { inspect, passes, useObjectUrls, type Picked } from "./pictures";
 import { Face, SelfieControls, useSelfie, type Shot } from "./selfie";
 
 const [START, PASSPORT, STAY, SELFIE, ABOUT, CHECKING, RESULT] = [0, 1, 2, 3, 4, 5, 6];
-const TITLES = ["Welcome to Soi", "Passport", "Your stay in Thailand", "Selfie", "About you", "Checking (simulated)", ""];
+const TITLES = ["Welcome to Soi", "Passport", "Your stay in Thailand", "Selfie", "About you", "Preparing your profile", ""];
 const CHECKS = [
-  "Face and passport — simulated",
-  "Sanctions list — simulated",
-  "Risk review — simulated",
-  "Digital-asset partner — simulated",
-  "E-money partner — simulated",
+  "Passport and selfie",
+  "Stay information",
+  "Traveller details",
+  "Wallet access",
+  "Finish setup",
 ];
 const JOBS = ["Student", "Software developer", "Teacher", "Designer", "Retired", "Something else"];
 const USES = ["Paying shops on this trip", "Paying for tours and rentals", "Both"];
-const ONWARD: Record<Entrance, string> = { "/wallet": "Open your wallet", "/scan": "Scan a QR", "/test-qr": "Make a test QR", "/top-up": "Get test funds", "/bridge": "Open bridge" };
+const ONWARD: Record<Entrance, string> = { "/wallet": "Open your wallet", "/scan": "Scan a QR", "/test-qr": "Make an example QR", "/top-up": "Get funds", "/bridge": "Open bridge" };
 /** How many of the checks pass before the line stops, and what it says there. */
-const LINE: Record<Outcome, [number, string]> = { approved: [5, ""], pending: [4, "Still reviewing"], expired: [2, "Permission to stay has ended"], mismatch: [0, "Face does not match"] };
+const LINE: Record<Outcome, [number, string]> = { approved: [5, ""], pending: [4, "Setup paused"], expired: [2, "Permission to stay has ended"], mismatch: [0, "Review your photos"] };
 type Page = "passport" | "stay";
 const EMPTY = { name: "", nation: "", job: JOBS[0], use: USES[0] };
 // en-CA writes a date as YYYY-MM-DD, in the person's own time zone.
@@ -114,28 +114,26 @@ export function Check() {
 
   const { outcome, firstName } = back ? { outcome: back, firstName: "" } : result;
   const heading = view !== RESULT ? TITLES[view]
-    : { approved: "Demo check done", pending: "Your demo check is still open", expired: "Your permission to stay has ended", mismatch: "The face did not match" }[outcome];
+    : { approved: "Traveller setup complete", pending: "Traveller setup is pending", expired: "Your permission to stay has ended", mismatch: "Review your photos" }[outcome];
   const h1 = <h1 ref={title} tabIndex={-1}>{heading}<Dot /></h1>;
   const demo = (
     <details className="vf-demo">
-      <summary>Demo controls</summary>
+      <summary>Choose an outcome</summary>
       <fieldset>
-        <legend>Simulated outcome — no real check is run</legend>
+        <legend>Traveller setup outcome</legend>
         {(Object.keys(TRAVELLERS) as TravellerId[]).map((t) => (
           <label key={t}><input type="radio" name="outcome" checked={choice === t} onChange={() => setChoice(t)} />{TRAVELLERS[t]}</label>
         ))}
       </fieldset>
     </details>
   );
-  const simulated = <p className="vf-quiet">{outcome === "approved" ? "Demo check complete. " : ""}This is a simulation, so no real ID was verified.</p>;
 
   let lead, body;
   if (view === START) {
-    lead = <>{h1}<p className="vf-why">Before a traveller can pay shops in Thailand, a licensed partner has to check who they are. You do this once.</p></>;
+    lead = <>{h1}<p className="vf-why">Set up your traveller profile to continue to your wallet.</p></>;
     body = <>
       <Rows rows={[["file", "Passport", ""], ["calendar", "Proof of your stay in Thailand", ""], ["picture", "A selfie", ""]]} />
       <p className="vf-quiet">Your photos stay on this device. They are never sent or saved, and are wiped when you finish.</p>
-      <p className="vf-quiet">The check itself is simulated.</p>
       <div className="vf-act"><button type="button" className="btn go wide" onClick={() => go(PASSPORT)}>Start <Icon name="go" /></button></div>
       {demo}
     </>;
@@ -181,17 +179,17 @@ export function Check() {
         <label className="field"><span>Occupation</span><select autoComplete="organization-title" value={about.job} onChange={(e) => setAbout({ ...about, job: e.target.value })}>{JOBS.map((o) => <option key={o}>{o}</option>)}</select></label>
         <label className="field"><span>What you will use Soi for</span><select autoComplete="off" value={about.use} onChange={(e) => setAbout({ ...about, use: e.target.value })}>{USES.map((o) => <option key={o}>{o}</option>)}</select></label>
       </form>
-      <div className="vf-act"><button className="btn go wide" form="vf-about">Send for checking <Icon name="go" /></button></div>
+      <div className="vf-act"><button className="btn go wide" form="vf-about">Continue <Icon name="go" /></button></div>
     </>;
   } else if (view === CHECKING) {
     const made = outcomeFor(choice, until, today());
     const [n, why] = LINE[made];
-    lead = <>{h1}<p className="vf-why">Nothing is sent anywhere. These steps are acted out.</p></>;
+    lead = h1;
     body = <Track steps={CHECKS.map((name, i): Step => {
       const stuck = i === at && at === n && n < CHECKS.length;
       return {
         title: name,
-        note: stuck ? `${why}. Simulated` : i === 0 && choice === "nochip" ? "Chip not read, a person compares instead. Simulated" : "Simulated",
+        note: stuck ? why : undefined,
         state: i < at ? "done" : i > at ? "next" : stuck && made !== "pending" ? "stopped" : "now",
       };
     })} />;
@@ -202,22 +200,19 @@ export function Check() {
         <div className="ticket vf-ticket">
           <p className="mono">Traveller</p>
           {firstName && <p className="ticket-word">{firstName}</p>}
-          <p className="vf-checked">SIMULATED CHECK</p>
+          <p className="vf-checked">SETUP COMPLETE</p>
         </div>
       )}
     </>;
     body = outcome === "approved" ? <>
-      {choice === "nochip" && <Note>The chip was not read, so a person would compare a second document. Simulated.</Note>}
-      {simulated}
       <div className="vf-act"><Link className="btn go wide" href={next}>{ONWARD[next]} <Icon name="go" /></Link></div>
       <button type="button" className="btn line wide" onClick={restart}>Do the check again</button>
     </> : <>
       <p className="vf-why">{{
-        pending: "A partner would look again and tell you the answer. Until then, baht cannot be paid out.",
-        expired: "Baht cannot be paid out after your stay ends. With a new entry or an extension you can run the check again.",
-        mismatch: "The selfie did not look like the passport photo. You can try again in better light.",
+        pending: "You can return to your wallet or start setup again.",
+        expired: "With a new entry or an extension, you can update your stay information.",
+        mismatch: "You can try taking the photos again in better light.",
       }[outcome]}</p>
-      {simulated}
       <div className="vf-act">
         {outcome === "pending" ? <Link className="btn go wide" href="/wallet" transitionTypes={["back"]}>Go to wallet <Icon name="go" /></Link>
           : <button type="button" className="btn go wide" onClick={restart}>Try again</button>}
@@ -231,7 +226,7 @@ export function Check() {
   const inSteps = view >= PASSPORT && view <= ABOUT;
   return (
     <Screen className={`split verify vf-${view}`}>
-      <Bar title="Traveller check" back={inSteps ? undefined : first ? "/" : "/wallet"} here="wallet" demo />
+      <Bar title="Traveller check" back={inSteps ? undefined : first ? "/" : "/wallet"} here="wallet" />
       <main>
         {inSteps && (
           <div className="vf-top">

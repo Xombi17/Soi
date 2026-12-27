@@ -36,7 +36,6 @@ export default function Landing() {
                 <EnterApp className="btn go" />
                 <a className="btn line" href="#how">How it works</a>
               </div>
-              <p className="mono">No money is sent to shops</p>
             </Reveal>
           </WalletHero>
 
@@ -59,7 +58,7 @@ export default function Landing() {
           <Reveal as="section" className="last">
             <div className="last-words">
               <h2><span>Next stop</span> Chiang Mai</h2>
-              <p>Try a coffee payment with test funds</p>
+              <p>Follow a coffee checkout</p>
               <Link className="btn" href="/wallet">Open wallet <Icon name="out" /></Link>
             </div>
             <div className="last-art">
@@ -90,14 +89,13 @@ export default function Landing() {
                   <li><Link href="/wallet">Wallet</Link></li>
                   <li><Link href="/scan">Scan to pay</Link></li>
                   <li><Link href="/demo">Disputes</Link></li>
-                  <li><Link href="/test-qr">Make a test QR</Link></li>
+                  <li><Link href="/test-qr">Make an example QR</Link></li>
                 </ul>
               </nav>
             </div>
           </div>
           <div className="site-foot-meta">
             <p>Made for ETHChiangMai 2026</p>
-            <p>Test payments only</p>
           </div>
         </footer>
       </div>

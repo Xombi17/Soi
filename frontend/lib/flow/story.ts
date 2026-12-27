@@ -45,7 +45,7 @@ const paidStep = (usdc: bigint): Step => ({
 
 const processingStep = (satang: bigint, usdc: bigint, stops: boolean): Step => ({
   id: "processing", title: "Payout", held: usdc,
-  say: `The payout record shows ${bahtText(satang)}. No baht reaches the shop.`,
+  say: `Soi prepares a payout record for ${bahtText(satang)}.`,
   moves: [{ ...move("baht", "soi", "seller", bahtText(satang)), simulated: true, ...(stops && { stops }) }],
   marks: { traveller: "done", contract: "locked", soi: "active", seller: stops ? "stopped" : "active" },
   call: contract("markProcessing", "Soi's server"),
@@ -53,7 +53,7 @@ const processingStep = (satang: bigint, usdc: bigint, stops: boolean): Step => (
 
 const settledStep = (usdc: bigint): Step => ({
   id: "settled", title: "Settled", held: 0n, stamp: "Settled",
-  say: `The payout is recorded, so the contract sends the ${usdcText(usdc)} to Soi. Done.`,
+  say: `The contract sends ${usdcText(usdc)} to Soi after settlement is recorded.`,
   moves: [move("usdc", "contract", "soi", usdcText(usdc))],
   marks: { traveller: "done", contract: "open", soi: "done", seller: "done" },
   call: contract("recordSettlement", "Soi's server"),
@@ -129,7 +129,7 @@ const votingStep = (amount: bigint): Step => ({
 
 const appealStep = (amount: bigint): Step => ({
   id: "appeal", title: "Appeal", held: amount,
-  say: "The court voted. The result can still be appealed, so no money moves yet.",
+  say: "The court voted. The result can still be appealed before the ruling takes effect.",
   moves: [],
   marks: { traveller: "idle", contract: "locked", seller: "idle", jurors: "active" },
   call: { via: "court", name: "Appeal period", by: "Kleros court" },

@@ -153,12 +153,12 @@ function Report({ id, booking: b, item, who, now, refresh }: Loaded) {
   if (!idle) problem = undefined;
   else if (!wallet.ready) waiting = "Checking your wallet";
   else if (!wallet.address) problem = { title: "Connect your wallet", body: "Use the wallet that paid for this booking.", action: <ConnectButton className="btn ink" /> };
-  else if (!wallet.rightChain) problem = { title: "Wrong network", body: "This booking is on Arbitrum Sepolia, a test network.", action: <button className="btn ink" onClick={async () => { setFailure(undefined); if (!(await wallet.switchChain())) setFailure("The network did not change. Switch to Arbitrum Sepolia in your wallet."); }}>Switch network</button> };
+  else if (!wallet.rightChain) problem = { title: "Wrong network", body: "This booking is on Arbitrum Sepolia.", action: <button className="btn ink" onClick={async () => { setFailure(undefined); if (!(await wallet.switchChain())) setFailure("The network did not change. Switch to Arbitrum Sepolia in your wallet."); }}>Switch network</button> };
   else if (fee.data === undefined && fee.isError) problem = { title: "Could not read the court fee", body: "Without it the dispute cannot be filed.", action: <button className="btn ink" onClick={() => { void fee.refetch(); }}>Try again</button> };
   else if (fee.data === undefined) waiting = "Reading the court fee";
   else if (wallet.failed) problem = { title: "Could not read your wallet", body: "Your balance is needed first.", action: recheckWallet };
   else if (wallet.eth === undefined) waiting = "Checking your wallet";
-  else if (wallet.eth < fee.data + GAS_ETH) problem = { title: "You need more test ETH", body: `The court fee is ${price}, plus a little for the network.`, action: <><Link className="btn ink" href="/top-up#bookings">Get test ETH</Link>{recheckWallet}</> };
+  else if (wallet.eth < fee.data + GAS_ETH) problem = { title: "You need more ETH", body: `The court fee is ${price}, plus a little for the network.`, action: <><Link className="btn ink" href="/top-up#bookings">Get ETH</Link>{recheckWallet}</> };
 
   const label = busy === "wallet" ? "Confirm in your wallet" : busy === "mining" ? "Waiting for the network" : filed ? "Filed" : working ? "Preparing the dispute" : waiting;
 
