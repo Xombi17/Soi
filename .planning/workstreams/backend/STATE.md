@@ -5,6 +5,8 @@ created: 2026-12-26
 
 # Project State
 
+**tUSD, 27 Dec 07:30:** Quick Pay uses the tUSD treasury `0x023cb527983155E6cC88E36063FDFEef32Ced9e3`. Older receipts are read from the USDC treasury. Open: a first tUSD payment from a real wallet.
+
 **Addresses, 27 Dec 07:02:** the site is soi-eth.vercel.app, the API mysoi-api.vercel.app; older site addresses redirect, the old API still serves. Open: root `README.md` and `docs/` still name the old addresses, which work.
 
 **Release, 27 Dec 06:24:** PRs #94 and #98 put the website policy fix (Google login, MetaMask phone relay) on `main`, and `DATA_ENCRYPTION_KEY` is set on the live API. Soi is submitted on Devfolio. Open: save a traveller check and finish a Google login on the live site, MetaMask on a real phone, video and code links on Devfolio.

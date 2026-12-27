@@ -9,8 +9,8 @@ created: 2026-12-26
 
 **Status:** In progress
 **Current Phase:** Phase 4 - ProtectedBooking, tests, dispute template, on Arbitrum Sepolia
-**Last Activity:** 2026-12-27 06:50 +07
-**Last Activity Description:** Hosted config + server-backed history merged to main via PR #99 (`c1fc137`); main CI run 52026616973 succeeded and auto-deployed. CI config log: `AUTH_REQUIRED` updated to on, https `PUBLIC_API_URL` updated, `DATA_ENCRYPTION_KEY` already present (unchanged), `CRON_SECRET` created, `AUDIT_ADMIN_KEY` still unset, KBank consumer keys present, `BLOCKED_ADDRESSES`/`BRIDGE_PAYOUTS_PAUSED` unset. `backend/vercel.json` has daily Vercel Cron for `/api/cron/bridge`. Hosted probes: health 200; quote empty without auth 401 `UNAUTHENTICATED`; cron without auth 403; `GET /api/activity` and `/api/me/wallets` without auth 401; admin audit 404; `/bridge` and `/activity` pages 200 with CSP/no-referrer. Backend 981 tests (39 files), frontend 138, typecheck/build pass. Remaining: human in-app wallet smoke test of hosted `/bridge` + `/activity` (login, link wallet, sync, export, split refund), set `AUDIT_ADMIN_KEY`, top up payout wallet.
+**Last Activity:** 2026-12-27 07:20 +07
+**Last Activity Description:** Quick Pay token switched to tUSD on `piyush` only (not merged/deployed). `addresses.json` canonical OP Sepolia `PromptPayTreasury` = existing tUSD treasury `0x023cb527983155E6cC88E36063FDFEef32Ced9e3` (deployBlock 53255891, token = TestUSD `0x4c14629dAfF3CBd8968F42c574eDb278986CFB96`), old USDC kept as `PromptPayTreasuryUsdc`. Frontend Quick Pay reads `network.tusd` and all frontend USDC labels are tUSD; top-up points tUSD at `/bridge`; backend quote/audit/CSV use tUSD; main CI env script will set `TREASURY_ADDRESS`/`TREASURY_CHAIN_ID` on merge. Bookings untouched (being removed). Tests backend 981 (39 files), frontend 138, shared contracts 13; typecheck/build pass. Hosted remains on old USDC treasury until merge/deploy.
 
 ## Progress
 
@@ -19,5 +19,5 @@ created: 2026-12-26
 
 ## Session Continuity
 
-**Stopped At:** Hosted config and server-backed history are live on main (`c1fc137`, CI 52026616973 success). Hosted now enforces `AUTH_REQUIRED=on` and has `CRON_SECRET` + daily Vercel Cron, https `PUBLIC_API_URL`, and an existing `DATA_ENCRYPTION_KEY`. `AUDIT_ADMIN_KEY` remains unset (set in Vercel or as a GitHub Actions secret, then re-run CI). Human wallet smoke test of hosted `/bridge` and `/activity` still needed; 0.01 ETH bridge request needs ~0.004 OP Sepolia ETH at payout wallet `0x001b…F601`; destination delivery unverified; contracts single-owner; App Check token not sent by frontend; CSP allows unsafe-inline; account address indexes/bridge history and activity snapshots persist after deletion.
+**Stopped At:** `piyush` branch has Quick Pay on the existing OP Sepolia tUSD treasury/TestUSD; not merged to main and not deployed (per instruction, push piyush only). Merging to main will trigger CI which rewrites `TREASURY_ADDRESS`/`TREASURY_CHAIN_ID` to the tUSD treasury before deploy. Hosted site/production API therefore still serve old USDC Quick Pay. `AUDIT_ADMIN_KEY` still unset; human in-app smoke test still pending; payout wallet top-up pending. Bookings/Kleros left untouched while Shreysh removes them; an unused TestUSD + ProtectedBooking pair on Arbitrum Sepolia (`0x923c…09f4`, `0xE3B9…772B`) is not referenced.
 **Resume File:** None

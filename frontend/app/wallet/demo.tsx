@@ -19,7 +19,7 @@ let lastSeen: bigint | undefined;
 export default function DemoWallet() {
   const { wallet, balances, connect, activity } = useStore();
   const outcome = useOutcome();
-  const held = { ...balances, USDC: wallet.usdcMicro };
+  const held = { ...balances, tUSD: wallet.usdcMicro };
   const [shown, setShown] = useState(() => lastSeen ?? wallet.usdcMicro);
   useEffect(() => { lastSeen = wallet.usdcMicro; setShown(wallet.usdcMicro); }, [wallet.usdcMicro]);
   const [joined, setJoined] = useState(false);
@@ -31,7 +31,7 @@ export default function DemoWallet() {
         <section className="home-lead"><h1>Your wallet<Dot /></h1><Art src={art} first sizes="(min-width: 56rem) min(46vw, 36rem), 11rem" /></section>
         <section className="home-body">
           {wallet.connected ? (
-            <div className={joined ? "balance pop" : "balance"}><p><b><Count value={Number(shown)} show={(n) => format(BigInt(Math.round(n)), "USDC")} /> USDC</b><span>Practice balance</span></p><Link className="btn line small" href="/top-up">Top up <Icon name="plus" /></Link></div>
+            <div className={joined ? "balance pop" : "balance"}><p><b><Count value={Number(shown)} show={(n) => format(BigInt(Math.round(n)), "tUSD")} /> tUSD</b><span>Practice balance</span></p><Link className="btn line small" href="/top-up">Top up <Icon name="plus" /></Link></div>
           ) : (
             <div className="balance"><p><b>Not connected</b><span>Your money stays in your own wallet.</span></p><button className="btn ink small" onClick={join}>Connect</button></div>
           )}

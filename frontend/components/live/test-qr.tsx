@@ -36,7 +36,7 @@ export function LiveTestQr() {
             <input inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={over || undefined} data-valid={made ? true : undefined} aria-describedby="limit" />
             <small id="limit" data-over={over || undefined}>{over ? `Too high. Test payments stop at ${baht(MAX_SATANG, true)} THB.` : `Up to ${baht(MAX_SATANG, true)} THB.`}</small>
           </label>
-          <p>The code names a made-up shop. You pay it with test USDC, and no shop is paid.</p>
+          <p>The code names a made-up shop. You pay it with tUSD, and no shop is paid.</p>
         </section>
         <section className="split-body">
           <div className="ticket">

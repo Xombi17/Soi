@@ -10,6 +10,7 @@ import { readActivityPage, readWallets, syncLocalActivity } from "@/lib/account/
 import { BOOKING, QUICKPAY, TUSD_BRIDGE } from "@/lib/flags";
 import { request } from "@/lib/live/api";
 import { BOOKING_CHAIN_ID, readBooking } from "@/lib/live/booking/chain";
+import { tokenAt } from "@/lib/live/chain";
 import { toBookingId } from "@/lib/live/booking/check";
 import { useStoredBookings } from "@/lib/live/booking/use-bookings";
 import {
@@ -166,13 +167,14 @@ export function useHistory(limit?: number) {
 }
 
 export function Row({ entry: { kind, title, status, at, satang, usdc: micro, href, amount, partial }, time }: { entry: Entry; time?: boolean }) {
+  const token = kind === "booking" ? "USDC" : tokenAt(at);
   const icon = kind === "payment" ? "qr" : kind === "bridge" ? "swap" : "calendar";
   return (
     <li>
       <Link href={href}>
         <i aria-hidden><Icon name={icon} /></i>
         <p><b>{title}</b><span>{status}</span>{partial && <span>Partly refunded</span>}{time && <span>{timeOfDay(at)}</span>}</p>
-        <p>{amount !== undefined ? <b>{amount}</b> : satang === undefined ? <b>{usdc(micro)} USDC</b> : <><b>฿{baht(satang)}</b><span>{usdc(micro)} USDC</span></>}</p>
+        <p>{amount !== undefined ? <b>{amount}</b> : satang === undefined ? <b>{usdc(micro)} {token}</b> : <><b>฿{baht(satang)}</b><span>{usdc(micro)} {token}</span></>}</p>
       </Link>
     </li>
   );

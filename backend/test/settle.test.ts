@@ -580,3 +580,28 @@ describe("routes", () => {
     expect(await res.json()).toMatchObject({ error: { code: "TX_NOT_FOUND" } });
   });
 });
+
+describe("orders on the contract used before", () => {
+  it("still shows the receipt, and only asks when the current contract has no such order", async () => {
+    const t = await setup();
+    await t.settle();
+    const settled = await orderStatus(t.deps, t.orderId);
+    expect(settled.status).toBe("settled");
+
+    const past = vi.fn(t.chain.treasury.getOrder);
+    const none = async (id: Hex) => ({ ...(await t.chain.treasury.getOrder(id)), status: "none" as const });
+    const moved = withTreasury(t.chain, { getOrder: none, getPastOrder: past });
+    expect(await orderStatus({ ...t.deps, chain: moved }, t.orderId)).toEqual(settled);
+
+    past.mockClear();
+    const current = withTreasury(t.chain, { getPastOrder: past });
+    expect(await orderStatus({ ...t.deps, chain: current }, t.orderId)).toEqual(settled);
+    expect(past).not.toHaveBeenCalled();
+  });
+
+  it("is a quote when neither contract has the order", async () => {
+    const t = await setup();
+    const chain = withTreasury(t.chain, { getPastOrder: t.chain.treasury.getOrder });
+    expect(await orderStatus({ ...t.deps, chain }, t.orderId)).toEqual({ status: "quoted" });
+  });
+});

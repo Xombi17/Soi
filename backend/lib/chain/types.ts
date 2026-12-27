@@ -25,6 +25,8 @@ export interface TreasuryClient {
   /** Throws TX_NOT_FOUND when the receipt is missing or does not match. Safe to repeat. */
   verifyPayment(txHash: Hex, expected: ExpectedPayment): Promise<void>;
   getOrder(orderId: Hex): Promise<ChainOrder>;
+  /** The same order on the contract used before the current one, so old receipts stay readable. */
+  getPastOrder?(orderId: Hex): Promise<ChainOrder>;
   /** Both writes resolve only once mined, and throw CHAIN_ERROR if they revert. */
   markProcessing(orderId: Hex): Promise<Hex>;
   recordSettlement(orderId: Hex, transRefHash: Hex): Promise<Hex>;

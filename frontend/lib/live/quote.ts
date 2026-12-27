@@ -75,9 +75,9 @@ export function checkQuote(
   need(typeof merchant?.maskedId === "string" && typeof rate?.thbPerUsdc === "string", "details");
   need(typeof quote.payer === "string" && quote.payer.toLowerCase() === payer.toLowerCase(), "another payer");
   need(isDecimal(quote.thbSatang) && BigInt(quote.thbSatang) === satang, "another baht amount");
-  need(isDecimal(quote.tokenAmount), "USDC amount");
+  need(isDecimal(quote.tokenAmount), "tUSD amount");
   const tokenAmount = BigInt(quote.tokenAmount);
-  need(tokenAmount >= 1n && tokenAmount <= MAX_USDC_MICRO, "USDC out of range");
+  need(tokenAmount >= 1n && tokenAmount <= MAX_USDC_MICRO, "tUSD out of range");
   need(isDecimal(quote.expiry) && Number(quote.expiry) * 1000 > now, "expired");
   return {
     orderId: quote.orderId,

@@ -1,3 +1,4 @@
+import { tokenAt } from "./chain.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { StoredBooking } from "./booking/store.ts";
@@ -172,4 +173,9 @@ test("server-backed rows convert to the same entries as local rows", () => {
     status: "paid", tusdOut: "1577000", payoutTxHash: hex(6),
   });
   assert.equal(bridgeEntry(bridge).amount, "0.001 ETH → 1.58 tUSD");
+});
+
+test("a payment keeps the token it was made in", () => {
+  assert.equal(tokenAt(Date.UTC(2026, 11, 26, 15, 38)), "USDC");
+  assert.equal(tokenAt(Date.UTC(2026, 11, 27, 1)), "tUSD");
 });

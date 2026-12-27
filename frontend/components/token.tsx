@@ -7,18 +7,18 @@ import { canCover, format, payLabel, TOKEN_IDS, TOKENS, type TokenId } from "@/l
 import "./token.css";
 
 const TONES = ["cobalt", "persimmon", "violet", "ink"] as const;
-const OURS: Record<string, (typeof TONES)[number]> = { USDC: "cobalt", USDT: "violet", DAI: "persimmon", ETH: "ink" };
+const OURS: Record<string, (typeof TONES)[number]> = { TUSD: "cobalt", USDT: "violet", DAI: "persimmon", ETH: "ink" };
 
 /** Our own glyph for any ticker, never a token's real logo. */
 export function TokenCoin({ id }: { id: string }) {
   const ticker = id.toUpperCase();
   const tone = OURS[ticker] ?? TONES[[...ticker].reduce((sum, c) => sum + c.charCodeAt(0), 0) % TONES.length];
-  // First and last letter, so USDC and USDT do not look the same.
+  // First and last letter, so tUSD and USDT do not look the same.
   const glyph = ticker.length > 3 ? ticker[0] + ticker[ticker.length - 1] : ticker;
   return <span className="tk-coin" data-tone={tone} data-long={glyph.length > 2 || undefined} aria-hidden>{glyph}</span>;
 }
 
-/** `usdcHave` overrides the USDC balance, for the forced low-balance demo state. */
+/** `usdcHave` overrides the tUSD balance, for the forced low-balance demo state. */
 export function TokenPicker({ usdcMicro, usdcHave }: { usdcMicro: bigint; usdcHave?: bigint }) {
   const { wallet, balances, payWith, setPayWith } = useStore();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -26,7 +26,7 @@ export function TokenPicker({ usdcMicro, usdcHave }: { usdcMicro: bigint; usdcHa
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(closing.current), []);
   const title = useId();
-  const have = { ...balances, USDC: usdcHave ?? wallet.usdcMicro };
+  const have = { ...balances, tUSD: usdcHave ?? wallet.usdcMicro };
   const close = () => { clearTimeout(closing.current); sheet.current?.close(); };
 
   // A click on the dialog element outside its box is a click on the backdrop.
@@ -53,7 +53,7 @@ export function TokenPicker({ usdcMicro, usdcHave }: { usdcMicro: bigint; usdcHa
       </button>
       <dialog ref={sheet} className="sheet" aria-labelledby={title} onClick={backdrop} onClose={() => trigger.current?.focus()}>
         <h2 id={title}>Pay with</h2>
-        <p>Practice swaps convert other tokens to USDC.</p>
+        <p>Practice swaps convert other tokens to tUSD.</p>
         <ul className="tk-list">
           {TOKEN_IDS.map((id) => {
             const enough = canCover(have[id], usdcMicro, id);

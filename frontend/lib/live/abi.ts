@@ -11,8 +11,11 @@ export const TREASURY_ABI = parseAbi([
   "error EnforcedPause()",
 ]);
 
-export const USDC_ABI = parseAbi([
+export const TUSD_ABI = parseAbi([
   "function balanceOf(address owner) view returns (uint256)",
   "function allowance(address owner, address spender) view returns (uint256)",
   "function approve(address spender, uint256 amount) returns (bool)",
 ]);
+
+/** ERC-20 calls only; the name predates the tUSD switch and old booking imports still use it. */
+export const USDC_ABI = TUSD_ABI;

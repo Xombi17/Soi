@@ -13,6 +13,9 @@ const NAMES: Record<FlowId, Partial<Record<Spot, [number | undefined, string]>>>
   book: { traveller: [undefined, "Traveller"], price: [1, "Booking"], safe: [2, "Money locked"], seller: [undefined, "Host"], jurors: [undefined, "Court"] },
 };
 
+/** The chart is drawn for USDC; an example payment is in tUSD. */
+const inToken = (text: string, story: Story | undefined) => (story?.token ? text.replaceAll("USDC", story.token) : text);
+
 /** The one short line under each name. */
 function words(spot: Spot, story: Story | undefined, flow: FlowId, phone: boolean, money: string): string[] {
   const real = story?.kind === "real";
@@ -192,8 +195,8 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
           <text className="lv-name" x={b.title[0]} y={b.title[1]} textAnchor={anchor}>
             {number && <tspan className="lv-number">{number}</tspan>}{number && " "}{name}
           </text>
-          {b.amount && <text className="lv-amount" x={b.amount[0]} y={b.amount[1]} textAnchor={anchor}>{story ? (held ? usdcText(held) : "0 USDC") : "– USDC"}</text>}
-          {words(spot, story, flow, view.phone, money).map((line, i) => <text key={i} className="lv-words" x={b.line[0]} y={b.line[1] + i * 22} textAnchor={anchor}>{line}</text>)}
+          {b.amount && <text className="lv-amount" x={b.amount[0]} y={b.amount[1]} textAnchor={anchor}>{inToken(story ? (held ? usdcText(held) : "0 USDC") : "– USDC", story)}</text>}
+          {words(spot, story, flow, view.phone, money).map((line, i) => <text key={i} className="lv-words" x={b.line[0]} y={b.line[1] + i * 22} textAnchor={anchor}>{inToken(line, story)}</text>)}
         </g>
       </g>
     );
@@ -222,7 +225,7 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
         </g>
         {Object.values(c.arrows).map(({ label }, i) => label && (
           <text key={i} className="lv-label" textAnchor={label.anchor ?? "middle"} transform={`translate(${label.at})${label.turn ? " rotate(-90)" : ""}`}>
-            {label.lines.map((line, j) => <tspan key={j} x="0" y={j * 22}>{line}</tspan>)}
+            {label.lines.map((line, j) => <tspan key={j} x="0" y={j * 22}>{inToken(line, story)}</tspan>)}
           </text>
         ))}
         {(Object.entries(c.boxes) as [Spot, Box][]).map(box)}

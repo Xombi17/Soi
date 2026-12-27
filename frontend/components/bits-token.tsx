@@ -5,7 +5,7 @@ import { QUICKPAY } from "@/lib/flags";
 import { samplePrice } from "@/lib/money";
 import { payLabel, TOKENS, type TokenId } from "@/lib/tokens";
 
-const COINS: TokenId[] = ["ETH", "DAI", "USDT", "USDC"];
+const COINS: TokenId[] = ["ETH", "DAI", "USDT", "tUSD"];
 const PRICE = samplePrice(6000n, QUICKPAY === "live");
 
 export function Pick() {

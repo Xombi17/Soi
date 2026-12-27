@@ -47,6 +47,8 @@ export type Story = {
   key: string;
   flow: FlowId;
   kind: "real" | "simulation";
+  /** Set when the money is not USDC. */
+  token?: "tUSD";
   title: string;
   satang?: bigint;
   usdc: bigint;

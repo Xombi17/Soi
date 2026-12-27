@@ -45,7 +45,7 @@ test("a quote that does not fit the request is refused", () => {
     assert.throws(() => check(over), JSON.stringify(over));
 });
 
-test("the allowance is 2% more, rounded up, at most 5 USDC", () => {
+test("the allowance is 2% more, rounded up, at most 5 tUSD", () => {
   assert.equal(allowanceFor(100n), 102n);
   assert.equal(allowanceFor(592739n), 604594n);
   assert.equal(allowanceFor(4_999_999n), 5_000_000n);
