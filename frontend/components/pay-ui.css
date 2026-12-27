@@ -57,7 +57,6 @@
 .pay-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); width: 100%; margin-top: auto; padding-top: var(--s3); }
 .pay-actions > [role="alert"]:empty { position: absolute; }
 .pay-after .pay-details { width: 100%; }
-.pay-sim { padding: 0.625rem 1rem; border-radius: 99rem; background: var(--persimmon); color: var(--ink); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; rotate: -2deg; margin-block: var(--s1); }
 .tick { font-variant-numeric: tabular-nums; }
 @keyframes pay-in { from { opacity: 0; transform: translateY(0.5rem); } }
 

@@ -9,8 +9,8 @@ import { saveScanned } from "@/lib/live/scanned";
 import { parseQr } from "@/lib/qr";
 
 const PROBLEMS: Record<"unsupported" | "old" | CameraProblem | "no-code", [string, string]> = {
-  unsupported: ["This QR is not supported", "It is not a Thai baht payment code. Nothing was sent. Try another one."],
-  old: ["This is an old test code", "Make a new test QR. Nothing was sent."],
+  unsupported: ["This QR is not supported", "It is not a Thai baht payment code. Try another one."],
+  old: ["This code has expired", "Create a new example QR."],
   "no-code": ["No QR in that picture", "Crop closer to the code, or use a sharper picture."],
   denied: ["Your camera is blocked", "Allow it for this site in your browser settings, or use one of the options below."],
   missing: ["No camera found", "Upload a picture of the QR, or paste its text."],
@@ -73,7 +73,7 @@ export default function LiveScan() {
         <p className="scan-hint" data-off={!live || undefined}>Point at a PromptPay QR</p>
         <nav className="scan-ways" aria-label="Other ways to pay">
           <button disabled={busy} aria-busy={busy} onClick={() => file.current?.click()}><i aria-hidden>{busy ? <span className="spin" /> : <Icon name="picture" />}</i>Upload picture</button>
-          <Link href="/test-qr"><i aria-hidden><Icon name="qr" /></i>Make test QR</Link>
+          <Link href="/test-qr"><i aria-hidden><Icon name="qr" /></i>Make example QR</Link>
           <button onClick={() => sheet.current?.showModal()}><i aria-hidden><Icon name="paste" /></i>Paste text</button>
         </nav>
       </main>

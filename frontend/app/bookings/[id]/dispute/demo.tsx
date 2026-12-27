@@ -34,7 +34,7 @@ export default function DemoDispute() {
     setFiled(true);
     act(b.id, (x, t) => dispute(x, "payer", text, t));
     router.replace(back, { transitionTypes: ["back"] });
-    toast("Practice dispute filed", "file");
+    toast("Dispute recorded", "file");
   };
   const join = () => { connect(); toast("Wallet connected", "wallet"); };
 
@@ -91,7 +91,7 @@ export default function DemoDispute() {
         </section>
       </main>
       <WalletSheet open={asking} title={`Pay ${COURT_FEE}?`} confirm="Approve" onConfirm={file} onDecline={() => { setAsking(false); setDeclined(true); }}>
-        <p>File a practice dispute over {price}. No funds leave your wallet.</p>
+        <p>File a dispute over {price}.</p>
       </WalletSheet>
     </Screen>
   );

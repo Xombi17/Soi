@@ -48,7 +48,7 @@ export function SendButton({ send, onClick, children, className = "btn go wide" 
 }
 
 /** A button that sends needs a wallet on Arbitrum Sepolia first. */
-export function Gate({ wallet, children, network = "Arbitrum Sepolia", why = `Bookings use ${network}, a test network.` }: {
+export function Gate({ wallet, children, network = "Arbitrum Sepolia", why = `Bookings use ${network}.` }: {
   wallet: ReturnType<typeof useWallet>; children: ReactNode; network?: string; why?: string;
 }) {
   const [stayed, setStayed] = useState(false);

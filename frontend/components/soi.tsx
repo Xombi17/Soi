@@ -4,7 +4,6 @@ import { Mark } from "@/components/mark";
 import { Arrive } from "@/components/motion";
 import { Picture, type StaticImageData } from "@/components/picture";
 import { APP_NAME } from "@/lib/config";
-import { BOOKING, QUICKPAY } from "@/lib/flags";
 
 export const Logo = () => <span className="logo"><Mark className="logo-mark" />{APP_NAME}</span>;
 /** The full stop that ends every screen title. */
@@ -49,8 +48,8 @@ export const Art = ({ className, ...rest }: { src: StaticImageData; sizes: strin
 
 const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["disputes", "/demo", "Disputes"], ["activity", "/activity", "Activity"]] as const;
 
-/** App header. On wide screens it also carries the app's places. `demo` is for screens that are acted out in every build. */
-export function Bar({ title, back, here, demo }: { title?: string; back?: string; here?: (typeof PLACES)[number][0]; demo?: boolean }) {
+/** App header. On wide screens it also carries the app's places. */
+export function Bar({ title, back, here }: { title?: string; back?: string; here?: (typeof PLACES)[number][0] }) {
   return (
     <ViewTransition name="bar" share="bar" default="none">
       <header className="bar">
@@ -64,7 +63,6 @@ export function Bar({ title, back, here, demo }: { title?: string; back?: string
             </Link>
           ))}
         </nav>
-        <span className="bar-demo">{!demo && (here === "disputes" || (here === "activity" && QUICKPAY !== "live") ? BOOKING : QUICKPAY) === "live" ? "Testnet" : "Practice"}</span>
       </header>
     </ViewTransition>
   );

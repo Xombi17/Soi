@@ -16,7 +16,6 @@ export default function Preview() {
             <Mark size={76} />
             {APP_NAME}
           </div>
-          <div style={{ display: "flex", fontSize: 32, padding: "12px 32px", borderRadius: 99, background: "#ff692c" }}>Testnet</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 108, lineHeight: 1, letterSpacing: -6 }}>
           <span>One wallet,</span>

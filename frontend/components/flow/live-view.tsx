@@ -163,7 +163,7 @@ export function LiveView() {
     ?? (sim ? "Getting the price for 60 baht."
       : feed.state === "connecting" ? `Connecting to ${CHAINS[flow]}.`
         : feed.state === "down" ? "Network unavailable. You can still play an example."
-          : `No real ${what} to show yet.`);
+          : `No recorded ${what} to show yet.`);
   const stamped = story?.steps.findLast((s) => s.at !== undefined)?.at;
   const last = story?.steps.at(-1);
   const record = !sim && story && last
@@ -171,7 +171,7 @@ export function LiveView() {
       story.satang !== undefined ? `${baht(story.satang, true)} baht` : usdcText(story.usdc), ENDS[last.id], stamped !== undefined ? when(stamped) : undefined].filter(Boolean).join(", ")
     : undefined;
   const fresh = !sim && !!key && now === key;
-  const note = left !== undefined ? `Next real ${what} in ${left} s`
+  const note = left !== undefined ? `Next ${what} in ${left} s`
     : sim && step?.id === "quote" && quote && !quote.price.real ? "Sample price" : undefined;
 
   return (
@@ -182,7 +182,7 @@ export function LiveView() {
         <nav className="lv-flows" aria-label="What to show">
           {FLOWS.map(([id, name]) => <button key={id} type="button" aria-pressed={flow === id} onClick={() => { if (id !== flow) open(id, choiceOf(id, sim ? null : "live")); }}>{name}</button>)}
         </nav>
-        <p className="lv-tag" data-now={fresh || undefined}>{sim ? "Example · no funds move" : fresh ? "Live on testnet" : `Testnet ${what}`}</p>
+        <p className="lv-tag" data-now={fresh || undefined}>{sim ? "Example" : fresh ? "Live update" : `Recorded ${what}`}</p>
       </header>
 
       <div className="lv-choose" role="group" aria-label="Choose a story">

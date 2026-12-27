@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Traveller check" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<Screen><Bar title="Traveller check" back="/" here="wallet" demo /><main><h1 className="sr">Traveller check</h1></main></Screen>}>
+    <Suspense fallback={<Screen><Bar title="Traveller check" back="/" here="wallet" /><main><h1 className="sr">Traveller check</h1></main></Screen>}>
       <Check />
     </Suspense>
   );

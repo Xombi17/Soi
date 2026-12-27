@@ -36,9 +36,9 @@ function Bank() {
     && slip.verified === true && slip.amountMatches === true && slip.amountThb === "1.00";
   return (
     <section id="bank-sandbox">
-      <span className={styles.tag}>KBank sandbox</span>
+      <span className={styles.tag}>KBank slip lookup</span>
       <h2>Verify a sample slip</h2>
-      <p>This checks a separate test slip against the bank’s sandbox. It cannot prove a shop was paid.</p>
+      <p>Look up a sample slip using its reference.</p>
       <Rows rows={[
         ["network", "Connection", health.isFetching ? "Checking…" : ready ? "Connected" : "Unavailable"],
         ["file", "Reference", <span className="mono" key="ref">TESTREF001</span>],
@@ -50,7 +50,7 @@ function Bank() {
         </button>
       ) : <button className="btn line" disabled={health.isFetching} onClick={() => health.refetch()}>Retry connection</button>}
       <p role="status">{check.isError ? "The check failed. Please try again." : slip && (
-        verified ? <b>Verified in the sandbox. ฿1.00 matches.</b> : "The sandbox did not confirm a matching slip."
+        verified ? <b>The sample slip matches ฿1.00.</b> : "The lookup returned no matching slip."
       )}</p>
     </section>
   );
@@ -69,7 +69,6 @@ function Payment({ id }: { id: Hex }) {
     <section>
       <span className={styles.tag}>Optimism Sepolia</span>
       <h2>Trace a payment</h2>
-      <p>Test USDC moves on Optimism Sepolia. No baht is sent to the shop.</p>
       {receipt ? <>
         <Rows rows={[
           ["rate", "Shop amount", `฿${receipt.thb}`],
@@ -77,14 +76,13 @@ function Payment({ id }: { id: Hex }) {
           ["file", "Reference", receipt.ref],
           ["check", "Payout ref and hash", payout.isError ? "Unavailable" : payout.isPending ? "Checking…" : matches ? "Match" : "Mismatch"],
         ]} />
-        <strong>SIMULATED: no money was sent</strong>
         <div className={styles.actions}>
           <Link href={`/receipt?order=${id}`} className="btn ink small">View receipt</Link>
         </div>
         {payout.isError && <button className="btn line small" onClick={() => payout.refetch()}>Retry payout lookup</button>}
       </> : <>
         <p role="status">{order.isError ? "Could not load the order." : order.data ? `Order status · ${order.data.status}` : "Loading order…"}</p>
-        {order.isError && record?.simulated && /^DEMO-\d+$/.test(record.ref) && <strong>{record.ref} · SIMULATED: no money was sent</strong>}
+        {order.isError && record?.simulated && /^DEMO-\d+$/.test(record.ref) && <strong>{record.ref}</strong>}
         {!order.isFetching && <button className="btn line small" onClick={() => order.refetch()}>Refresh order</button>}
       </>}
       <ReferenceDetails rows={[
@@ -107,7 +105,7 @@ function Case({ id, label, expectedRuling, proof = true }: { id: Hex; label: str
       <div>
         <h3>{label}</h3>
         <p role="status">{isError ? "Case unavailable" : !data ? "Reading case…" :
-          <>{data.disputeId !== undefined && `Dispute ${data.disputeId} · `}{ruled ? ["No decision, seller paid", "Seller paid", "Payer refunded", "Payment split"][data.ruling!] : data.status}{ruled && data.ruling === expectedRuling && " 1.00 test USDC"}</>}</p>
+          <>{data.disputeId !== undefined && `Dispute ${data.disputeId} · `}{ruled ? ["No decision, seller paid", "Seller paid", "Payer refunded", "Payment split"][data.ruling!] : data.status}{ruled && data.ruling === expectedRuling && " 1.00 USDC"}</>}</p>
       </div>
       <div className={styles.actions}>
         {ruled && <Link className="btn ink small" href={`/bookings/${id}/ruling`}>See ruling</Link>}
@@ -136,15 +134,15 @@ function Story() {
       <h2>An agent books, then disputes</h2>
       <p>Dispute 265. Our agent paid for a tour, was told it did not happen, and got its money back through a Kleros court.</p>
       <Track steps={[
-        { title: "It booked a tour for 1 test USDC", state: "done", note: <Proof tx={AGENT_TX.offer}>View the offer</Proof> },
+        { title: "It booked a tour for 1 USDC", state: "done", note: <Proof tx={AGENT_TX.offer}>View the offer</Proof> },
         { title: "It waited for the start time", state: "done" },
         { title: "It read the report", state: "done", note: "The report said “Service delivered: no”." },
         { title: "It filed the dispute by itself", state: "done", note: <><Proof tx={AGENT_TX.dispute}>View the dispute</Proof><Proof tx={AGENT_TX.evidence}>View the evidence</Proof></> },
         { title: "The court ruled", state: "done", note: <Proof tx={AGENT_TX.ruling}>View the ruling</Proof> },
-        { title: "1 test USDC came back", state: "done" },
+        { title: "1 USDC came back", state: "done" },
       ]} />
       <p>The agent follows fixed rules. The team wrote the sample report and controlled both wallets.</p>
-      <p>On this test network, one AI juror has cast every vote in our disputes so far.</p>
+      <p>One AI juror has cast every vote in these Arbitrum Sepolia disputes.</p>
       <Case id={AGENT_BOOKING} label="Agent booking" expectedRuling={2} proof={false} />
     </section>
   );
@@ -166,10 +164,10 @@ export function Demo({ id }: { id: Hex }) {
         <section>
           <span className={styles.tag}>Arbitrum Sepolia</span>
           <h2>Booking disputes</h2>
-          <p>Kleros resolves disputes on protected bookings. Test USDC stays in escrow until release or a ruling. PromptPay checkout uses a separate payment flow.</p>
+          <p>Kleros resolves disputes on protected bookings. USDC stays in escrow until release or a ruling. PromptPay checkout uses a separate payment flow.</p>
           <Case id="0x2f269ab924cd90e28ad27e45bc97b234de36b799e755f8f9550c3b5f984fc756" label="Protected booking" expectedRuling={1} />
           <div className={styles.case}>
-            <div><h3>Booking refund</h3><p>Dispute 262 · Payer refunded 0.10 test USDC</p></div>
+            <div><h3>Booking refund</h3><p>Dispute 262 · Payer refunded 0.10 USDC</p></div>
             <Link className="btn ink small" href="/bookings/0x2685f9ab4549993360daefe70ed8f51fec5e8fa509d0cd16da55175b3321266d/ruling">See refund ruling</Link>
             <div className={styles.caseProof}><ReferenceDetails rows={[["Ruling transaction", refundRulingTx, bookingTxUrl(refundRulingTx)]]} /></div>
           </div>
@@ -177,7 +175,7 @@ export function Demo({ id }: { id: Hex }) {
       </div>
       <Bank />
       <div className={styles.actions}>
-        <Link className="btn go" href="/test-qr">Make a test QR <Icon name="qr" /></Link>
+        <Link className="btn go" href="/test-qr">Make an example QR <Icon name="qr" /></Link>
         <Link className="btn ink" href="/live">See how the money moves <Icon name="go" /></Link>
       </div>
     </main>

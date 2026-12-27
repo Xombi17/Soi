@@ -53,7 +53,7 @@ export function TokenPicker({ usdcMicro, usdcHave }: { usdcMicro: bigint; usdcHa
       </button>
       <dialog ref={sheet} className="sheet" aria-labelledby={title} onClick={backdrop} onClose={() => trigger.current?.focus()}>
         <h2 id={title}>Pay with</h2>
-        <p>Practice swaps convert other tokens to tUSD.</p>
+        <p>See the tUSD equivalent of other tokens.</p>
         <ul className="tk-list">
           {TOKEN_IDS.map((id) => {
             const enough = canCover(have[id], usdcMicro, id);

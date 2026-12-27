@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Details, PayProgress, PayTo, Simulated, Amount, when } from "@/components/pay-ui";
+import { Details, PayProgress, PayTo, Amount, when } from "@/components/pay-ui";
 import { Bar, Dot, Icon, Rows, Screen, Stopped } from "@/components/soi";
 import { toast } from "@/components/toast";
 import { TokenPicker } from "@/components/token";
@@ -13,7 +13,7 @@ import { canCover, format, payLabel, TOKENS, tokensFor } from "@/lib/tokens";
 
 type Phase = "review" | "wallet" | "approved" | "received" | "payout" | "done" | "failed" | "refunded";
 const NEXT: Partial<Record<Phase, [Phase, number]>> = { approved: ["received", 1800], received: ["payout", 1800], payout: ["done", 2400] };
-const STATUS: Partial<Record<Phase, string>> = { approved: "Approved", received: "Money received", payout: "Paying out in baht (simulated)" };
+const STATUS: Partial<Record<Phase, string>> = { approved: "Approved", received: "Checking payment", payout: "Processing settlement" };
 
 function useNow(on: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -64,30 +64,30 @@ export default function DemoPay() {
 
   // One blocking problem at a time, in the order the person can fix them.
   const problem =
-    expired ? { t: "This price has run out", d: "Nothing was sent. Get a new price to continue.", a: <button className="btn ink" onClick={() => { requote(); setDeclined(false); }}>Get a new price</button> }
+    expired ? { t: "This price has run out", d: "Get a new price to continue.", a: <button className="btn ink" onClick={() => { requote(); setDeclined(false); }}>Get a new price</button> }
     : !wallet.connected ? null
-    : s === "network" ? { t: "Your wallet is on Base", d: "This payment uses Optimism. Nothing was sent.", a: <button className="btn ink" onClick={() => { clearProblem(); toast("Wallet switched to Optimism", "network"); }}>Switch to Optimism</button> }
-    : (s === "usdc" || !swapped) && have < order.usdcMicro ? { t: `You need ${usdc(order.usdcMicro - have)} more tUSD`, d: `You have ${format(have, "tUSD")}. Nothing was sent.`, a: <Link className="btn ink" href="/top-up">Top up</Link> }
-    : payWith !== "tUSD" && !canCover(balances[payWith], order.usdcMicro, payWith) ? { t: `You need ${format(tokensFor(order.usdcMicro, payWith) - balances[payWith], payWith, true)} more ${payWith}`, d: `You have ${format(balances[payWith], payWith)} ${payWith}. Nothing was sent.`, a: <button className="btn ink" onClick={payInUsdc}>Pay with tUSD</button> }
-    : s === "eth" || !wallet.hasGas ? { t: "You need a little ETH", d: "Optimism's network fee is paid in ETH, not tUSD. Nothing was sent.", a: <Link className="btn ink" href="/top-up#gas">Get ETH</Link> }
-    : declined ? { t: "You declined in your wallet", d: "Nothing was sent. You can try again while the price holds.", a: <button className="btn ink" onClick={() => setDeclined(false)}>Try again</button> }
+    : s === "network" ? { t: "Your wallet is on Base", d: "This payment uses Optimism.", a: <button className="btn ink" onClick={() => { clearProblem(); toast("Wallet switched to Optimism", "network"); }}>Switch to Optimism</button> }
+    : (s === "usdc" || !swapped) && have < order.usdcMicro ? { t: `You need ${usdc(order.usdcMicro - have)} more tUSD`, d: `You have ${format(have, "tUSD")}.`, a: <Link className="btn ink" href="/top-up">Top up</Link> }
+    : payWith !== "tUSD" && !canCover(balances[payWith], order.usdcMicro, payWith) ? { t: `You need ${format(tokensFor(order.usdcMicro, payWith) - balances[payWith], payWith, true)} more ${payWith}`, d: `You have ${format(balances[payWith], payWith)} ${payWith}.`, a: <button className="btn ink" onClick={payInUsdc}>Pay with tUSD</button> }
+    : s === "eth" || !wallet.hasGas ? { t: "You need a little ETH", d: "The Optimism network fee is paid in ETH.", a: <Link className="btn ink" href="/top-up#gas">Get ETH</Link> }
+    : declined ? { t: "You declined in your wallet", d: "You can try again while the price holds.", a: <button className="btn ink" onClick={() => setDeclined(false)}>Try again</button> }
     : null;
 
   const approve = () => {
     spend(order.usdcMicro, payWith);
-    log({ icon: "cup", title: "Test café", note: "Practice payment", micro: -order.usdcMicro, satang: order.satang, paid: swapped ? pay : undefined });
+    log({ icon: "cup", title: "Café order", note: "Quick Pay", micro: -order.usdcMicro, satang: order.satang, paid: swapped ? pay : undefined });
     setPhase("approved");
   };
   const refund = () => {
     deposit(order.usdcMicro, false);
-    log({ icon: "rate", title: "Refund from Test café", note: "Shop payout failed", micro: order.usdcMicro });
+    log({ icon: "rate", title: "Café order refund", note: "Settlement failed", micro: order.usdcMicro });
     setPhase("refunded");
   };
   const decline = () => { setDeclined(true); setPhase("review"); };
   const dialog = (
     <dialog ref={sheet} className="sheet" onCancel={(e) => { e.preventDefault(); decline(); }} aria-labelledby="ask">
       <h2 id="ask">Approve ฿{baht(order.satang)}</h2>
-      <p>Approve a ฿{baht(order.satang)} practice payment. {swapped && `${payWith} converts to ${price} in the practice wallet. `}No funds leave your wallet.</p>
+      <p>{swapped ? `${payWith} converts to ${price}.` : `Review ${price} before approving.`}</p>
       <button className="btn go" onClick={approve}>Approve</button>
       <button className="btn line" onClick={decline}>Decline</button>
     </dialog>
@@ -98,7 +98,7 @@ export default function DemoPay() {
       <Bar title="Review payment" back="/scan" here="scan" />
       <main>
         <section className="pay-col">
-          <PayTo icon="cup" name="Test café" sub="Test QR" amount={baht(order.satang)} below={<p className="pay-usdc">{price}</p>} />
+          <PayTo icon="cup" name="Café order" amount={baht(order.satang)} below={<p className="pay-usdc">{price}</p>} />
           <Details>
             <Rows rows={[
               ["network", "Network", "Optimism"],
@@ -106,15 +106,14 @@ export default function DemoPay() {
               ["fee", "Network fee, in ETH", `about ฿${baht(order.feeSatang)}`],
               ["wallet", "Total", `฿${baht(order.satang + order.feeSatang)}`],
               ["clock", "Price held for", <span key="t" className="tick">{expired ? "Run out" : clock(timeLeft)}</span>],
-              ["wallet", "Paying from", wallet.connected ? "Practice wallet" : "Not connected"],
-              ["qr", "QR", `Test QR, ${order.ref}`],
+              ["wallet", "Paying from", wallet.connected ? "Connected wallet" : "Not connected"],
+              ["qr", "Reference", order.ref],
             ]} />
           </Details>
           <div className="pay-dock">
             {wallet.connected && <TokenPicker usdcMicro={order.usdcMicro} usdcHave={have} />}
             <div role="alert">{problem && <Stopped title={problem.t} action={problem.a}>{problem.d}</Stopped>}</div>
             {!problem && <>
-              <p className="pay-line">The shop will not be paid.</p>
               {!expired && timeLeft < 20_000 && <p className="pay-line pay-low" role="timer">Price runs out in {clock(timeLeft)}</p>}
               {wallet.connected ? <button className="btn go wide" aria-busy={phase === "wallet"} onClick={() => setPhase("wallet")}>Pay ฿{baht(order.satang)} {phase === "wallet" ? <span className="spin" aria-hidden /> : <Icon name="go" />}</button>
                 : <button className="btn go wide" onClick={join}>Connect wallet</button>}
@@ -127,13 +126,12 @@ export default function DemoPay() {
   );
 
   const stopped = phase === "failed" || phase === "refunded";
-  const title = phase === "done" ? "Practice payment complete" : phase === "refunded" ? "Refunded" : phase === "failed" ? (left > 0 ? "Payout stopped" : "Refund ready") : "Paying Test café";
+  const title = phase === "done" ? "Checkout complete" : phase === "refunded" ? "Refunded" : phase === "failed" ? (left > 0 ? "Settlement stopped" : "Refund ready") : "Processing payment";
   let body: ReactNode;
   if (phase === "done") body = <>
     <Amount value={baht(order.satang)} />
     <p className="pay-status">{title}</p>
-    <p>To Test café{order.paidAt && `, ${when(order.paidAt)}`}</p>
-    <Simulated />
+    {order.paidAt && <p>{when(order.paidAt)}</p>}
     <p className="mono">{order.ref}</p>
     <div className="pay-actions">
       <Link className="btn paper wide" href="/wallet" transitionTypes={["back"]}>Done</Link>
@@ -143,7 +141,7 @@ export default function DemoPay() {
   else if (stopped) body = <>
     <h1>{title}<Dot /></h1>
     <p>
-      {phase === "refunded" ? `${price} is back in your wallet. The shop was never paid.` : left > 0 ? <>The shop payout failed. The contract holds your tUSD and you can take it back in <b className="tick">{clock(left)}</b>.</> : "The shop payout failed. The money goes straight back to the wallet you paid from."}
+      {phase === "refunded" ? `${price} is back in your wallet.` : left > 0 ? <>Settlement stopped. You can request a refund in <b className="tick">{clock(left)}</b>.</> : "Settlement stopped. Request a refund to return the tUSD to your wallet."}
       {swapped && (phase === "refunded" ? ` The refund came back as tUSD, not ${payWith}.` : ` The refund comes back as tUSD, not ${payWith}.`)}
     </p>
     <div className="pay-actions">

@@ -57,7 +57,7 @@ function Delete({ uid, password, onLeave, onClose }: { uid: string; password: bo
     <dialog ref={sheet} className="sheet" aria-labelledby="ac-delete" onCancel={(e) => { e.preventDefault(); if (!busy) onClose(); }}>
       <h2 id="ac-delete">Delete your account?</h2>
       {open ? <Note loud>A payment is not finished. Finish or refund it first.</Note> : <>
-        <p>This cannot be undone. Your login and your history on this device are removed. Records on the test network stay there.</p>
+        <p>This cannot be undone. Your login and your history on this device are removed. Blockchain records remain public.</p>
         <form onSubmit={go}>
           {password && <label className="field"><span>Your password</span><input type="password" required autoComplete="current-password" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>}
           <Problem>{problem}</Problem>

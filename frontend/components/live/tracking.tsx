@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "@ethcm/api";
 import type { PublicClient } from "viem";
 import { usePublicClient, useWriteContract } from "wagmi";
-import { Amount, Details, PayProgress, Simulated, when } from "@/components/pay-ui";
+import { Amount, Details, PayProgress, when } from "@/components/pay-ui";
 import { Bar, Dot, Screen, Stopped } from "@/components/soi";
 import { TREASURY_ABI } from "@/lib/live/abi";
 import { CHAIN_ID, findPayment, TREASURY_ADDRESS, txUrl } from "@/lib/live/chain";
@@ -111,8 +111,8 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
   const at = done ? 3 : stage !== "confirming" || status !== "quoted" ? 2 : txHash ? 1 : 0;
 
   const stopped = status === "refunded" || status === "expired" || stuck;
-  const title = done ? "Payment confirmed on testnet" : status === "refunded" ? "Refunded" : status === "expired" ? "Not paid" : stuck ? "Still waiting" : at === 0 ? "Check your wallet" : "Paying test treasury";
-  const line = at === 1 ? "Approved" : status === "processing" ? "Paying out in baht (simulated)" : "Money received";
+  const title = done ? "Treasury payment confirmed" : status === "refunded" ? "Refunded" : status === "expired" ? "Not paid" : stuck ? "Still waiting" : at === 0 ? "Check your wallet" : "Paying treasury";
+  const line = at === 1 ? "Approved" : status === "processing" ? "Processing settlement" : "Received by treasury";
   const tx = !done && txHash && <Details><ReferenceDetails rows={[["Payment transaction ID", txHash, txUrl(txHash)]]} /></Details>;
 
   let body: ReactNode;
@@ -120,15 +120,13 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
     body = <>
       <Amount value={receipt.thb} />
       <p className="pay-status">{title}</p>
-      <p>To the test treasury, {when(payment.createdAt)}</p>
-      <Simulated />
+      <p>{when(payment.createdAt)}</p>
       <p className="mono">{receipt.ref}</p>
       <Details>
         <p className="pay-quiet">{receipt.usdc} tUSD on Optimism Sepolia.</p>
         {payment.scannedPromptPay && <p className="pay-quiet">Scanned PromptPay {payment.scannedPromptPay}</p>}
         <ReferenceDetails rows={[
           ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
-          ["Simulated payout reference", receipt.ref],
         ]} />
       </Details>
       <div className="pay-actions">
@@ -139,10 +137,10 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
   } else if (stopped) {
     body = <>
       <h1>{title}<Dot /></h1>
-      <p>{status === "refunded" ? `${price} is back in your wallet. The shop was never paid.`
-        : status === "expired" ? (txHash ? "The payment was rejected on the network, so no tUSD moved." : "Nothing was taken from your wallet.")
+      <p>{status === "refunded" ? `${price} is back in your wallet.`
+        : status === "expired" ? (txHash ? "The network rejected the payment." : "The price expired before we could confirm the payment.")
         : refund.status === CHAIN_STATUS.Settled ? "The payment is settled. Try again to get your receipt."
-        : refund.owed ? "The test payout is pending. The contract still holds your tUSD."
+        : refund.owed ? "Settlement is pending. The contract still holds your tUSD."
         : "We could not finish checking this payment."}</p>
       {tx}
       <div className="pay-actions">
@@ -157,7 +155,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
       <p className="pay-big">฿{baht(payment.satang)}</p>
       {at === 0 ? <>
         <p>If the payment is waiting in your wallet, approve it there. We are also looking for it on the network.</p>
-        <p className="pay-quiet">If you did not approve it, nothing is taken. We can say so about a minute after the price runs out.</p>
+        <p className="pay-quiet">We can confirm the final status about a minute after the price runs out.</p>
       </> : <>
         <p className="pay-status" key={line}>{line}</p>
         <p className="pay-quiet">This can take a minute. You can leave this page and come back.</p>
@@ -172,7 +170,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
     <Screen ground="blue" className="pay">
       <Bar title="Quick Pay" back="/wallet" here="scan" />
       <main>
-        <PayProgress ring={done ? "done" : stopped ? "stopped" : "working"} view={done || stopped ? title : at === 0 ? "ask" : "working"} say={title === "Paying test treasury" ? line : title}>{body}</PayProgress>
+        <PayProgress ring={done ? "done" : stopped ? "stopped" : "working"} view={done || stopped ? title : at === 0 ? "ask" : "working"} say={title === "Paying treasury" ? line : title}>{body}</PayProgress>
       </main>
     </Screen>
   );
@@ -233,7 +231,7 @@ function useRefund(payment: Payment, on: boolean, mayExpire: boolean) {
       if (receipt.status === "success" && !dropped) updatePayment(orderId, { status: "refunded" });
       else setProblem("The refund did not go through. Try again.");
     } catch (error) {
-      setProblem(isRejected(error) ? "You declined in your wallet. Nothing was sent."
+      setProblem(isRejected(error) ? "You declined in your wallet."
         : sent ? "The refund was sent. We are still checking it."
         : "The refund did not go through. Try again in a moment.");
     } finally {

@@ -12,13 +12,13 @@ export function reasonWords(reason: string | undefined, network = "Arbitrum Sepo
     "complaint window open": "Only the payer can release before the review time ends.",
     "complaint window closed": "The time to report a problem has ended.",
     "insufficient fee": "The court fee was too low.",
-    "insufficient funds": "There is not enough test ETH for the network fee.",
+    "insufficient funds": "There is not enough ETH for the network fee.",
     "cancelled in the wallet": "You cancelled it in your wallet.",
     "no wallet connected": "No wallet is connected.",
     "wrong network": `Your wallet is on another network. Switch to ${network}.`,
   };
   if (Object.hasOwn(known, reason)) return known[reason];
   if (/allowance/i.test(reason)) return "The allowed USDC was not seen yet. Try again in a moment.";
-  if (/balance/i.test(reason)) return "There is not enough test USDC in this wallet.";
+  if (/balance/i.test(reason)) return "There is not enough USDC in this wallet.";
   return "The network would not accept it.";
 }

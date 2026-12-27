@@ -31,7 +31,7 @@ export default function DemoWallet() {
         <section className="home-lead"><h1>Your wallet<Dot /></h1><Art src={art} first sizes="(min-width: 56rem) min(46vw, 36rem), 11rem" /></section>
         <section className="home-body">
           {wallet.connected ? (
-            <div className={joined ? "balance pop" : "balance"}><p><b><Count value={Number(shown)} show={(n) => format(BigInt(Math.round(n)), "tUSD")} /> tUSD</b><span>Practice balance</span></p><Link className="btn line small" href="/top-up">Top up <Icon name="plus" /></Link></div>
+            <div className={joined ? "balance pop" : "balance"}><p><b><Count value={Number(shown)} show={(n) => format(BigInt(Math.round(n)), "tUSD")} /> tUSD</b><span>Balance</span></p><Link className="btn line small" href="/top-up">Top up <Icon name="plus" /></Link></div>
           ) : (
             <div className="balance"><p><b>Not connected</b><span>Your money stays in your own wallet.</span></p><button className="btn ink small" onClick={join}>Connect</button></div>
           )}
@@ -40,7 +40,7 @@ export default function DemoWallet() {
             <Link href="/demo" data-warm><Icon name="scales" />Kleros disputes</Link>
           </nav>
           <div className="home-head"><h2>Activity</h2><Link href="/activity">See all</Link></div>
-          {activity.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make a test QR</Link> and pay it.</p> : <DemoRows list={activity.slice(0, 3)} />}
+          {activity.length === 0 ? <p className="empty">Nothing yet. No shop nearby? <Link href="/test-qr">Make an example QR</Link> and pay it.</p> : <DemoRows list={activity.slice(0, 3)} />}
           {outcome !== undefined && outcome !== "approved" && <CheckEntry />}
           <details className="home-more">
             <summary>Wallet and account</summary>

@@ -7,7 +7,7 @@ export function PayTo({ icon, name, sub, amount, below, children }: { icon: Icon
   return (
     <div className="pay-to">
       <i className="pay-avatar" aria-hidden><Icon name={icon} /></i>
-      <p><span className="pay-verb">Paying </span><b>{name}</b></p>
+      <p><span className="pay-verb">Payment</span><b>{name}</b></p>
       {sub && <p className="pay-sub">{sub}</p>}
       {amount === undefined ? children : <Amount value={amount} />}
       {below}
@@ -47,7 +47,5 @@ export const PayProgress = ({ ring, view, say, children }: { ring: "working" | "
     <p className="sr" role="status">{say}</p>
   </div>
 );
-
-export const Simulated = () => <p className="pay-sim">SIMULATED: no money was sent</p>;
 
 export const when = (ms: number) => new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });

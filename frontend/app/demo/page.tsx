@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
     <Screen>
       <Bar title="Disputes" back="/wallet" here="disputes" />
       {QUICKPAY !== "live" || BOOKING !== "live" ? (
-        <main><h1>Test networks are off</h1><Link href="/wallet">Open wallet</Link></main>
+        <main><h1>Disputes are unavailable</h1><Link href="/wallet">Open wallet</Link></main>
       ) : valid ? (
         <Demo id={order.toLowerCase() as `0x${string}`} />
       ) : (
