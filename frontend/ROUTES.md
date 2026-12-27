@@ -3,7 +3,7 @@
 | Route | Screen | Status | API calls | Wallet calls |
 | --- | --- | --- | --- | --- |
 | `/` | Landing page | built | none | none |
-| `/demo` | Live testnet walkthrough, optional `?order=0x…` | built | Bank health, sample slip verification, order, payout and booking status | No signature |
+| `/demo` | Kleros disputes: the agent story, rulings and payment records (the app's Disputes tab), optional `?order=0x…` | built | Bank health, sample slip verification, order, payout and booking status | No signature |
 | `/wallet` | App home: one balance, both ways to pay, the three newest activity entries (local records plus the account's synced payments, bookings and bridge rows); the rest under "Wallet and account" | built | `GET /api/activity`, `GET /api/me/wallets`, `GET /api/bridge/history?address=…` | none (reads balances and, for bookings shown, the contract) |
 | `/activity` | Synced account activity for the uid and linked wallets, plus local unsynced records, by day, with spending summary, search and filters; linked-wallet panel (personal_sign link/unlink), **Load more** pagination and **Export CSV**. Bridge rows show ETH → tUSD and link to `/bridge`. Practice list in mock. | built | `GET/POST/DELETE /api/me/wallets`, `POST /api/me/wallets/challenge`, `GET /api/activity`, `POST /api/activity/sync`, `GET /api/activity/export`, `GET /api/bridge/history?address=…` | none (reads each booking from the contract; wallet signs the link message) |
 | `/scan` | Scan a QR: camera, picture or pasted text | built | none | none |
@@ -16,8 +16,7 @@
 | `/reset` | Forgot password | built | none | none |
 | `/check-email` | Resend the link, or "I have verified" | built | none | none |
 | `/verify` | Traveller check: your own passport photo and selfie, kept in the page's memory only, and a simulated result. A first visit to `/wallet`, `/scan`, `/test-qr`, `/top-up` or `/bookings` is sent here, with `?next=` to come back. Stores only the outcome on the device | built | none | none |
-| `/bookings` | Things to book, and the bookings kept on this device | built | `GET /api/booking/:id/terms` when needed | none (reads each booking from the contract) |
-| `/bookings/new` | Pick a time and create the booking | built | `POST /api/booking`, `GET /api/booking/:id/terms` | none |
+| `/bookings`, `/bookings/new` | Listings removed 27 Dec; both redirect to `/demo` | built | none | none |
 | `/bookings/[id]` | Hold, accept, release, cancel, send evidence, status | built | `GET /api/booking/:id/terms`, the evidence link, `POST` and `GET /api/booking/:id/seller` | USDC `approve`, `offer`, `accept`, `release`, `cancel`, `submitEvidence` |
 | `/bookings/[id]/dispute` | File a dispute, with the ETH fee shown before filing | built | `POST /api/booking/:id/evidence`, then `POST /api/booking/:id/dispute` | the `dispute` transaction |
 | `/bookings/[id]/ruling` | Ruling and how the money was split | built | `GET /api/booking/:id/terms` when needed, `GET /api/booking/:id`, the evidence link | none |

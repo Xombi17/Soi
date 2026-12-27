@@ -16,6 +16,8 @@ if (process.env.NEXT_PUBLIC_ETHEREUM_SEPOLIA_RPC_URL) {
 const config: NextConfig = {
   // Written into the build even when unset, so a demo build drops the wallet code.
   env: { NEXT_PUBLIC_QUICKPAY: process.env.NEXT_PUBLIC_QUICKPAY || "mock", NEXT_PUBLIC_BOOKING: process.env.NEXT_PUBLIC_BOOKING || "mock", NEXT_PUBLIC_BRIDGE: process.env.NEXT_PUBLIC_BRIDGE || "off", NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "" },
+  // The listings are gone; bookings that exist keep their own pages for disputes and rulings.
+  redirects: async () => ["/bookings", "/bookings/new"].map((source) => ({ source, destination: "/demo", permanent: false })),
   headers: async () => [{ source: "/:path*", headers: [
     { key: "Content-Security-Policy", value: contentSecurityPolicy() },
     { key: "X-Frame-Options", value: "DENY" },

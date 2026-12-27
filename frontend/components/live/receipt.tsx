@@ -111,7 +111,6 @@ function Slip({ id, receipt, payment }: { id: Hex; receipt: Receipt; payment?: P
       <article className="slip">
         <header><Logo /><span className="mono">{receipt.ref}</span></header>
         <h1 className="slip-amount"><span className="sr">THB equivalent </span>฿{receipt.thb}</h1>
-        <p className="stamp"><b>SIMULATED:</b> no money was sent</p>
         <dl className="slip-rows">
           <div><dt>To</dt><dd>Test treasury</dd></div>
           {payment?.scannedPromptPay && <div><dt>Scanned</dt><dd>{payment.scannedPromptPay}</dd></div>}

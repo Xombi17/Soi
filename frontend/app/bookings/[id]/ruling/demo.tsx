@@ -22,7 +22,7 @@ export default function DemoRuling() {
 
   return (
     <Screen ground={b.ruling === 3 ? "ink" : "paper"} className="split bk-ruling">
-      <Bar title="Ruling" back={`/bookings/${b.id}`} here="bookings" />
+      <Bar title="Ruling" back={`/bookings/${b.id}`} here="disputes" />
       <main>
         <section className="split-lead">
           <h1>{title}<Dot /></h1>
@@ -39,7 +39,7 @@ export default function DemoRuling() {
           </div>
           <p>You chose this ruling in the practice controls.</p>
           <p>The {COURT_FEE} court fee is not returned.</p>
-          <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
+          <Link className="btn go wide" href="/demo" transitionTypes={["back"]}>Done</Link>
         </section>
       </main>
     </Screen>

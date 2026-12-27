@@ -19,8 +19,8 @@ const CHECKS = [
   "E-money partner — simulated",
 ];
 const JOBS = ["Student", "Software developer", "Teacher", "Designer", "Retired", "Something else"];
-const USES = ["Paying shops on this trip", "Booking classes and rentals", "Both"];
-const ONWARD: Record<Entrance, string> = { "/wallet": "Open your wallet", "/scan": "Scan a QR", "/test-qr": "Make a test QR", "/top-up": "Get test funds", "/bookings": "See experiences", "/bridge": "Open bridge" };
+const USES = ["Paying shops on this trip", "Paying for tours and rentals", "Both"];
+const ONWARD: Record<Entrance, string> = { "/wallet": "Open your wallet", "/scan": "Scan a QR", "/test-qr": "Make a test QR", "/top-up": "Get test funds", "/bridge": "Open bridge" };
 /** How many of the checks pass before the line stops, and what it says there. */
 const LINE: Record<Outcome, [number, string]> = { approved: [5, ""], pending: [4, "Still reviewing"], expired: [2, "Permission to stay has ended"], mismatch: [0, "Face does not match"] };
 type Page = "passport" | "stay";
