@@ -29,7 +29,7 @@
 
 ## 3. Integrate and validate accounts
 
-- [ ] Coordinate `backend/app/api/me`, bearer token handling and browser screens with Shreysh. Use the [accounts frontend contract](https://github.com/Xombi17/ETHCHiangMAi/blob/varad/.planning/workstreams/backend/phases/07-accounts/07-FRONTEND.md).
+- [ ] Coordinate `backend/app/api/me`, bearer token handling and browser screens with Shreysh. Use the [accounts frontend contract](https://github.com/Xombi17/Soi/blob/varad/.planning/workstreams/backend/phases/07-accounts/07-FRONTEND.md).
 - [ ] Verify Google login, request refresh across browser origins, real Redis deletion and the agent's scoped authentication. Keep `AUTH_REQUIRED` off until the UI and guest quote-preview path pass.
 - [ ] Record the rollout and rollback settings after a coordinated test.
 

@@ -29,7 +29,7 @@
 
 ## 3. Integrate Firebase and the traveller check
 
-- [ ] Add the account screens and send Firebase ID tokens to the API as specified in [Varad's frontend handoff](https://github.com/Xombi17/ETHCHiangMAi/blob/varad/.planning/workstreams/backend/phases/07-accounts/07-FRONTEND.md).
+- [ ] Add the account screens and send Firebase ID tokens to the API as specified in [Varad's frontend handoff](https://github.com/Xombi17/Soi/blob/varad/.planning/workstreams/backend/phases/07-accounts/07-FRONTEND.md).
 - [ ] Move the visitor-facing price request in `frontend/lib/flow/price.ts` to `POST /api/quote/preview`. Verify guest preview, verified checkout and booking, token refresh and account deletion before enabling `AUTH_REQUIRED`.
 - [ ] Keep the traveller-check result labelled as simulated. Reconcile the UI's stored status with the account API before rollout.
 
