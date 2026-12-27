@@ -9,7 +9,7 @@ import { Reveal, SmoothScroll } from "@/components/motion";
 import { Picture } from "@/components/picture";
 import { Dot, Icon, Logo, PageMotion } from "@/components/soi";
 import { StreetRoute } from "@/components/street-route";
-import { PayPass } from "@/components/pay-pass";
+import { TwoModes } from "@/components/two-modes";
 import { WalletHero } from "@/components/wallet-open";
 import { QUICKPAY } from "@/lib/flags";
 import "./landing.css";
@@ -30,8 +30,8 @@ export default function Landing() {
         <main>
           <WalletHero>
             <Reveal className="hero-words">
-              <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Scan like</span></span> <span className="rise"><span>a local<Dot /></span></span></h1>
-              <p>Scan a Thai QR and pay in tUSD.</p>
+              <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
+              <p>Scan a Thai QR and pay in tUSD, or protect a booking with USDC.</p>
               <div className="hero-act">
                 <EnterApp className="btn go" />
                 <a className="btn line" href="#how">How it works</a>
@@ -40,7 +40,7 @@ export default function Landing() {
           </WalletHero>
 
           <section className="band local" id="features" data-place="local">
-            <Reveal><h2 data-scan>Scan, check, pay<Dot /></h2></Reveal>
+            <Reveal><h2 data-scan>Scan to pay or book ahead<Dot /></h2></Reveal>
             <Bits />
           </section>
 
@@ -48,7 +48,7 @@ export default function Landing() {
             <HowTabs />
           </section>
 
-          <PayPass />
+          <TwoModes />
 
           <section className="band questions" id="faq" data-place="airport">
             <Reveal><h2 data-scan><abbr title="Frequently asked questions">FAQ</abbr></h2></Reveal>
@@ -58,7 +58,7 @@ export default function Landing() {
           <Reveal as="section" className="last">
             <div className="last-words">
               <h2><span>Next stop</span> Chiang Mai</h2>
-              <p>Follow a coffee checkout</p>
+              <p>Follow a coffee checkout or book a cooking class</p>
               <Link className="btn" href="/wallet">Open wallet <Icon name="out" /></Link>
             </div>
             <div className="last-art">
@@ -79,7 +79,7 @@ export default function Landing() {
                 <ul>
                   <li><a href="#features">Features</a></li>
                   <li><a href="#how">How it works</a></li>
-                  <li><a href="#modes">Scan to pay</a></li>
+                  <li><a href="#modes">Two modes</a></li>
                   <li><a href="#faq">FAQ</a></li>
                 </ul>
               </nav>
@@ -88,6 +88,7 @@ export default function Landing() {
                 <ul>
                   <li><Link href="/wallet">Wallet</Link></li>
                   <li><Link href="/scan">Scan to pay</Link></li>
+                  <li><Link href="/bookings">Bookings</Link></li>
                   <li><Link href="/demo">Disputes</Link></li>
                   <li><Link href="/test-qr">Make an example QR</Link></li>
                 </ul>

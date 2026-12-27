@@ -56,7 +56,7 @@ function Report({ id, booking: b, item, who, now, refresh }: Loaded) {
   if (!working && !filed && !actions(b, who, now).report) {
     if (b.status === STATUS.Accepted && wallet.ready && !wallet.address) return (
       <Screen>
-        <Bar title="Report" back={back} here="disputes" />
+        <Bar title="Report" back={back} here="bookings" />
         <main className="bk-missing">
           <h1>Connect first<Dot /></h1>
           <p>Only the wallet that paid for this booking can report a problem.</p>
@@ -123,7 +123,7 @@ function Report({ id, booking: b, item, who, now, refresh }: Loaded) {
 
   if (!review && !working && !filed && !unsure) return (
     <Screen className="split">
-      <Bar title="Report" back={back} here="disputes" />
+      <Bar title="Report" back={back} here="bookings" />
       <main>
         <section className="split-lead">
           <h1>Report a problem<Dot /></h1>
@@ -164,7 +164,7 @@ function Report({ id, booking: b, item, who, now, refresh }: Loaded) {
 
   return (
     <Screen className="split">
-      <Bar title="Review" back={back} here="disputes" />
+      <Bar title="Review" back={back} here="bookings" />
       <main>
         <section className="split-lead">
           <Art src={scales} className="bk-art" first sizes="(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)" />

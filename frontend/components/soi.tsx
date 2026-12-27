@@ -46,7 +46,7 @@ export const Art = ({ className, ...rest }: { src: StaticImageData; sizes: strin
   <Picture {...rest} className={className ? `art ${className}` : "art"} />
 );
 
-const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["disputes", "/demo", "Disputes"], ["activity", "/activity", "Activity"]] as const;
+const PLACES = [["wallet", "/wallet", "Wallet"], ["scan", "/scan", "Scan to pay"], ["bookings", "/bookings", "Bookings"], ["disputes", "/demo", "Disputes"], ["activity", "/activity", "Activity"]] as const;
 
 /** App header. On wide screens it also carries the app's places. */
 export function Bar({ title, back, here }: { title?: string; back?: string; here?: (typeof PLACES)[number][0] }) {
@@ -68,7 +68,7 @@ export function Bar({ title, back, here }: { title?: string; back?: string; here
   );
 }
 
-const TABS = [["wallet", "/wallet", "Home", "wallet"], ["scan", "/scan", "Scan", "scan"], ["disputes", "/demo", "Disputes", "scales"], ["activity", "/activity", "Activity", "clock"]] as const;
+const TABS = [["wallet", "/wallet", "Home", "wallet"], ["scan", "/scan", "Scan", "scan"], ["bookings", "/bookings", "Bookings", "calendar"], ["disputes", "/demo", "Disputes", "scales"], ["activity", "/activity", "Activity", "clock"]] as const;
 
 /** The app's places on a phone. Wide screens carry them in the header. */
 export const Tabs = ({ here }: { here: (typeof TABS)[number][0] }) => (

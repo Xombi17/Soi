@@ -33,11 +33,11 @@ export function BookingScreen({ id, title, back, children }: { id: string; title
 
   const special = (content: ReactNode) => (
     <Screen>
-      <Bar title={title} back={back} here="disputes" />
+      <Bar title={title} back={back} here="bookings" />
       <main style={{ paddingTop: "var(--s4)" }}>{content}</main>
     </Screen>
   );
-  const list = <Link className="btn ink" href="/demo">See disputes</Link>;
+  const list = <Link className="btn ink" href="/bookings">See bookings</Link>;
   if (!valid) return special(<Stopped main title="Booking not found" action={list}>This link is not a booking. Check that you copied all of it.</Stopped>);
   if (!booking) {
     if (chain === null) return special(<Stopped main title="Booking not found" action={list}>The network has no booking at this link yet. If the payer has just paid, it appears here by itself.</Stopped>);

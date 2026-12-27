@@ -24,7 +24,7 @@ function words(spot: Spot, story: Story | undefined, flow: FlowId, phone: boolea
   if (spot === "payout") return phone ? ["Records a payout reference"] : ["Records a", "payout reference"];
   if (spot === "seller") return [flow === "pay" ? "QR recipient" : "Gets paid after"];
   if (spot === "jurors") return ["Kleros court"];
-  if (flow === "book") return ["Asks for", real ? "a booking" : "a service"];
+  if (flow === "book") return ["Asks for", real ? "a booking" : "a scooter"];
   return story?.satang !== undefined ? [`${bahtText(story.satang)} =`, usdcText(story.usdc)] : ["Baht price", "in USDC"];
 }
 
@@ -205,7 +205,7 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
   const [fx, fy, fw, fh] = c.frame;
   return (
     <div className="lv-chart" ref={root}>
-      <svg viewBox={`0 0 ${c.w} ${c.h}`} role="group" aria-label={`How ${flow === "pay" ? "paying a shop" : "a Kleros dispute"} works in the Soi app`}>
+      <svg viewBox={`0 0 ${c.w} ${c.h}`} role="group" aria-label={`How ${flow === "pay" ? "paying a shop" : "booking a trip"} works in the Soi app`}>
         <rect className="lv-frame" x={fx} y={fy} width={fw} height={fh} />
         <text className="lv-heading" x={c.heading[0]} y={c.heading[1]}>Soi app</text>
         {(Object.keys(c.arrows) as ArrowId[]).map((id) => <Arrow key={id} c={c} id={id} className={used && !used.has(id) ? "lv-arrow lv-unused" : "lv-arrow"} />)}

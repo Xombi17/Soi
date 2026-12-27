@@ -21,7 +21,7 @@ type Wallet = ReturnType<typeof useWallet>;
 
 const NETWORKS = {
   optimism: { id: "gas", name: "Optimism", use: "For paying shops", sepolia: "Optimism Sepolia", choose: "OP Sepolia", ethFaucet: "https://console.optimism.io/faucet", enoughEth: parseEther("0.0005") },
-  arbitrum: { id: "bookings", name: "Arbitrum", use: "For Kleros disputes", sepolia: "Arbitrum Sepolia", choose: "Arbitrum Sepolia", ethFaucet: "https://www.alchemy.com/faucets/arbitrum-sepolia", enoughEth: parseEther("0.002") },
+  arbitrum: { id: "bookings", name: "Arbitrum", use: "For bookings and disputes", sepolia: "Arbitrum Sepolia", choose: "Arbitrum Sepolia", ethFaucet: "https://www.alchemy.com/faucets/arbitrum-sepolia", enoughEth: parseEther("0.002") },
 } as const;
 
 export function LiveTopUp() {

@@ -1,10 +1,11 @@
-/* The wallet's orange pass, blown up to fill the screen. */
+/* One wallet. Two modes: the wallet's two passes, blown up to fill the screen. */
 .modes { gap: clamp(0.875rem, 2svh, 1.5rem); }
 .modes h2 { max-width: none; font-size: clamp(2.4rem, 4.6vw, 4.75rem); }
 .modes-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem 0.5rem; }
 
 /* The die-cut shape lives on pseudo-elements, so nothing printed on top is masked or repainted. */
 .pass { --in: clamp(1.25rem, 2.4vw, 2.5rem); --hue: var(--persimmon); --print: var(--ink); display: flex; flex-direction: column; min-width: 0; color: var(--ink); scroll-margin-top: var(--bar); transition: transform var(--sheet) var(--ease); }
+.pass-book { --hue: var(--sand); --print: var(--cobalt); }
 .pass-main, .pass-stub { position: relative; isolation: isolate; }
 .pass-main::before, .pass-stub::before { content: ""; position: absolute; inset: 0; z-index: -1;
   mask:
@@ -20,6 +21,7 @@
 
 .pass-top { display: grid; place-items: center; min-height: clamp(2.75rem, 6svh, 3.75rem); }
 .pass-hole { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--paper); }
+.pass-book .pass-hole { visibility: hidden; }
 
 .pass-body { position: relative; container-type: inline-size; }
 .site .pass h3 { position: relative; z-index: 1; color: var(--print); font-size: clamp(2.5rem, 15cqw, 5rem); letter-spacing: -0.06em; line-height: 0.9; pointer-events: none; }
@@ -62,6 +64,8 @@
 
 .pass-stub { --cut: 0.75rem; display: flex; flex: none; align-items: center; justify-content: space-between; gap: 1rem; min-height: clamp(4rem, 9svh, 6rem); padding: 0.75rem var(--in); color: var(--paper); font-size: clamp(1.375rem, 2.2vw, 2.25rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; text-decoration: none; transform-origin: left; transition: transform var(--drop) var(--ease); }
 .pass-stub::before { background: var(--ink); }
+.pass-book .pass-stub { color: #fff; }
+.pass-book .pass-stub::before { background: var(--cobalt); }
 .pass-stub .icon { width: 1.25em; height: 1.25em; transition: transform var(--drop) var(--ease); }
 .pass-stub:focus-visible { outline: 3px solid currentColor; outline-offset: -0.5rem; border-radius: 0; transform: translateY(0.4rem) rotate(0.5deg); }
 .pass-stub:focus-visible .icon { transform: translateX(0.5rem); }
@@ -94,23 +98,71 @@
 .pass-pay[data-live] .morph[data-step="0"] .morph-sweep { animation: morph-sweep 1.3s ease-in-out infinite alternate; }
 @keyframes morph-sweep { from { transform: translateY(-50%); } to { transform: translateY(50%); } }
 
+/* Protected Booking: the thing on the printed street, its padlock, and the money */
+/* On a phone the stage is as tall as the picture, not a fixed shape with air above it. */
+.yard { position: relative; container-type: size; height: min(14rem, 68cqw); margin-top: 0.5rem; }
+.yard > * { position: absolute; }
+.skyline { left: 0; bottom: 0; width: 100%; height: 100%; fill: none; stroke: var(--cobalt); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.skyline .solid { fill: var(--cobalt); }
+.skyline .sand { fill: var(--sand); }
+.skyline .trunk { stroke-width: 9; }
+/* The scales stand where the chedi is. */
+.skyline .chedi { transition: opacity var(--sheet); }
+.pass[data-step="2"] .skyline .chedi { opacity: 0; }
+.thing { left: 0; right: 0; bottom: 0; width: min(90cqw, 145cqh); aspect-ratio: 3 / 2; margin-inline: auto; transform-origin: bottom; transition: transform var(--sheet) var(--ease); }
+.thing > span { position: absolute; inset: 0; opacity: 0; transform: translateX(45%); }
+.thing > span .art { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.thing > [data-on] { opacity: 1; transform: none; transition: transform 350ms var(--spring), opacity 250ms; }
+.thing > [data-was] { transform: translateX(-45%); transition: transform 350ms var(--ease), opacity 250ms; }
+.lock { position: absolute; left: 60%; top: 34%; transform-origin: 50% 8%; transition: transform 450ms var(--ease-in), opacity 450ms var(--ease-in); }
+.pass[data-seen][data-step="0"] .lock { animation: lock-swing 900ms var(--ease); }
+/* A new padlock for each thing, arriving once the picture has. */
+.lock .art { animation: pop 300ms 250ms var(--ease) backwards; }
+@keyframes lock-swing { 0% { transform: rotate(-32deg); } 35% { transform: rotate(18deg); } 60% { transform: rotate(-9deg); } 80% { transform: rotate(4deg); } }
+.pass[data-step="1"] .lock { opacity: 0; transform: translateY(70%) rotate(55deg); }
+.pass[data-step="1"] .thing { animation: thing-hop 500ms 150ms var(--ease); }
+@keyframes thing-hop { 40% { transform: translateY(-7%); } }
+.pass[data-step="2"] .thing { transform: translateX(-28%) scale(0.8); }
+.scales { right: 0; bottom: 0; width: min(36cqw, 62cqh); opacity: 0; transform: translateY(-30%); transform-origin: 50% 100%; transition: transform var(--sheet) var(--spring), opacity var(--drop); }
+.pass[data-step="2"] .scales { opacity: 1; transform: none; }
+.pass[data-step="2"] .scales .art { transform-origin: 50% 100%; animation: rock 600ms 280ms ease-in-out 2; }
+@keyframes rock { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+.pass-stamp { right: 0; top: 14%; padding: 0.5rem 1rem 0.625rem; background: var(--persimmon); color: var(--ink); font-size: clamp(1.375rem, 6cqw, 2.5rem); font-weight: 900; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; opacity: 0; transform: rotate(-8deg) scale(1.6); transition: transform var(--sheet) var(--spring), opacity 120ms; }
+.pass-stamp.jurors { background: var(--cobalt); color: #fff; }
+.pass-stamp[data-on] { opacity: 1; transform: rotate(-8deg); transition-delay: 180ms; }
+
+.money { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0.625rem; font-size: 1.0625rem; font-weight: 800; line-height: 2rem; }
+.money > div { position: relative; height: 3.25rem; }
+.money > div::before { content: ""; position: absolute; left: 0; right: 0; top: calc(1rem - 2px); border-top: 4px dotted var(--cobalt); }
+.money em { position: absolute; top: 2rem; left: 50%; translate: -50%; font-style: normal; font-size: 1rem; line-height: 1.25; }
+.run { position: absolute; top: 0; left: 1rem; right: 1rem; height: 2rem; transition: transform 500ms var(--ease); }
+.pass[data-step="1"] .run { transform: translateX(50%); }
+.run i { position: absolute; left: calc(50% - 1rem); display: grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid var(--ink); border-radius: 50%; background: var(--persimmon); font-style: normal; font-weight: 900; font-size: 1.0625rem; line-height: 1; }
+
 @media (min-width: 56rem) {
   .modes { display: flex; flex-direction: column; min-height: 100svh; padding-top: calc(var(--bar) + 0.75rem + clamp(0.25rem, 1svh, 0.875rem)); padding-bottom: clamp(0.875rem, 2svh, 1.5rem); gap: clamp(0.625rem, 1.6svh, 1.25rem); }
-  .modes-grid { flex: 1; grid-template-columns: minmax(0, 46rem); justify-content: center; }
+  .modes-grid { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* The passes take what is left of the screen, and everything on them is sized from that. */
   .pass-body { flex: 1; min-height: 11rem; margin-top: clamp(0.25rem, 1svh, 0.75rem); container-type: size; }
   .site .pass h3 { font-size: min(13cqw, 22cqh, 6rem); max-width: 7ch; }
-    .pass-pay .pass-body { display: block; }
+  .site .pass-book h3 { font-size: min(13cqw, 20cqh, 6rem); max-width: 11ch; }
+  .pass-pay .pass-body { display: block; }
   .coaster { position: absolute; left: 0; bottom: 0; width: min(38cqw, 52cqh); }
   .morph { position: absolute; right: 0; top: 0; bottom: 0; width: min(58cqw, 100cqh); margin-block: auto; }
+  .yard { position: absolute; inset: 0; height: auto; margin: 0; }
+  .skyline { height: min(40cqw, 72cqh); }
+  .thing { width: min(56cqw, 98cqh); }
+  .pass-stamp { top: 32%; }
 
   .pass:hover, .pass:focus-within { transform: translateX(-0.25rem) rotate(-0.35deg); }
+  .pass-book:hover, .pass-book:focus-within { transform: translateX(0.25rem) rotate(0.35deg); }
 }
 
 /* With room to spare both headlines take one size from the screen, and the picture stays under the second. */
 @media (min-width: 88rem) and (min-height: 52rem) {
   .pass { --head: min(4.9vw, 8.6svh, 6rem); }
-  .site .pass h3 { font-size: var(--head); }
+  .site .pass h3, .site .pass-book h3 { font-size: var(--head); }
+  .thing { width: min(56cqw, 98cqh, (100cqh - 1.7 * var(--head)) * 1.5); }
 }
 
 /* Three columns get narrow on a phone, so each hole sits over its word. */
@@ -120,3 +172,4 @@
 
 /* The passes come up as if pulled from the wallet. */
 .modes-grid > * { --lift-by: 5rem; --turn: -2deg; }
+.modes-grid > :nth-child(2) { --turn: 2deg; }

@@ -5,6 +5,8 @@ created: 2026-12-26
 
 # Project State
 
+**Bookings restored, 27 Dec:** the listings, new-booking flow and home page booking parts are back on the website at Varad's request; backend and contract unchanged. 139 frontend tests and both builds pass. Open: a new booking from a real wallet.
+
 **Soi demo copy:** The landing page, checkout in both modes, receipts and supporting screens use neutral wording on `varad` at Varad’s request. The presenter will explain the simulation during the demo. The API keeps the simulated payout fields and `DEMO-` references.
 
 **tUSD, 27 Dec 07:30:** Quick Pay uses the tUSD treasury `0x023cb527983155E6cC88E36063FDFEef32Ced9e3`. Older receipts are read from the USDC treasury. Open: a first tUSD payment from a real wallet.

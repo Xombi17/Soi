@@ -72,6 +72,8 @@ Edit only your own section, to avoid merge conflicts.
 
 ## Varad
 
+- **Bookings are back, 27 Dec (Varad's request):** `/bookings`, `/bookings/new`, the Bookings tab, the wallet tile and the booking parts of the home page are restored in `frontend/` from before merge `52f9aec`. Disputes stays its own tab. Bookings hold USDC on Arbitrum Sepolia; Quick Pay stays in tUSD. Move USDC stays removed. Not tested: a new booking from a real wallet, and the layout on a real phone.
+  - **Shreysh:** these edits are in your folder. `f82e59c` on `shreysh` deletes booking completely, so merge `main` into `shreysh` before new work and keep the booking files.
 - **The repository is now `Xombi17/Soi` (27 Dec, 07:45).** It stays private. Run `git remote set-url origin https://github.com/Xombi17/Soi.git`. The old address redirects. The README is rewritten for the hackathon; the demo video is https://youtu.be/1zEuIq88nZs.
 - **Shreysh, Soi demo copy:** Varad authorized removing simulation and no-money notices from the frontend on `varad`. The landing page, shared header, checkout in both modes, receipt and supporting screens use neutral wording. The presenter will explain the environment during the demo. Receipt identifiers retain the `DEMO-` reference, and the API keeps the simulated payout fields.
 - **Quick Pay takes tUSD (27 Dec, 07:30): `piyush` and `shreysh` are both merged into `main`. Run `git merge origin/main` before you continue.**

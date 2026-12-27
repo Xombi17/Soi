@@ -13,10 +13,10 @@ import "@/styles/motion.css";
 import "./map.css";
 
 export const metadata: Metadata = {
-  title: { default: `${APP_NAME}: one wallet, scan like a local`, template: `%s | ${APP_NAME}` },
-  description: "Scan a Thai QR and pay with tUSD.",
+  title: { default: `${APP_NAME}: one wallet, two ways to travel`, template: `%s | ${APP_NAME}` },
+  description: "Scan a Thai QR and pay with tUSD, or protect a booking with USDC.",
   metadataBase: new URL("https://soi-eth.vercel.app"),
-  openGraph: { type: "website", siteName: APP_NAME, description: "Scan a Thai QR and pay with tUSD." },
+  openGraph: { type: "website", siteName: APP_NAME, description: "Scan a Thai QR and pay with tUSD, or protect a booking with USDC." },
   twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
