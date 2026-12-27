@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
     short_name: APP_NAME,
-    description: "Scan a Thai QR and pay with tUSD.",
+    description: "Scan a Thai QR and pay with tUSD, or protect a booking with USDC.",
     id: "/wallet",
     start_url: "/wallet",
     scope: "/",

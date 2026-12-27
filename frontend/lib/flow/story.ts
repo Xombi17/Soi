@@ -160,11 +160,11 @@ export function simulateBook(outcome: BookOutcome): Story {
   const { amount, name } = ITEMS.scooter;
   const end =
     outcome === "happens"
-      ? [releasedStep(amount, `The service went well, so the contract pays the host ${usdcText(amount)}.`, "Traveller's wallet")]
+      ? [releasedStep(amount, `The rental went well, so the contract pays the host ${usdcText(amount)}.`, "Traveller's wallet")]
       : [disputedStep(amount), votingStep(amount), ruledStep(amount, outcome === "seller" ? 1 : outcome === "payer" ? 2 : 3)];
   return {
     key: `sim-book-${outcome}`, flow: "book", kind: "simulation", title: name, usdc: amount, open: false,
-    steps: [offeredStep(amount, "a service"), acceptedStep(amount), ...end],
+    steps: [offeredStep(amount, "a scooter"), acceptedStep(amount), ...end],
   };
 }
 

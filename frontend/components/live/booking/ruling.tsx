@@ -94,7 +94,7 @@ function Ruling({ id, booking: b, item, who }: Loaded) {
 
   return (
     <Screen ground={b.ruling === 3 ? "ink" : "paper"} className="split bk-ruling">
-      <Bar title="Ruling" back={back} here="disputes" />
+      <Bar title="Ruling" back={back} here="bookings" />
       <main>
         <section className="split-lead">
           <h1>{title}<Dot /></h1>
@@ -114,7 +114,7 @@ function Ruling({ id, booking: b, item, who }: Loaded) {
           <ReferenceDetails rows={[["Kleros dispute ID", String(b.disputeId)], ["Booking ID", id], ["Ruling transaction", proof.tx.data ?? undefined, proof.tx.data ? bookingTxUrl(proof.tx.data) : undefined]]} />
           <p>The court fee is not returned.</p>
           {QUICKPAY === "live" && <Link className="btn line wide" href="/demo#kleros">View dispute records</Link>}
-          <Link className="btn go wide" href="/demo" transitionTypes={["back"]}>Done</Link>
+          <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
         </section>
       </main>
     </Screen>

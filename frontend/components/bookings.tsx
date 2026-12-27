@@ -89,7 +89,7 @@ export function WalletSheet({ open, title, confirm, decline = "Decline", onConfi
 
 export const Missing = ({ title, children, href, link }: { title: string; children: ReactNode; href: string; link: string }) => (
   <Screen>
-    <Bar title="Booking" back="/demo" here="disputes" />
+    <Bar title="Bookings" back="/bookings" here="bookings" />
     <main className="bk-missing">
       <h1>{title}<Dot /></h1>
       <p>{children}</p>
@@ -99,5 +99,5 @@ export const Missing = ({ title, children, href, link }: { title: string; childr
 );
 
 export const NotFound = () => (
-  <Missing title="Booking not found" href="/demo" link="See disputes">Bookings clear when you reload or close the page.</Missing>
+  <Missing title="Booking not found" href="/bookings" link="See bookings">Bookings clear when you reload or close the page.</Missing>
 );
