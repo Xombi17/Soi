@@ -9,7 +9,7 @@
 Scan a Thai PromptPay QR and pay from your own crypto wallet.<br/>
 If a prepaid service goes wrong, a Kleros court decides who gets the money.
 
-[**Open the app**](https://soi-eth.vercel.app) · [**Watch the money move**](https://soi-eth.vercel.app/live) · [**Kleros disputes**](https://soi-eth.vercel.app/demo) · [**Demo video**](https://youtu.be/1zEuIq88nZs)
+[**Open the app**](https://soi-eth.vercel.app) · [**Watch the money move**](https://soi-eth.vercel.app/live) · [**Kleros disputes**](https://soi-eth.vercel.app/demo) · [**Demo video**](https://youtu.be/baAMjOs7_Ls)
 
 *Built at ETHChiangMai 2026 · Tracks: **PayFi & RWA** and **Kleros: Build the AI Economy***
 
@@ -46,9 +46,9 @@ Every one of those shops could be paid another way: the PromptPay QR on the coun
 
 ### Demo video
 
-[![Watch the Soi demo video](https://img.youtube.com/vi/1zEuIq88nZs/hqdefault.jpg)](https://youtu.be/1zEuIq88nZs)
+[![Watch the Soi demo video](https://img.youtube.com/vi/baAMjOs7_Ls/hqdefault.jpg)](https://youtu.be/baAMjOs7_Ls)
 
-**[Watch the demo on YouTube](https://youtu.be/1zEuIq88nZs)**
+**[Watch the demo on YouTube](https://youtu.be/baAMjOs7_Ls)**
 
 ## Four cases, four rulings
 
