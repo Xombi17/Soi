@@ -72,7 +72,7 @@ export default function DemoDetail() {
 
   return (
     <Screen className="split">
-      <Bar title="Booking" back="/demo" here="disputes" />
+      <Bar title="Booking" back="/bookings" here="bookings" />
       <main>
         <section className="split-lead">
           {disputed
@@ -108,7 +108,7 @@ export default function DemoDetail() {
               : paid.seller === 0n ? `${price} is back in your wallet.`
               : `${usdc(paid.payer)} USDC is back in your wallet and the seller received ${usdc(paid.seller)} USDC.`}</p>
             {b.status === "ruled" && <Link className="btn line wide" href={`/bookings/${b.id}/ruling`}>See the ruling <Icon name="out" /></Link>}
-            <Link className="btn go wide" href="/demo" transitionTypes={["back"]}>Done</Link>
+            <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
           </div>}
           </div>
 

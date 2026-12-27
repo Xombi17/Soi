@@ -40,7 +40,7 @@ export default function DemoDispute() {
 
   if (!review) return (
     <Screen className="split">
-      <Bar title="Report" back={back} here="disputes" />
+      <Bar title="Report" back={back} here="bookings" />
       <main>
         <section className="split-lead">
           <h1>Report a problem<Dot /></h1>
@@ -64,7 +64,7 @@ export default function DemoDispute() {
 
   return (
     <Screen className="split">
-      <Bar title="Review dispute" back={back} here="disputes" />
+      <Bar title="Review dispute" back={back} here="bookings" />
       <main>
         <section className="split-lead">
           <Art src={scales} className="bk-art" first sizes="(min-width: 56rem) min(37vw, 22rem), min(76vw, 22rem)" />

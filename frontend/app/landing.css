@@ -68,6 +68,8 @@ html.lenis { scroll-behavior: auto; }
 .ways { background: var(--cobalt); color: #fff; display: grid; }
 .ways a { position: relative; isolation: isolate; display: flex; align-items: center; gap: 1.25rem; padding: 0.875rem var(--edge); font-size: clamp(1.25rem, 2.6vw, 2.25rem); font-weight: 800; letter-spacing: -0.04em; text-decoration: none; }
 .ways a::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--cobalt-deep); transform: scaleX(var(--a)); transform-origin: left; }
+.ways a + a::before { transform: scaleX(var(--b)); }
+.ways a + a { border-top: 1.5px solid rgb(255 255 255 / 0.4); }
 .ways .icon { margin-left: auto; width: 1.25em; height: 1.25em; }
 .ways :focus-visible { outline-color: #fff; outline-offset: -6px; }
 
@@ -175,7 +177,9 @@ html.lenis { scroll-behavior: auto; }
   /* The wallet is wider than its column: it hangs from the right edge and reaches in under the headline. */
   .stage { margin-block: -1.5rem; grid-template-columns: 100%; justify-items: end; }
   .open-wallet { width: min(60.5vw, 126cqh); margin-right: calc(0.5vw - var(--edge)); }
+  .ways { grid-template-columns: 1fr 1fr; }
   .ways a { min-height: clamp(4.5rem, 13svh, 7rem); }
+  .ways a + a { border-top: 0; border-left: 1.5px solid rgb(255 255 255 / 0.4); }
   .band { padding-top: calc(var(--bar) + clamp(1rem, 2.2svh, 1.75rem)); padding-bottom: clamp(1.25rem, 2.5svh, 2rem); gap: clamp(1.125rem, 2.2svh, 1.875rem); }
   .band.local { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding-top: calc(var(--bar) + clamp(0.75rem, 1.6svh, 1.5rem)); padding-bottom: clamp(0.875rem, 1.8svh, 1.5rem); gap: clamp(0.875rem, 1.8svh, 1.5rem); }
   .band.local h2 { max-width: none; font-size: clamp(2.15rem, 3.6vw, 3.25rem); }
