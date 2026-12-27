@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Soi</string>
+    <string name="asset_statements">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://ethchiangmai.vercel.app\"}}]</string>
+    <color name="paper">#F8F5EB</color>
+    <color name="cobalt">#2348EE</color>
+</resources>
