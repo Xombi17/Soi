@@ -29,7 +29,7 @@
 | Live Telegram | Varad | Record replies to `/booking` and `/dispute` for a known test booking. Verify the visible payouts and the booking-specific form link. |
 | Account rollout | Varad + Shreysh | Email and Google sign-in, browser CORS, guest quote preview, account deletion and agent/service authentication. |
 
-GitHub CI for the audit baseline passed shared package, backend, frontend and agent checks and both Vercel deploy jobs. CI's health probes do not exercise browser signing, Telegram delivery or Foundry tests. [CI run](https://github.com/Xombi17/ETHCHiangMAi/actions/runs/51992135955)
+GitHub CI for the audit baseline passed shared package, backend, frontend and agent checks and both Vercel deploy jobs. CI's health probes do not exercise browser signing, Telegram delivery or Foundry tests. [CI run](https://github.com/Xombi17/Soi/actions/runs/51992135955)
 
 ## Scope decisions and deferred work
 

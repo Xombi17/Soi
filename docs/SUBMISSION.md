@@ -11,7 +11,7 @@ Open item before submitting: add the video URL. All four disputes are final; dis
 - **Team:** Piyush — Blockchain · Varad — Backend · Shreysh — Frontend
 - **Website:** https://ethchiangmai.vercel.app (live on testnets). No login or wallet needed: https://ethchiangmai.vercel.app/demo and https://ethchiangmai.vercel.app/live. The wallet, payments and bookings need a free account.
 - **Live testnet API:** https://ethchiangmai-api.vercel.app · [health](https://ethchiangmai-api.vercel.app/api/health)
-- **Code:** https://github.com/Xombi17/ETHCHiangMAi
+- **Code:** https://github.com/Xombi17/Soi
 - **Contracts:** [ProtectedBooking on Arbitrum Sepolia](https://sepolia.arbiscan.io/address/0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e) · [PromptPayTreasury on Optimism Sepolia](https://sepolia-optimism.etherscan.io/address/0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0)
 - **Video:** [link to be added — human screen recording still needed]
 
