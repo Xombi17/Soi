@@ -16,13 +16,13 @@ const NAMES: Record<FlowId, Partial<Record<Spot, [number | undefined, string]>>>
 /** The one short line under each name. */
 function words(spot: Spot, story: Story | undefined, flow: FlowId, phone: boolean, money: string): string[] {
   const real = story?.kind === "real";
-  if (spot === "traveller") return ["Pays with USDC"];
+  if (spot === "traveller") return ["Pays with tUSD"];
   if (spot === "safe") return [money];
   if (spot === "payout") return phone ? ["Records a test payout"] : ["Records a", "test payout"];
   if (spot === "seller") return [flow === "pay" ? "No baht sent" : "Gets paid after"];
   if (spot === "jurors") return ["Kleros court"];
   if (flow === "book") return ["Asks for", real ? "a booking" : "a scooter"];
-  return story?.satang !== undefined ? [`${bahtText(story.satang)} =`, usdcText(story.usdc)] : ["Baht price", "in USDC"];
+  return story?.satang !== undefined ? [`${bahtText(story.satang)} =`, usdcText(story.usdc)] : ["Baht price", "in tUSD"];
 }
 
 function Token({ move, phone }: { move: ViewMove; phone: boolean }) {
@@ -192,7 +192,7 @@ export const Stage = memo(function Stage({ story, flow, at, run, frozen, still, 
           <text className="lv-name" x={b.title[0]} y={b.title[1]} textAnchor={anchor}>
             {number && <tspan className="lv-number">{number}</tspan>}{number && " "}{name}
           </text>
-          {b.amount && <text className="lv-amount" x={b.amount[0]} y={b.amount[1]} textAnchor={anchor}>{story ? (held ? usdcText(held) : "0 USDC") : "– USDC"}</text>}
+          {b.amount && <text className="lv-amount" x={b.amount[0]} y={b.amount[1]} textAnchor={anchor}>{story ? (held ? usdcText(held) : "0 tUSD") : "– tUSD"}</text>}
           {words(spot, story, flow, view.phone, money).map((line, i) => <text key={i} className="lv-words" x={b.line[0]} y={b.line[1] + i * 22} textAnchor={anchor}>{line}</text>)}
         </g>
       </g>

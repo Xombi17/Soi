@@ -18,7 +18,7 @@ export function reasonWords(reason: string | undefined, network = "Arbitrum Sepo
     "wrong network": `Your wallet is on another network. Switch to ${network}.`,
   };
   if (Object.hasOwn(known, reason)) return known[reason];
-  if (/allowance/i.test(reason)) return "The allowed USDC was not seen yet. Try again in a moment.";
-  if (/balance/i.test(reason)) return "There is not enough test USDC in this wallet.";
+  if (/allowance/i.test(reason)) return "The allowed tUSD was not seen yet. Try again in a moment.";
+  if (/balance/i.test(reason)) return "There is not enough test tUSD in this wallet.";
   return "The network would not accept it.";
 }

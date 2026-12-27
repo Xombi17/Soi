@@ -34,7 +34,7 @@ function Choose() {
 
 const apiWords = (code?: ApiFailureCode) =>
   code === "NOT_ALLOWED" ? "The server does not accept this booking. Check the time and try again."
-  : code === "OVER_CAP" ? "That is over the 5 USDC limit."
+  : code === "OVER_CAP" ? "That is over the 5 tUSD limit."
   : code === "BUSY" ? "The server is busy. Try again in a minute."
   : "Could not make the booking. Try again.";
 
@@ -56,7 +56,7 @@ function Review({ id }: { id: ItemId }) {
 
   const start = time ? new Date(time).getTime() : Number.NaN;
   const future = start > now;
-  const price = `${usdc(item.amount)} USDC`;
+  const price = `${usdc(item.amount)} tUSD`;
 
   const create = async () => {
     if (working.current || !(start > Date.now())) return;
@@ -89,8 +89,8 @@ function Review({ id }: { id: ItemId }) {
     : !wallet.rightChain ? <Stopped title="Wrong network" action={<button type="button" className="btn ink" onClick={async () => { setStayed(false); setStayed(!(await wallet.switchChain())); }}>Switch network</button>}>{stayed ? "The network did not change. Switch to Arbitrum Sepolia in your wallet." : "Bookings use Arbitrum Sepolia, a test network."}</Stopped>
     : wallet.failed ? <Stopped title="Could not read your wallet" action={recheck}>Nothing was sent.</Stopped>
     : wallet.usdc === undefined || wallet.eth === undefined ? null
-    : wallet.usdc < item.amount ? <Stopped title={`You need ${usdc(item.amount - wallet.usdc)} more test USDC`} action={topUp("Get test USDC")}>Nothing was sent.</Stopped>
-    : wallet.eth < MIN_ETH ? <Stopped title="You need a little test ETH" action={topUp("Get test ETH")}>The network fee is paid in ETH, not USDC.</Stopped>
+    : wallet.usdc < item.amount ? <Stopped title={`You need ${usdc(item.amount - wallet.usdc)} more test tUSD`} action={topUp("Get test tUSD")}>Nothing was sent.</Stopped>
+    : wallet.eth < MIN_ETH ? <Stopped title="You need a little test ETH" action={topUp("Get test ETH")}>The network fee is paid in ETH, not tUSD.</Stopped>
     : null;
   const checking = !wallet.ready || (wallet.rightChain && !wallet.failed && (wallet.usdc === undefined || wallet.eth === undefined));
 
@@ -116,7 +116,7 @@ function Review({ id }: { id: ItemId }) {
             ["clock", "Seller accepts by", future ? when(acceptBy(start, now)) : "Pick a time"],
             ["alert", "Report a problem until", future ? when(start + COMPLAINT_MS) : "Pick a time"],
           ]} />
-          <Note icon="clock">Next you read the terms. Then your wallet asks twice: to allow the USDC, and to hold it. Continue does not open your wallet.</Note>
+          <Note icon="clock">Next you read the terms. Then your wallet asks twice: to allow the tUSD, and to hold it. Continue does not open your wallet.</Note>
           <div role="alert">
             {problem}
             {failure && !busy && <p className="note" data-loud><Icon name="alert" /><span>{failure} Nothing was sent.</span></p>}

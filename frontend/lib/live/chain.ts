@@ -8,12 +8,13 @@ const network = addresses.optimismSepolia;
 
 export const CHAIN_ID = 11155420;
 export const TREASURY_ADDRESS = network.contracts.PromptPayTreasury.address as Hex;
-export const USDC_ADDRESS = network.usdc as Hex;
+export const TUSD_ADDRESS = network.tusd as Hex;
+// Legacy name kept for code paths that still import it; Quick Pay settles in tUSD.
+export const USDC_ADDRESS = TUSD_ADDRESS;
 export const DEPLOY_BLOCK = BigInt(network.contracts.PromptPayTreasury.deployBlock);
 
 /** Ethereum Sepolia, the source of the direct Wormhole bridge on /bridge. */
 export const ETH_SEPOLIA_CHAIN_ID = 11155111;
-export const ETH_SEPOLIA_USDC_ADDRESS = "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238" as Hex;
 export const ETH_SEPOLIA_RPC_URL = process.env.NEXT_PUBLIC_ETHEREUM_SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 
 export const txUrl = (hash: Hex) => `https://sepolia-optimism.etherscan.io/tx/${hash}`;

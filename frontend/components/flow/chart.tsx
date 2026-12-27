@@ -28,9 +28,9 @@ function wide(flow: FlowId, h: number): Chart {
         payout: box(785, 165, Math.min(safe, 140)), seller: person(1140, y),
       },
       arrows: {
-        ask: { points: [[166, y], [235, y]], label: { at: [191, y - 18], lines: ["USDC"] } },
-        lock: { points: [[385, y], [470, y]], label: { at: [427, y - 18], lines: ["USDC"] } },
-        release: { points: [[710, y], [785, y]], label: { at: [747, y - 40], lines: ["then", "USDC"] } },
+        ask: { points: [[166, y], [235, y]], label: { at: [191, y - 18], lines: ["tUSD"] } },
+        lock: { points: [[385, y], [470, y]], label: { at: [427, y - 18], lines: ["tUSD"] } },
+        release: { points: [[710, y], [785, y]], label: { at: [747, y - 40], lines: ["then", "tUSD"] } },
         baht: { points: [[950, y], [1074, y]], label: { at: [1023, y - 66], lines: ["baht", "payout", "record"] } },
         back: { points: [[590, bottom], [590, lane], [96, lane], [96, y + 138]], label: { at: [344, lane - 14], lines: ["Payout fails: money back"] } },
       },
@@ -50,8 +50,8 @@ function wide(flow: FlowId, h: number): Chart {
       jurors: { rect: [680, low - 2, 370, 100], art: [700, low - 2, 100], title: [815, low + 42], line: [815, low + 70], side: true },
     },
     arrows: {
-      ask: { points: [[166, y], [235, y]], label: { at: [191, y - 18], lines: ["USDC"] } },
-      lock: { points: [[390, y], [450, y]], label: { at: [420, y - 18], lines: ["USDC"] } },
+      ask: { points: [[166, y], [235, y]], label: { at: [191, y - 18], lines: ["tUSD"] } },
+      lock: { points: [[390, y], [450, y]], label: { at: [420, y - 18], lines: ["tUSD"] } },
       pay: { points: [[840, y], [1074, y]], label: { at: [1003, y - 18], lines: ["Host is paid"] } },
       problem: { points: [[700, held], [700, low]], label: { at: [630, held + 46], lines: ["Problem?", "Court decides"], anchor: "end" } },
       answer: { points: [[800, low], [800, held]], label: { at: [868, held + 56], lines: ["Their answer"], anchor: "start" } },
@@ -68,8 +68,8 @@ function tall(flow: FlowId): Chart {
   const back = (y: number) => ({ points: [[52, y], [24, y], [24, 53], [124, 53]] as Point[], label: { at: [14, 290] as Point, lines: [flow === "pay" ? "Payout fails: money back" : "Money back"], turn: true } });
   const boxes = { traveller: person(172, 8), price: row(216, 140), safe: { ...row(412, 180), amount: [124, 492] as Point, line: [124, 532] as Point } };
   const top = {
-    ask: { points: down(172, 156, 216), label: { at: [196, 188] as Point, lines: ["USDC"], anchor: "start" as const } },
-    lock: { points: down(172, 356, 412), label: { at: [196, 384] as Point, lines: ["USDC"], anchor: "start" as const } },
+    ask: { points: down(172, 156, 216), label: { at: [196, 188] as Point, lines: ["tUSD"], anchor: "start" as const } },
+    lock: { points: down(172, 356, 412), label: { at: [196, 384] as Point, lines: ["tUSD"], anchor: "start" as const } },
     back: back(502),
   };
   if (flow === "pay") {
@@ -78,7 +78,7 @@ function tall(flow: FlowId): Chart {
       boxes: { ...boxes, payout: row(648, 140), seller: person(172, 872) },
       arrows: {
         ...top,
-        release: { points: down(172, 592, 648), label: { at: [196, 614], lines: ["then", "USDC"], anchor: "start" } },
+        release: { points: down(172, 592, 648), label: { at: [196, 614], lines: ["then", "tUSD"], anchor: "start" } },
         baht: { points: down(172, 788, 868), label: { at: [198, 820], lines: ["baht", "payout record"], anchor: "start" } },
       },
     };

@@ -1,6 +1,6 @@
 # Soi (`ETHCHiangMAi`) — PromptPay PayFi & Protected Booking
 
-Scan a Thai PromptPay QR code and pay in USDC on Optimism, or escrow a Chiang Mai booking in USDC on Arbitrum with [Kleros](https://kleros.io/) v2 dispute resolution.
+Scan a Thai PromptPay QR code and pay in **tUSD** on Optimism (TestUSD, the same token used by Bridge & Convert). Legacy Protected Booking contracts on Arbitrum are being retired.
 
 Built for **ETHChiangMai 2026** (PayFi & RWA main track; Kleros: Build the AI Economy track).
 
@@ -21,7 +21,7 @@ Built for **ETHChiangMai 2026** (PayFi & RWA main track; Kleros: Build the AI Ec
 ### Quick Pay (`PromptPayTreasury` — Optimism Sepolia)
 
 - Users scan or paste a Thai PromptPay EMVCo QR code (tag 29, currency `764` THB), validated on both client and server via [`@ethcm/qr`](shared/qr/).
-- The backend quotes a mid-market THB/USDC rate (Coinbase/CoinGecko, cached with a fallback) and applies a **40 bps (0.4%) spread** into `tokenAmount` (capped at `5 USDC`).
+- The backend quotes a mid-market THB/USD rate (Coinbase/CoinGecko, cached with a fallback) and applies a **40 bps (0.4%) spread** into `tokenAmount` (capped at `5 tUSD`).
 - Quotes are EIP-712 signed by `quoteSigner` with a salted `qrCommitment` (`keccak256(salt, qrPayload)`) and expire within 2 minutes.
 - Optional EIP-2612 permit support falls back automatically to an existing ERC-20 allowance.
 - If the operator does not process or settle an order, the payer can call `refund(orderId)` on-chain after `refundDelay` (or after `processingTimeout` once `Processing`).
@@ -43,7 +43,7 @@ flowchart LR
   subgraph QP["Quick Pay (Optimism Sepolia)"]
     Q0[None] -->|payPromptPay| Q1[Paid]
     Q1 -->|markProcessing| Q2[Processing]
-    Q2 -->|"recordSettlement (USDC to treasury)"| Q3[Settled]
+    Q2 -->|"recordSettlement (tUSD to treasury)"| Q3[Settled]
     Q1 -->|"refund (payer after refundDelay / operator)"| Q4[Refunded]
     Q2 -->|"refund (payer after processingTimeout / operator)"| Q4
   end
@@ -84,13 +84,14 @@ Testnet deployments only. **No mainnet contracts are deployed.** Canonical addre
 
 | Contract | Network | Chain ID | Address | Deploy Block |
 | --- | --- | --- | --- | --- |
-| `PromptPayTreasury` | Optimism Sepolia | `11155420` | [`0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`](https://sepolia-optimism.etherscan.io/address/0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0) | `53236130` |
+| `PromptPayTreasury` (tUSD) | Optimism Sepolia | `11155420` | [`0x023cb527983155E6cC88E36063FDFEef32Ced9e3`](https://sepolia-optimism.etherscan.io/address/0x023cb527983155E6cC88E36063FDFEef32Ced9e3) | `53255891` |
+| `PromptPayTreasuryUsdc` (legacy) | Optimism Sepolia | `11155420` | [`0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0`](https://sepolia-optimism.etherscan.io/address/0x2060B2bf9bB9b98edB35Ec757ff936139fc715E0) | `53236130` |
 | `ProtectedBooking` | Arbitrum Sepolia | `421614` | [`0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e`](https://sepolia.arbiscan.io/address/0x1Ecd33C03F4B91f5bCFd09847fE40A75aa86F27e) | `341183149` |
 
 Supporting testnet contracts and parameters:
 
-- **Optimism Sepolia USDC:** `0x5fd84259d66Cd46123540766Be93DFE6D43130D7` (`refundDelay`: `60s`, `processingTimeout`: `600s`, cap: `5 USDC`)
-- **Arbitrum Sepolia USDC:** `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d` (cap: `5 USDC`)
+- **Optimism Sepolia tUSD (TestUSD):** `0x4c14629dAfF3CBd8968F42C574eDb278986CFB96` (`refundDelay`: `60s`, `processingTimeout`: `600s`, cap: `5 tUSD`). Legacy USDC: `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`.
+- **Arbitrum Sepolia USDC (legacy booking only):** `0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d` (cap: `5 USDC`; booking is being removed)
 - **KlerosCore (Arbitrum Sepolia, Court `8`, 3 jurors, dispute kit `1`):** `0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479`
 - **DisputeTemplateRegistry (Arbitrum Sepolia):** `0xe763d31Cb096B4bc7294012B78FC7F148324ebcb` (template ID `216`)
 - **EvidenceModule (Arbitrum Sepolia):** `0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397`
@@ -106,7 +107,7 @@ Base URL: **`https://ethchiangmai-api.vercel.app`** (CORS allows `https://ethchi
 | Method & Path | Description |
 | --- | --- |
 | `GET /api/health` | Quick Pay chain ID, treasury contract address, mode (`mock` or `live`), and key/RPC check (`503` if misconfigured in live mode) |
-| `POST /api/quote` | Validate PromptPay QR against allowlist, fetch THB/USDC rate (+40 bps spread), return EIP-712 signed quote |
+| `POST /api/quote` | Validate PromptPay QR against allowlist, fetch THB/USD rate (+40 bps spread), return EIP-712 signed quote |
 | `POST /api/settle` | Idempotent settlement driven by on-chain order status (`markProcessing` -> simulated payout -> `recordSettlement`) |
 | `GET /api/order/:id` | Read order status (`quoted`, `paid`, `processing`, `settled`, `refunded`) and simulated receipt |
 | `POST /api/booking` | Create booking terms and return `bookingId`, `termsHash`, `termsUri`, and deadlines |
@@ -144,7 +145,7 @@ Money amounts are transmitted as **decimal strings** (never floats). Errors retu
   - **THB payouts are simulated.** No merchant or bank is paid. Receipts always display `SIMULATED: no money was sent` and sequential `DEMO-####` references, with no bank names, logos, or Mini-QR codes.
   - **Hosted web app mode:** `https://ethchiangmai.vercel.app` runs Quick Pay and Protected Booking on testnets. Accounts use Firebase (email or Google). A ฿1 test payment made on a laptop settled as `DEMO-0004` and opens on `/demo`. The bookings and disputes above came from our scripts, API and agent; a payment from a phone, and a booking signed in the web app, have not been recorded yet. A local build without `NEXT_PUBLIC_QUICKPAY=live` and `NEXT_PUBLIC_BOOKING=live` uses in-memory sample data.
   - **Traveller check is simulated.** Photos stay on the device and are wiped, nobody's identity is verified, and only the outcome word is stored with the account. **No real KYC or AML:** no identity, sanctions, PEP, wallet-risk, or transaction-monitoring checks are performed. The "sanctions list" and "risk review" lines are acted-out demo steps; testnet block lists and limits are demo controls only. See [AML/KYC demo controls](docs/AML-DEMO.md) for exactly what is and is not implemented.
-  - **Token scope:** Smart contracts accept **USDC only**. "Pay with any token" exists only in a local sample build. The test-fund tool is **Bridge & Convert**: test ETH on Ethereum Sepolia is bridged through Wormhole's testnet Executor and swapped for **tUSD**, our own test token (not USDC or USDT) that cannot be spent in Soi. The Circle CCTP Move USDC screen was removed as out of scope; a full in-app wallet bridge round trip is still pending (only the local payout path has been tested).
+  - **Token scope:** Quick Pay settles in **tUSD** (TestUSD) on Optimism Sepolia through the existing tUSD treasury, the same token produced by **Bridge & Convert** (test ETH on Ethereum Sepolia → Wormhole testnet Executor → tUSD on OP Sepolia). "Pay with any token" exists only in a local sample build. Legacy Protected Booking contracts on Arbitrum Sepolia still use test USDC while bookings are being removed. Circle CCTP / Move USDC is out of scope and removed.
   - **Allowlist:** Quotes and bookings accept only allowlisted test QR proxy IDs and seller addresses.
 - **Payload security and privacy:** Hosted traffic uses HTTPS/HSTS; live builds reject non-local `http://` API/RPC/origin URLs. Account names, simulated traveller-check outcomes, booking terms and evidence are encrypted at rest in Redis with AES-256-GCM (`DATA_ENCRYPTION_KEY`, required in live/production). Sensitive GETs use `Cache-Control: no-store`, scanned QR payloads and dispute drafts stay in memory only, and the frontend ships a CSP (`script-src` still needs `'unsafe-inline'` for Next.js static pages). Evidence and terms remain public through juror links and on-chain dispute data by design. Bridge conversions must match a server-issued quote and are signed into raw transactions before broadcast (retries rebroadcast the same bytes); optional `GET /api/cron/bridge` finishes pending requests with `CRON_SECRET`. Signed-in people link wallets with a `personal_sign` message (no transaction) so `/activity` merges Quick Pay payments, Protected Bookings and Bridge & Convert rows across devices; it has cursor pagination, CSV export and partial-refund display for split rulings, and backfills old local records only after ownership checks. Full details, retention and residual risks: [Payload security & encryption](docs/PRIVACY-SECURITY.md).
 - **Trust model:** If the operator does nothing, the payer can reclaim escrowed funds after `refundDelay` (or `processingTimeout` once `Processing`) without permission. However, `PromptPayTreasury` cannot verify an off-chain bank transfer — `recordSettlement` releases USDC on the operator's call, leaving a public on-chain record rather than cryptographic proof of THB payout.

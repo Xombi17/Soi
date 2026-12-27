@@ -6,7 +6,7 @@ export const SCENARIOS = {
   ok: "Everything works",
   expire: "Price runs out",
   network: "Wallet is on the wrong network",
-  usdc: "Not enough USDC",
+  usdc: "Not enough tUSD",
   eth: "No ETH for the network fee",
   settle: "Shop payout fails, then refund",
 } as const;

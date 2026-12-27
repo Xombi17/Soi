@@ -27,12 +27,12 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
   const latest = useRef(bookings);
   const save = useCallback((next: Booking[]) => { latest.current = next; setBookings(next); }, []);
 
-  const hold = useCallback((itemId: ItemId, serviceTime: number, tokenId: TokenId = "USDC") => {
+  const hold = useCallback((itemId: ItemId, serviceTime: number, tokenId: TokenId = "tUSD") => {
     const item = ITEMS[itemId];
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const b = offer({ id, itemId, amount: item.amount, serviceTime }, Date.now());
     spend(b.amount, tokenId);
-    log({ icon: item.icon, title: item.name, note: "Practice booking held", micro: -b.amount, paid: tokenId === "USDC" ? undefined : payLabel(b.amount, tokenId) });
+    log({ icon: item.icon, title: item.name, note: "Practice booking held", micro: -b.amount, paid: tokenId === "tUSD" ? undefined : payLabel(b.amount, tokenId) });
     save([b, ...latest.current]);
     return id;
   }, [spend, log, save]);
@@ -68,7 +68,7 @@ export function useNow() {
 export function Rising({ micro }: { micro: bigint }) {
   const [value, setValue] = useState(() => (typeof window === "undefined" || calm() ? Number(micro) : 0));
   useEffect(() => setValue(Number(micro)), [micro]);
-  return <Count value={value} show={(n) => `${usdc(BigInt(Math.round(n)))} USDC`} />;
+  return <Count value={value} show={(n) => `${usdc(BigInt(Math.round(n)))} tUSD`} />;
 }
 
 /** Stands in for the wallet app. Escape counts as declining. */

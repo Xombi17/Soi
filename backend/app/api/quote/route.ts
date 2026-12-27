@@ -45,7 +45,7 @@ export const POST = route(async (req) => {
       ...(uid ? { uid } : {}),
       address: input.payer,
       amount: quote.quote.tokenAmount,
-      asset: "USDC",
+      asset: "tUSD",
     });
     return Response.json(quote);
   } catch (error) {

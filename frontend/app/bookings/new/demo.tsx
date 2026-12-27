@@ -41,10 +41,10 @@ function Review({ id }: { id: ItemId }) {
 
   const start = time ? new Date(time).getTime() : Number.NaN;
   const future = start > now;
-  const price = `${usdc(item.amount)} USDC`;
-  const swapped = payWith !== "USDC";
+  const price = `${usdc(item.amount)} tUSD`;
+  const swapped = payWith !== "tUSD";
   const pay = payLabel(item.amount, payWith);
-  const have = payWith === "USDC" ? wallet.usdcMicro : balances[payWith];
+  const have = payWith === "tUSD" ? wallet.usdcMicro : balances[payWith];
   const short = !sent && wallet.connected && !canCover(have, item.amount, payWith);
 
   const approve = () => {
@@ -54,7 +54,7 @@ function Review({ id }: { id: ItemId }) {
     router.push(`/bookings/${hold(id, start, payWith)}`);
     toast("Practice booking held", "calendar");
   };
-  const payInUsdc = () => { setPayWith("USDC"); toast(`Paying with ${TOKENS.USDC.name}`, "wallet"); };
+  const payInUsdc = () => { setPayWith("tUSD"); toast(`Paying with ${TOKENS.tUSD.name}`, "wallet"); };
   const join = () => { connect(); toast("Wallet connected", "wallet"); };
 
   return (
@@ -80,11 +80,11 @@ function Review({ id }: { id: ItemId }) {
             ["alert", "Report a problem until", future ? when(start + COMPLAINT_MS) : "Pick a time"],
           ]} />
           {wallet.connected && <TokenPicker usdcMicro={item.amount} />}
-          <Note icon="clock">The contract holds your USDC until 24 hours after the start time, or until you release it.{swapped && " Refunds come back as USDC."}</Note>
+          <Note icon="clock">The contract holds your tUSD until 24 hours after the start time, or until you release it.{swapped && " Refunds come back as tUSD."}</Note>
           <div role="alert">
             {short ? (swapped
-                ? <Stopped title={`You need ${format(tokensFor(item.amount, payWith) - have, payWith, true)} more ${payWith}`} action={<button className="btn ink" onClick={payInUsdc}>Pay with USDC</button>}>You have {format(have, payWith)} {payWith}. Nothing was sent.</Stopped>
-                : <Stopped title={`You need ${usdc(item.amount - wallet.usdcMicro)} more USDC`} action={<Link className="btn ink" href="/top-up">Top up</Link>}>You have {usdc(wallet.usdcMicro)}. Nothing was sent.</Stopped>)
+                ? <Stopped title={`You need ${format(tokensFor(item.amount, payWith) - have, payWith, true)} more ${payWith}`} action={<button className="btn ink" onClick={payInUsdc}>Pay with tUSD</button>}>You have {format(have, payWith)} {payWith}. Nothing was sent.</Stopped>
+                : <Stopped title={`You need ${usdc(item.amount - wallet.usdcMicro)} more tUSD`} action={<Link className="btn ink" href="/top-up">Top up</Link>}>You have {usdc(wallet.usdcMicro)}. Nothing was sent.</Stopped>)
               : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>Nothing was sent.</Stopped>
               : null}
           </div>
@@ -93,7 +93,7 @@ function Review({ id }: { id: ItemId }) {
         </section>
       </main>
       <WalletSheet open={asking} title={`Approve ${pay}?`} confirm="Approve" onConfirm={approve} onDecline={() => { setAsking(false); setDeclined(true); }}>
-        <p>Hold {price} for this practice booking. {swapped && `${payWith} converts to USDC in the practice wallet. `}No funds leave your wallet.{swapped && " Refunds come back as USDC."}</p>
+        <p>Hold {price} for this practice booking. {swapped && `${payWith} converts to tUSD in the practice wallet. `}No funds leave your wallet.{swapped && " Refunds come back as tUSD."}</p>
       </WalletSheet>
     </Screen>
   );

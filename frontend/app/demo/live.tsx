@@ -69,11 +69,11 @@ function Payment({ id }: { id: Hex }) {
     <section>
       <span className={styles.tag}>Optimism Sepolia</span>
       <h2>Trace a payment</h2>
-      <p>Test USDC moves on Optimism Sepolia. No baht is sent to the shop.</p>
+      <p>Test tUSD moves on Optimism Sepolia. No baht is sent to the shop.</p>
       {receipt ? <>
         <Rows rows={[
           ["rate", "Shop amount", `฿${receipt.thb}`],
-          ["wallet", "Settled", `${receipt.usdc} USDC`],
+          ["wallet", "Settled", `${receipt.usdc} tUSD`],
           ["file", "Reference", receipt.ref],
           ["check", "Payout ref and hash", payout.isError ? "Unavailable" : payout.isPending ? "Checking…" : matches ? "Match" : "Mismatch"],
         ]} />
@@ -107,7 +107,7 @@ function Case({ id, label, expectedRuling, proof = true }: { id: Hex; label: str
       <div>
         <h3>{label}</h3>
         <p role="status">{isError ? "Case unavailable" : !data ? "Reading case…" :
-          <>{data.disputeId !== undefined && `Dispute ${data.disputeId} · `}{ruled ? ["No decision, seller paid", "Seller paid", "Payer refunded", "Payment split"][data.ruling!] : data.status}{ruled && data.ruling === expectedRuling && " 1.00 test USDC"}</>}</p>
+          <>{data.disputeId !== undefined && `Dispute ${data.disputeId} · `}{ruled ? ["No decision, seller paid", "Seller paid", "Payer refunded", "Payment split"][data.ruling!] : data.status}{ruled && data.ruling === expectedRuling && " 1.00 test tUSD"}</>}</p>
       </div>
       <div className={styles.actions}>
         {ruled && <Link className="btn ink small" href={`/bookings/${id}/ruling`}>See ruling</Link>}
@@ -136,12 +136,12 @@ function Story() {
       <h2>An agent books, then disputes</h2>
       <p>Dispute 265. Our agent paid for a tour, was told it did not happen, and got its money back through a Kleros court.</p>
       <Track steps={[
-        { title: "It booked a tour for 1 test USDC", state: "done", note: <Proof tx={AGENT_TX.offer}>View the offer</Proof> },
+        { title: "It booked a tour for 1 test tUSD", state: "done", note: <Proof tx={AGENT_TX.offer}>View the offer</Proof> },
         { title: "It waited for the start time", state: "done" },
         { title: "It read the report", state: "done", note: "The report said “Service delivered: no”." },
         { title: "It filed the dispute by itself", state: "done", note: <><Proof tx={AGENT_TX.dispute}>View the dispute</Proof><Proof tx={AGENT_TX.evidence}>View the evidence</Proof></> },
         { title: "The court ruled", state: "done", note: <Proof tx={AGENT_TX.ruling}>View the ruling</Proof> },
-        { title: "1 test USDC came back", state: "done" },
+        { title: "1 test tUSD came back", state: "done" },
       ]} />
       <p>The agent follows fixed rules. The team wrote the sample report and controlled both wallets.</p>
       <p>On this test network, one AI juror has cast every vote in our disputes so far.</p>
@@ -166,10 +166,10 @@ export function Demo({ id }: { id: Hex }) {
         <section>
           <span className={styles.tag}>Arbitrum Sepolia</span>
           <h2>Booking disputes</h2>
-          <p>Kleros resolves disputes on protected bookings. Test USDC stays in escrow until release or a ruling. PromptPay checkout uses a separate payment flow.</p>
+          <p>Kleros resolves disputes on protected bookings. Test tUSD stays in escrow until release or a ruling. PromptPay checkout uses a separate payment flow.</p>
           <Case id="0x2f269ab924cd90e28ad27e45bc97b234de36b799e755f8f9550c3b5f984fc756" label="Protected booking" expectedRuling={1} />
           <div className={styles.case}>
-            <div><h3>Booking refund</h3><p>Dispute 262 · Payer refunded 0.10 test USDC</p></div>
+            <div><h3>Booking refund</h3><p>Dispute 262 · Payer refunded 0.10 test tUSD</p></div>
             <Link className="btn ink small" href="/bookings/0x2685f9ab4549993360daefe70ed8f51fec5e8fa509d0cd16da55175b3321266d/ruling">See refund ruling</Link>
             <div className={styles.caseProof}><ReferenceDetails rows={[["Ruling transaction", refundRulingTx, bookingTxUrl(refundRulingTx)]]} /></div>
           </div>

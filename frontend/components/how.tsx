@@ -18,25 +18,25 @@ const Done = ({ children }: { children: ReactNode }) => <span className="btn sma
 const STEPS: { title: string; text: string; screen: ReactNode }[] = [
   {
     title: "Connect your wallet", text: "Open Soi in your browser and connect the wallet you already use. Your money stays in it, and we ask before each payment.",
-    screen: <><h3>Your wallet<Dot /></h3><div className="how-panel how-tokens">{(LIVE ? (["USDC", "ETH"] as const) : TOKEN_IDS).map((id, i) => <p className="how-token" key={id} style={at_(0.3 + i * 0.14)}><TokenCoin id={id} /><b>{id}</b></p>)}</div><div className="how-swap"><span className="btn paper how-press" style={at_(1.1)}>Connect</span><Done>Connected</Done></div></>,
+    screen: <><h3>Your wallet<Dot /></h3><div className="how-panel how-tokens">{(LIVE ? (["tUSD", "ETH"] as const) : TOKEN_IDS).map((id, i) => <p className="how-token" key={id} style={at_(0.3 + i * 0.14)}><TokenCoin id={id} /><b>{id}</b></p>)}</div><div className="how-swap"><span className="btn paper how-press" style={at_(1.1)}>Connect</span><Done>Connected</Done></div></>,
   },
   {
     title: "Add money if you need to", text: LIVE
-      ? "Get free test USDC and a little test ETH for the network fee from public faucets. Test money has no value."
-      : "Top up with USDC and ETH. Include a little ETH for the network fee, usually under one baht.",
+      ? "Get free test tUSD and a little test ETH for the network fee from public faucets. Test money has no value."
+      : "Top up with tUSD and ETH. Include a little ETH for the network fee, usually under one baht.",
     screen: LIVE
-      ? <><h3>Get test funds<Dot /></h3><p className="how-field how-amount"><span>Test USDC</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>A public faucet</b></p><div className="how-up" style={at_(1.7)}><Note icon="network">On <b>Optimism Sepolia</b>, a test network.</Note></div><span className="btn ink">Copy address</span></>
-      : <><h3>Top up<Dot /></h3><p className="how-field how-amount"><span>Add, in USD</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>USDC on Base</b></p><div className="how-route"><span>Base</span><i><span className="how-travel" style={at_(0.8)}><TokenCoin id="USDC" /></span></i><span>Optimism</span></div><div className="how-up" style={at_(1.7)}><Note icon="network">You get about <b>8.00 USDC on Optimism</b>, plus the ETH.</Note></div><span className="btn ink">Add 10.00 USD</span></>,
+      ? <><h3>Get test funds<Dot /></h3><p className="how-field how-amount"><span>Test tUSD</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>A public faucet</b></p><div className="how-up" style={at_(1.7)}><Note icon="network">On <b>Optimism Sepolia</b>, a test network.</Note></div><span className="btn ink">Copy address</span></>
+      : <><h3>Top up<Dot /></h3><p className="how-field how-amount"><span>Add, in USD</span><b><i className="how-type" style={at_(0.35)}>1</i><i className="how-type" style={at_(0.55)}>0</i></b></p><p className="how-field how-from"><span>From</span><b>tUSD on Base</b></p><div className="how-route"><span>Base</span><i><span className="how-travel" style={at_(0.8)}><TokenCoin id="tUSD" /></span></i><span>Optimism</span></div><div className="how-up" style={at_(1.7)}><Note icon="network">You get about <b>8.00 tUSD on Optimism</b>, plus the ETH.</Note></div><span className="btn ink">Add 10.00 USD</span></>,
   },
   {
-    title: "Scan or book", text: "Point your camera at the shop's QR, or upload a picture of it. You can also book a class, a tour or a scooter." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test USDC, and Kleros handles disputes." : LIVE ? " Bookings use practice funds." : ""),
+    title: "Scan or book", text: "Point your camera at the shop's QR, or upload a picture of it. You can also book a class, a tour or a scooter." + (BOOKED ? " Booking runs on Arbitrum Sepolia with test tUSD, and Kleros handles disputes." : LIVE ? " Bookings use practice funds." : ""),
     screen: <><h3>Scan a PromptPay QR</h3><div className="how-finder"><Icon name="qr" /><i className="finder-corners how-corners" /><span className="how-sweep" /><b className="how-ticket">฿60.00</b></div></>,
   },
   {
     title: "Check, then confirm", text: LIVE
-      ? "See the baht, the USDC and the rate first. If the payout does not finish, you can take the money back."
-      : "See the baht, the USDC, the rate and the network fee first. If the shop is not paid, you can take the money back.",
-    screen: <><p className="how-price how-up" style={at_(0.25)}>฿60.00</p><p className="how-pay how-up" style={at_(0.35)}>{payLabel(samplePrice(6000n, LIVE), "USDC")}</p><div className="how-panel how-bill"><Rows rows={LIVE ? [["rate", "Market rate", baht(LIVE_RATE_SATANG_PER_USDC)], ["fee", "Our fee", "0.4%, in the price"], ["network", "Network fee", "in test ETH"]] : [["rate", "Rate", "32.40"], ["fee", "Network fee", "about ฿0.32"], ["wallet", "Total", "฿60.32"]]} /></div><div className="how-swap"><span className="btn go how-press" style={at_(1.2)}>{LIVE ? "Pay" : "Confirm"} <Icon name="go" /></span><Done>{LIVE ? "Sent on testnet" : "Practice payment confirmed"}</Done></div></>,
+      ? "See the baht, the tUSD and the rate first. If the payout does not finish, you can take the money back."
+      : "See the baht, the tUSD, the rate and the network fee first. If the shop is not paid, you can take the money back.",
+    screen: <><p className="how-price how-up" style={at_(0.25)}>฿60.00</p><p className="how-pay how-up" style={at_(0.35)}>{payLabel(samplePrice(6000n, LIVE), "tUSD")}</p><div className="how-panel how-bill"><Rows rows={LIVE ? [["rate", "Market rate", baht(LIVE_RATE_SATANG_PER_USDC)], ["fee", "Our fee", "0.4%, in the price"], ["network", "Network fee", "in test ETH"]] : [["rate", "Rate", "32.40"], ["fee", "Network fee", "about ฿0.32"], ["wallet", "Total", "฿60.32"]]} /></div><div className="how-swap"><span className="btn go how-press" style={at_(1.2)}>{LIVE ? "Pay" : "Confirm"} <Icon name="go" /></span><Done>{LIVE ? "Sent on testnet" : "Practice payment confirmed"}</Done></div></>,
   },
 ];
 

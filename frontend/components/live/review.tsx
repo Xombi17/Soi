@@ -10,9 +10,9 @@ import { Bar, Icon, Note, Rows, Screen, Stopped } from "@/components/soi";
 import { TokenCoin } from "@/components/token";
 import { MAX_USDC_MICRO } from "@/lib/config";
 import { demoPayload } from "@/lib/qr";
-import { TREASURY_ABI, USDC_ABI } from "@/lib/live/abi";
+import { TREASURY_ABI, TUSD_ABI } from "@/lib/live/abi";
 import { ApiFailure, request as apiRequest, requestQuote, type ApiFailureCode } from "@/lib/live/api";
-import { CHAIN_ID, TREASURY_ADDRESS, USDC_ADDRESS } from "@/lib/live/chain";
+import { CHAIN_ID, TREASURY_ADDRESS, TUSD_ADDRESS } from "@/lib/live/chain";
 import { isRejected, mentions } from "@/lib/live/errors";
 import { removePayment, savePayment, updatePayment } from "@/lib/live/payments";
 import { allowanceFor, checkPreview, type Preview, checkQuote, MIN_PAY_SECONDS, payArgs, REQUOTE_SECONDS, secondsLeft, showRate, type CheckedQuote } from "@/lib/live/quote";
@@ -101,7 +101,7 @@ export function Review({ scanned, onTestShop, onSent }: {
     return () => { on = false; };
   }, [key, address, satang, scanned.payload]);
 
-  const allowance = useReadContract({ address: USDC_ADDRESS, abi: USDC_ABI, functionName: "allowance", args: address && [address, TREASURY_ADDRESS], chainId: CHAIN_ID, query: { enabled: !!address && rightChain } });
+  const allowance = useReadContract({ address: TUSD_ADDRESS, abi: TUSD_ABI, functionName: "allowance", args: address && [address, TREASURY_ADDRESS], chainId: CHAIN_ID, query: { enabled: !!address && rightChain } });
 
   // What was just read after an approval: the next read may come from a node that is behind.
   const [approved, setApproved] = useState<{ payer: Hex; amount: bigint }>();
@@ -130,12 +130,12 @@ export function Review({ scanned, onTestShop, onSent }: {
   const allow = (q: CheckedQuote) => act("allow", async () => {
     if (!client) return;
     try {
-      const hash = await write({ address: USDC_ADDRESS, abi: USDC_ABI, functionName: "approve", args: [TREASURY_ADDRESS, allowanceFor(q.tokenAmount)], chainId: CHAIN_ID, account: q.payer });
+      const hash = await write({ address: TUSD_ADDRESS, abi: TUSD_ABI, functionName: "approve", args: [TREASURY_ADDRESS, allowanceFor(q.tokenAmount)], chainId: CHAIN_ID, account: q.payer });
       const receipt = await client.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("approve reverted");
       // The public RPC can answer from before a block that is already mined.
       for (const until = Date.now() + ALLOWANCE_WAIT_MS; ; await sleep(2_000)) {
-        const allowed = await client.readContract({ address: USDC_ADDRESS, abi: USDC_ABI, functionName: "allowance", args: [q.payer, TREASURY_ADDRESS] }).catch(() => 0n);
+        const allowed = await client.readContract({ address: TUSD_ADDRESS, abi: TUSD_ABI, functionName: "allowance", args: [q.payer, TREASURY_ADDRESS] }).catch(() => 0n);
         if (allowed >= q.tokenAmount) { setApproved({ payer: q.payer, amount: allowed }); break; }
         if (Date.now() >= until) throw new Error("allowance not seen");
       }
@@ -143,7 +143,7 @@ export function Review({ scanned, onTestShop, onSent }: {
       if (secondsLeft(q.expiry, Date.now()) < REQUOTE_SECONDS) again();
     } catch (error) {
       if (isRejected(error)) setDeclined(true);
-      else setFailure("The approval did not go through. No USDC moved.");
+      else setFailure("The approval did not go through. No tUSD moved.");
       allowance.refetch();
     }
   });
@@ -226,8 +226,8 @@ export function Review({ scanned, onTestShop, onSent }: {
     if (left < MIN_PAY_SECONDS) problem = { title: "This price has run out", body: "Nothing was sent. Get a new price to continue.", action: <button className="btn ink" onClick={again}>Get a new price</button> };
     else if (wallet.failed || allowance.isError) problem = { title: "Could not read your wallet", body: "Nothing was sent.", action: <button className="btn ink" onClick={() => { wallet.refresh(); allowance.refetch(); }}>Check again</button> };
     else if (wallet.usdc === undefined || wallet.eth === undefined || allowance.data === undefined) waiting = "Checking your wallet";
-    else if (wallet.usdc < quote.tokenAmount) problem = { title: `You need ${usdc(quote.tokenAmount - wallet.usdc)} more test USDC`, body: "Nothing was sent.", action: topUp("", "Get test USDC") };
-    else if (wallet.eth < MIN_ETH) problem = { title: "You need a little test ETH", body: "The network fee is paid in ETH, not USDC. Nothing was sent.", action: topUp("#gas", "Get test ETH") };
+    else if (wallet.usdc < quote.tokenAmount) problem = { title: `You need ${usdc(quote.tokenAmount - wallet.usdc)} more test tUSD`, body: "Nothing was sent.", action: topUp("", "Get test tUSD") };
+    else if (wallet.eth < MIN_ETH) problem = { title: "You need a little test ETH", body: "The network fee is paid in ETH, not tUSD. Nothing was sent.", action: topUp("#gas", "Get test ETH") };
     else if (declined) problem = { title: "You declined in your wallet", body: "Nothing was sent. You can try again while the price holds.", action: <button className="btn ink" onClick={() => setDeclined(false)}>Try again</button> };
   }
   // A step in progress keeps its button, whatever the clock says meanwhile.
@@ -237,7 +237,7 @@ export function Review({ scanned, onTestShop, onSent }: {
 
     const who = {
     icon: "qr" as const, name: testShop ? "Test treasury" : "PromptPay recipient",
-    sub: originalPayload ? "The scanned recipient receives nothing" : testShop ? "Test USDC only" : scannedPromptPay,
+    sub: originalPayload ? "The scanned recipient receives nothing" : testShop ? "Test tUSD only" : scannedPromptPay,
   };
   const facts = decoded.ok && (
     <div className={styles.details}>
@@ -260,15 +260,15 @@ export function Review({ scanned, onTestShop, onSent }: {
   );
   const rows: Parameters<typeof Rows>[0]["rows"] = quote ? [
     ["network", "Network", "Optimism Sepolia (test)"],
-    ["rate", "Market rate", `1 USDC = ${showRate(quote.rate.thbPerUsdc)} THB`],
+    ["rate", "Market rate", `1 tUSD = ${showRate(quote.rate.thbPerUsdc)} THB`],
     ["fee", "Our fee", "0.4%, in the price"],
-    ["wallet", "Total", `${usdc(quote.tokenAmount)} USDC`],
+    ["wallet", "Total", `${usdc(quote.tokenAmount)} tUSD`],
   ] : estimate ? [
     ["network", "Network", "Optimism Sepolia (test)"],
-    ["rate", estimate.rate.source === "fallback" ? "Fallback rate" : "Market rate", `1 USDC = ${showRate(estimate.rate.thbPerUsdc)} THB`],
-    ["wallet", "Before fee", `${formatUnits(estimate.total - estimate.fee, 6)} USDC`],
-    ["fee", "Fee (0.4%)", `${formatUnits(estimate.fee, 6)} USDC`],
-    ["wallet", "Estimated total", `${formatUnits(estimate.total, 6)} USDC`],
+    ["rate", estimate.rate.source === "fallback" ? "Fallback rate" : "Market rate", `1 tUSD = ${showRate(estimate.rate.thbPerUsdc)} THB`],
+    ["wallet", "Before fee", `${formatUnits(estimate.total - estimate.fee, 6)} tUSD`],
+    ["fee", "Fee (0.4%)", `${formatUnits(estimate.fee, 6)} tUSD`],
+    ["wallet", "Estimated total", `${formatUnits(estimate.total, 6)} tUSD`],
   ] : [];
   if (quote && left >= MIN_PAY_SECONDS) rows.push(["clock", "Price held for", <span key="t" className="tick">{clock(left)}</span>]);
   if (address) rows.push(["wallet", "Paying from", shortAddress(address)]);
@@ -296,7 +296,7 @@ export function Review({ scanned, onTestShop, onSent }: {
           ) : (
             <>
               <PayTo {...who} amount={baht(satang)} below={<>
-                {(quote || estimate) && <p className="pay-usdc">{quote ? usdc(quote.tokenAmount) : `About ${usdc(estimate!.total)}`} USDC</p>}
+                {(quote || estimate) && <p className="pay-usdc">{quote ? usdc(quote.tokenAmount) : `About ${usdc(estimate!.total)}`} tUSD</p>}
                 {fixed === null && !busy && <button type="button" className="pay-link" onClick={() => { setTyped(""); setSatang(null); }}>Change the amount</button>}
               </>} />
               <Details>
@@ -306,19 +306,19 @@ export function Review({ scanned, onTestShop, onSent }: {
               <div className="pay-dock">
                 {address && !unavailable && (
                   <div className="tk-row">
-                    <TokenCoin id="USDC" />
-                    <span className="tk-words"><span>Pay with</span><b>USDC</b></span>
+                    <TokenCoin id="tUSD" />
+                    <span className="tk-words"><span>Pay with</span><b>tUSD</b></span>
                     <span className="tk-amount mono">{shortAddress(address)}</span>
                   </div>
                 )}
                 {unavailable && estimate && <>
                   {estimate.total > MAX_USDC_MICRO || current?.error === "OVER_CAP" ? <>
-                    <Note>Test payments are limited to 5 USDC. Choose a smaller amount.</Note>
+                    <Note>Test payments are limited to 5 tUSD. Choose a smaller amount.</Note>
                     {fixed !== null && <Link className="btn go wide" href="/test-qr">Make a smaller test QR</Link>}
                   </> : testShop ? (
                     <Note>The test treasury is unavailable. No payment was made.</Note>
                   ) : <>
-                    <p className="pay-line">The scanned recipient receives nothing. Test USDC goes to the test treasury.</p>
+                    <p className="pay-line">The scanned recipient receives nothing. Test tUSD goes to the test treasury.</p>
                     <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use test treasury · ฿{baht(satang)}</button>
                   </>}
                   <Link className="btn line wide" href="/scan">Scan another QR</Link>
@@ -329,11 +329,11 @@ export function Review({ scanned, onTestShop, onSent }: {
                 </div>
                 {!problem && !unavailable && (
                   <>
-                    {estimate && <p className="pay-line">Test USDC goes to the treasury. No baht is sent to the shop.</p>}
-                    {!busy && needsAllowance && <p className="pay-line">Two steps: first allow the USDC, then pay.</p>}
+                    {estimate && <p className="pay-line">Test tUSD goes to the treasury. No baht is sent to the shop.</p>}
+                    {!busy && needsAllowance && <p className="pay-line">Two steps: first allow the tUSD, then pay.</p>}
                     {quote && left >= MIN_PAY_SECONDS && left < 30 && <p className="pay-line pay-low" role="timer">Price runs out in {clock(left)}</p>}
                     {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
-                      : busy === "allow" || (!busy && needsAllowance) ? <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => allow(quote)}>{busy ? <>Allowing USDC <span className="spin" aria-hidden /></> : <>Allow {usdc(allowanceFor(quote.tokenAmount))} USDC <Icon name="go" /></>}</button>
+                      : busy === "allow" || (!busy && needsAllowance) ? <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => allow(quote)}>{busy ? <>Allowing tUSD <span className="spin" aria-hidden /></> : <>Allow {usdc(allowanceFor(quote.tokenAmount))} tUSD <Icon name="go" /></>}</button>
                       : <button className="btn go wide" disabled={!!busy} aria-busy={!!busy} onClick={() => pay(quote)}>{busy ? <>{asked ? "Confirm in your wallet" : "Checking the payment"} <span className="spin" aria-hidden /></> : <>Pay ฿{baht(satang)} <Icon name="go" /></>}</button>}
                     {busy === "allow" && <p className="pay-line" role="status">Approve in your wallet. This can take a minute. If your wallet app does not open, open it yourself.</p>}
                     {asked && busy === "pay" && <><p className="pay-line" role="status">If your wallet app does not open, open it yourself.</p><Link className="btn line" href={`/pay?order=${asked}`}>Already confirmed? Check the payment</Link></>}

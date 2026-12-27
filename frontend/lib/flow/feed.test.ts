@@ -260,7 +260,7 @@ test("the strip starts full, and the head, the balance and the wires say when", 
   assert.equal(w.balanceReads, reads + 1);
   assert.equal(w.feed.inContract, 700_000n);
   const wire = w.feed.wires.find((x) => x.name === "balanceOf(contract)")!;
-  assert.deepEqual([wire.detail, wire.ok], ["0.70 USDC", true]);
+  assert.deepEqual([wire.detail, wire.ok], ["0.70 tUSD", true]);
   assert.ok(wire.at > 0 && w.feed.wires.length <= 6);
 
   w.balanceDead = true;

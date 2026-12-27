@@ -119,13 +119,13 @@ function Summary({ payments }: { payments: readonly Payment[] }) {
   return (
     <section className="summary" aria-labelledby="spent">
       <h2 id="spent">Shop payments</h2>
-      <p className="summary-total"><b>฿{baht(satang)}</b><span>{usdc(micro)} USDC</span></p>
+      <p className="summary-total"><b>฿{baht(satang)}</b><span>{usdc(micro)} tUSD</span></p>
       <dl className="rows">
         <div><dt>Payments</dt><dd>{count}</dd></div>
         <div><dt>Average</dt><dd>{average === undefined ? "None" : `฿${baht(average)}`}</dd></div>
         {/* Exact: rounding a fee of under a cent up to one would overstate it. */}
-        {fees !== undefined && <div><dt>Fees</dt><dd>{formatUnits(fees, 6)} USDC</dd></div>}
-        <div><dt>Refunded</dt><dd>{refunded.count ? `${refunded.count}, ${usdc(refunded.usdc)} USDC` : "None"}</dd></div>
+        {fees !== undefined && <div><dt>Fees</dt><dd>{formatUnits(fees, 6)} tUSD</dd></div>}
+        <div><dt>Refunded</dt><dd>{refunded.count ? `${refunded.count}, ${usdc(refunded.usdc)} tUSD` : "None"}</dd></div>
       </dl>
       <p className="history-quiet">Test payments. No baht was sent.</p>
     </section>

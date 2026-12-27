@@ -30,13 +30,13 @@ export default function Bookings() {
               return (
                 <li key={id}><Link href={`/bookings/new?item=${id}`} data-item={id}>
                   <Icon name={item.icon} />
-                  <p><b>{item.name}</b><span>{item.line}</span><strong>{usdc(item.amount)} USDC {item.unit}</strong></p>
+                  <p><b>{item.name}</b><span>{item.line}</span><strong>{usdc(item.amount)} tUSD {item.unit}</strong></p>
                   <Icon name="go" />
                 </Link></li>
               );
             })}
           </ul>
-          <Note>Sample listings. You pay test USDC on Arbitrum Sepolia, a test network. It has no value.</Note>
+          <Note>Sample listings. You pay test tUSD on Arbitrum Sepolia, a test network. It has no value.</Note>
           {bookings.length > 0 && <>
             <h2 className="bk-sub">Your bookings</h2>
             <ul className="bk-mine">{bookings.map((b) => <Row key={b.id} stored={b} />)}</ul>

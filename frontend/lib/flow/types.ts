@@ -10,7 +10,7 @@ export type Move = {
   coin: "usdc" | "baht" | "eth" | "note";
   from: Place;
   to: Place;
-  /** What the coin says while it travels, for example "1.78 USDC". */
+  /** What the coin says while it travels, for example "1.78 tUSD". */
   label: string;
   /** The baht payout is always simulated, also in a real payment. */
   simulated?: boolean;
@@ -31,7 +31,7 @@ export type Step = {
   say: string;
   /** Played one after another. */
   moves: Move[];
-  /** USDC micro-units in the contract once the step is over. */
+  /** tUSD micro-units in the contract once the step is over. */
   held: bigint;
   marks: Partial<Record<Place, Mark>>;
   stamp?: string;
@@ -73,7 +73,7 @@ export type Feed = {
   head?: bigint;
   /** Date.now() when the newest block arrived. */
   headAt?: number;
-  /** USDC micro-units the real contract holds at this moment, for all its records together. */
+  /** tUSD micro-units the real contract holds at this moment, for all its records together. */
   inContract?: bigint;
   /** Newest last, at most 60. */
   blocks: Block[];

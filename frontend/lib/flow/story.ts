@@ -16,8 +16,8 @@ export type Court = { period: number; ruled: boolean; ruling: number; tied: bool
 /** Two decimals, without ever showing a real amount as nothing. */
 export function usdcText(micro: bigint): string {
   const cents = (micro + 5_000n) / 10_000n;
-  if (cents === 0n && micro > 0n) return "less than 0.01 USDC";
-  return `${(cents / 100n).toLocaleString("en-US")}.${(cents % 100n).toString().padStart(2, "0")} USDC`;
+  if (cents === 0n && micro > 0n) return "less than 0.01 tUSD";
+  return `${(cents / 100n).toLocaleString("en-US")}.${(cents % 100n).toString().padStart(2, "0")} tUSD`;
 }
 export const bahtText = (satang: bigint) => `${baht(satang, true)} baht`;
 

@@ -62,8 +62,8 @@ function Booking(x: Loaded) {
             : <div className="bk-head"><h1>Booking detail<Dot /></h1><Art src={lock} first sizes="(min-width: 56rem) 12rem, clamp(5.5rem, 28vw, 9rem)" /></div>}
           <p className={disputed ? "sr" : "bk-pill"} role="status"><span key={words}>{words}</span></p>
           <div>
-            <p className="bk-amount">{usdc(b.amount)} USDC</p>
-            <p className="bk-under">{item}, {when(b.serviceTime)}. {paid ? "No longer held." : b.status === STATUS.None ? "Test USDC, not held yet." : "Held by the contract."}</p>
+            <p className="bk-amount">{usdc(b.amount)} tUSD</p>
+            <p className="bk-under">{item}, {when(b.serviceTime)}. {paid ? "No longer held." : b.status === STATUS.None ? "Test tUSD, not held yet." : "Held by the contract."}</p>
           </div>
         </section>
         <section className="split-body">
@@ -109,7 +109,7 @@ function Bystander({ address }: { address?: Loaded["address"] }) {
   </>;
 }
 
-/** Stored here and not on chain: read the terms, allow the USDC, hold it. */
+/** Stored here and not on chain: read the terms, allow the tUSD, hold it. */
 function Unheld({ id, booking: b, item, now, refresh }: Loaded) {
   const stored = useStoredBookings().find((s) => s.id === id);
   if (!actions(b, "other", now).hold) {
@@ -142,7 +142,7 @@ function Hold({ stored, refresh }: { stored: StoredBooking; refresh: Loaded["ref
   const [unseen, setUnseen] = useState(false);
   const working = useRef(false);
   const { amount } = stored;
-  const price = `${usdc(amount)} USDC`;
+  const price = `${usdc(amount)} tUSD`;
   const allowed = (allowance.data !== undefined && allowance.data >= amount) || (!!approved && approved.payer === address && approved.amount >= amount);
 
   const allow = async () => {
@@ -168,12 +168,12 @@ function Hold({ stored, refresh }: { stored: StoredBooking; refresh: Loaded["ref
   const short = wallet.usdc !== undefined && wallet.usdc < amount;
   return (
     <Gate wallet={wallet}>
-      {short && !hold.busy ? <Stopped title={`You need ${usdc(amount - wallet.usdc!)} more test USDC`} action={<><Link className="btn ink" href="/top-up#bookings">Get test USDC</Link><button type="button" className="btn line" onClick={() => wallet.refresh()}>Check again</button></>}>Nothing was sent for this booking.</Stopped>
+      {short && !hold.busy ? <Stopped title={`You need ${usdc(amount - wallet.usdc!)} more test tUSD`} action={<><Link className="btn ink" href="/top-up#bookings">Get test tUSD</Link><button type="button" className="btn line" onClick={() => wallet.refresh()}>Check again</button></>}>Nothing was sent for this booking.</Stopped>
         : allowance.isError && !allowed ? <Stopped title="Could not read your wallet" action={<button type="button" className="btn ink" onClick={() => allowance.refetch()}>Check again</button>}>Check your connection.</Stopped>
         : seeing || (allowance.data === undefined && !allowed) ? <button type="button" className="btn go wide" disabled aria-busy>{seeing ? "Checking the approval" : "Checking your wallet"} <span className="spin" aria-hidden /></button>
         : !allowed ? <>
           <SendButton send={approve} onClick={allow}>Allow {price} <Icon name="go" /></SendButton>
-          {!approve.busy && <p className="bk-under">{unseen ? "The approval is not visible yet. Wait a moment, then tap again." : "Two steps: first allow the USDC, then hold it."}</p>}
+          {!approve.busy && <p className="bk-under">{unseen ? "The approval is not visible yet. Wait a moment, then tap again." : "Two steps: first allow the tUSD, then hold it."}</p>}
         </>
         : <>
           <SendButton send={hold} onClick={() => hold.run(offerCall(stored), { allowanceWaitMs: 10_000 })}>Hold {price} <Icon name="go" /></SendButton>
@@ -187,7 +187,7 @@ function Hold({ stored, refresh }: { stored: StoredBooking; refresh: Loaded["ref
 function Waiting({ id, booking: b, who, now, refresh, asked }: Loaded & { asked: Asked }) {
   const wallet = useWallet("booking");
   const send = useSend(String(b.status), refresh);
-  const price = `${usdc(b.amount)} USDC`;
+  const price = `${usdc(b.amount)} tUSD`;
   if (actions(b, who, now).cancel) return <>
     <Stopped title="The seller did not answer">You can take your money back now.</Stopped>
     <Gate wallet={wallet}><SendButton send={send} onClick={() => send.run(cancelCall(id))}>Cancel and get {price} back</SendButton></Gate>
@@ -204,7 +204,7 @@ function Offer({ id, booking: b, item, who, now, refresh }: Loaded) {
   const send = useSend(String(b.status), refresh);
   if (!actions(b, who, now).accept) return <Note icon="clock">The time to accept has passed. The payer can take the money back.</Note>;
   return <>
-    <Note icon="clock">You are offered {usdc(b.amount)} USDC for {item} on {when(b.serviceTime)}. Accept by {when(b.acceptDeadline)}.</Note>
+    <Note icon="clock">You are offered {usdc(b.amount)} tUSD for {item} on {when(b.serviceTime)}. Accept by {when(b.acceptDeadline)}.</Note>
     <Terms id={id} termsHash={b.termsHash} />
     <Gate wallet={wallet}><SendButton send={send} onClick={() => send.run(acceptCall(id))}>Accept this booking <Icon name="go" /></SendButton></Gate>
   </>;
@@ -223,7 +223,7 @@ function Accepted({ id, booking: b, who, now, refresh }: Loaded) {
     {can.release && <Gate wallet={wallet}><SendButton send={send} onClick={() => setAsking(true)}>Release payment <Icon name="go" /></SendButton></Gate>}
     {can.report && !send.busy && <Link className="btn ink wide" href={`/bookings/${id}/dispute`}>Report a problem</Link>}
     {b.seller.toLowerCase() === DEMO_SELLER.toLowerCase() && <SellerChecks id={id} />}
-    <WalletSheet open={asking && can.release} title={`Release ${usdc(b.amount)} USDC?`} confirm="Release payment" decline="Not now"
+    <WalletSheet open={asking && can.release} title={`Release ${usdc(b.amount)} tUSD?`} confirm="Release payment" decline="Not now"
       onConfirm={() => { setAsking(false); void send.run(releaseCall(id)); }} onDecline={() => setAsking(false)}>
       <p>This pays the seller and cannot be undone.{payer && !over && " You will not be able to report a problem afterwards."} Your wallet asks next.</p>
     </WalletSheet>
@@ -250,7 +250,7 @@ function Paid({ id, booking: b, who }: Loaded) {
   const paid = shares(b)!;
   const payer = who === "payer" || who === "both";
   const seller = who === "seller" || who === "both";
-  const got = (mine: boolean, name: string, amount: bigint) => `${mine ? "You" : `The ${name}`} received ${usdc(amount)} USDC.`;
+  const got = (mine: boolean, name: string, amount: bigint) => `${mine ? "You" : `The ${name}`} received ${usdc(amount)} tUSD.`;
   return (
     <div className="after">
       <p>{[paid.seller > 0n && got(seller, "seller", paid.seller), paid.payer > 0n && got(payer, "payer", paid.payer)].filter(Boolean).join(" ")}</p>

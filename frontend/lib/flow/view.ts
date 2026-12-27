@@ -16,7 +16,7 @@ const WALKS: Partial<Record<`${Spot}>${Spot}`, Leg[]>> = {
   "payout>seller": [{ arrow: "baht" }],
   "safe>seller": [{ arrow: "pay" }],
   "seller>safe": [{ arrow: "pay", reverse: true }],
-  // The fee and the complaint leave the other arrows as the USDC painted them.
+  // The fee and the complaint leave the other arrows as the tUSD painted them.
   "traveller>jurors": [{ arrow: "problem" }],
   "jurors>safe": [{ arrow: "answer" }],
 };

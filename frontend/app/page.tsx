@@ -31,7 +31,7 @@ export default function Landing() {
           <WalletHero>
             <Reveal className="hero-words">
               <h1><span className="rise"><span>One wallet.</span></span> <span className="rise"><span>Two ways</span></span> <span className="rise"><span>to travel<Dot /></span></span></h1>
-              <p>Scan a Thai QR or protect a booking, and pay in USDC.</p>
+              <p>Scan a Thai QR or protect a booking, and pay in tUSD.</p>
               <div className="hero-act">
                 <EnterApp className="btn go" />
                 <a className="btn line" href="#how">How it works</a>

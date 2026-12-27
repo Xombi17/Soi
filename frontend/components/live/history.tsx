@@ -172,7 +172,7 @@ export function Row({ entry: { kind, title, status, at, satang, usdc: micro, hre
       <Link href={href}>
         <i aria-hidden><Icon name={icon} /></i>
         <p><b>{title}</b><span>{status}</span>{partial && <span>Partly refunded</span>}{time && <span>{timeOfDay(at)}</span>}</p>
-        <p>{amount !== undefined ? <b>{amount}</b> : satang === undefined ? <b>{usdc(micro)} USDC</b> : <><b>฿{baht(satang)}</b><span>{usdc(micro)} USDC</span></>}</p>
+        <p>{amount !== undefined ? <b>{amount}</b> : satang === undefined ? <b>{usdc(micro)} tUSD</b> : <><b>฿{baht(satang)}</b><span>{usdc(micro)} tUSD</span></>}</p>
       </Link>
     </li>
   );

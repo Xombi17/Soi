@@ -25,7 +25,7 @@ export default function DemoBookings() {
               return (
                 <li key={id}><Link href={`/bookings/new?item=${id}`} data-item={id}>
                   <Icon name={item.icon} />
-                  <p><b>{item.name}</b><span>{item.line}</span><strong>{usdc(item.amount)} USDC {item.unit}</strong></p>
+                  <p><b>{item.name}</b><span>{item.line}</span><strong>{usdc(item.amount)} tUSD {item.unit}</strong></p>
                   <Icon name="go" />
                 </Link></li>
               );

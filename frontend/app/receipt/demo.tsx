@@ -43,14 +43,14 @@ export default function DemoReceipt() {
           <p className="stamp"><b>SIMULATED:</b> no money was sent</p>
           <dl className="slip-rows">
             <div><dt>To</dt><dd>Test café</dd></div>
-            <div><dt>Paid with</dt><dd>{payLabel(order.usdcMicro, order.paidWith ?? "USDC")}</dd></div>
+            <div><dt>Paid with</dt><dd>{payLabel(order.usdcMicro, order.paidWith ?? "tUSD")}</dd></div>
             <div><dt>Time</dt><dd>{when(order.paidAt)}</dd></div>
           </dl>
           <Details>
             <dl className="slip-rows">
               <div><dt>Status</dt><dd>No payout</dd></div>
-              <div><dt>In USDC</dt><dd>{usdc(order.usdcMicro)}</dd></div>
-              <div><dt>Rate</dt><dd>1 USDC = 32.40 THB</dd></div>
+              <div><dt>In tUSD</dt><dd>{usdc(order.usdcMicro)}</dd></div>
+              <div><dt>Rate</dt><dd>1 tUSD = 32.40 THB</dd></div>
               <div><dt>Network</dt><dd>Optimism</dd></div>
               <div><dt>Network fee</dt><dd>about ฿{baht(order.feeSatang)}</dd></div>
             </dl>

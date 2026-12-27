@@ -48,11 +48,11 @@ test("every simulation", () => {
     assert.equal(ids(story), "offered accepted disputed voting ruled");
     balances(story);
   }
-  assert.equal(simulateBook("happens").steps[0].say, "The traveller puts 4.50 USDC in the contract and asks the host for a scooter.");
-  assert.equal(simulateBook("happens").steps[2].say, "The rental went well, so the contract pays the host 4.50 USDC.");
+  assert.equal(simulateBook("happens").steps[0].say, "The traveller puts 4.50 tUSD in the contract and asks the host for a scooter.");
+  assert.equal(simulateBook("happens").steps[2].say, "The rental went well, so the contract pays the host 4.50 tUSD.");
   assert.equal(simulatePay("fails", price).steps[2].moves[0].stops, true);
   assert.equal(simulatePay("works", price).steps[2].moves[0].stops, undefined);
-  assert.deepEqual(simulateBook("split").steps.at(-1)!.moves.map((m) => m.label), ["2.25 USDC", "2.25 USDC"]);
+  assert.deepEqual(simulateBook("split").steps.at(-1)!.moves.map((m) => m.label), ["2.25 tUSD", "2.25 tUSD"]);
 });
 
 const order = (...logs: RawLog[]) => storyOfOrder(parseOrders(logs)[0], new Map([[10n, 111]]));
@@ -85,7 +85,7 @@ const s = (status: number, block: number) => bookingLog.status(1, status, block)
 test("real bookings", () => {
   const released = booking([s(1, 1), s(2, 2), s(3, 3)]);
   assert.equal(ids(released), "offered accepted released");
-  assert.equal(released.title, "1.00 USDC booking");
+  assert.equal(released.title, "1.00 tUSD booking");
   balances(released);
 
   const cancelled = booking([s(1, 1), s(6, 3)]);
@@ -112,6 +112,6 @@ test("real bookings", () => {
 });
 
 test("a small amount is never shown as nothing", () => {
-  assert.equal(usdcText(1n), "less than 0.01 USDC");
-  assert.equal(usdcText(5_000_000n), "5.00 USDC");
+  assert.equal(usdcText(1n), "less than 0.01 tUSD");
+  assert.equal(usdcText(5_000_000n), "5.00 tUSD");
 });

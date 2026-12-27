@@ -173,7 +173,7 @@ function Report({ id, booking: b, item, who, now, refresh }: Loaded) {
         <section className="split-body">
           <Rows rows={[
             ["file", "Booking", item],
-            ["wallet", "Held by the contract", `${usdc(b.amount)} USDC`],
+            ["wallet", "Held by the contract", `${usdc(b.amount)} tUSD`],
             ["network", "Network", "Arbitrum Sepolia (test)"],
             ["fee", "Court fee", price ?? "…"],
           ]} />

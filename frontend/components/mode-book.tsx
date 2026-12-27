@@ -86,7 +86,7 @@ export function ModeBook() {
 
       <div className="pass-line">
         <Picker legend="What to book" names={NAMES} at={at} onPick={pick} />
-        <p><Roll value={usdc(item.amount)} /> USDC{item.unit && ` ${item.unit}`}</p>
+        <p><Roll value={usdc(item.amount)} /> tUSD{item.unit && ` ${item.unit}`}</p>
       </div>
 
       <Steps legend="What happens to your money" names={STEPS} at={step} punched={(i) => i === 0 || i === step} onPick={setStep} />

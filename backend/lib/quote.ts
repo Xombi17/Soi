@@ -94,7 +94,7 @@ export async function createQuote(
   const rate = await getRate();
   const tokenAmount = usdcForSatang(satang, rate);
   if (tokenAmount > MAX_TOKEN_AMOUNT) {
-    throw new ApiException("OVER_CAP", "amount is above the 5 USDC limit");
+    throw new ApiException("OVER_CAP", "amount is above the 5 tUSD limit");
   }
 
   const orderId = toHex(randomBytes(32));

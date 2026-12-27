@@ -48,7 +48,7 @@ export default function DemoDetail() {
   const b = bookings.find((x) => x.id === id);
   if (!b) return <NotFound />;
 
-  const price = `${usdc(b.amount)} USDC`;
+  const price = `${usdc(b.amount)} tUSD`;
   const paid = shares(b);
   const missed = acceptMissed(b, now);
   const open = canReport(b, now);
@@ -106,7 +106,7 @@ export default function DemoDetail() {
           {paid && <div className="after">
             <p>{paid.payer === 0n ? `${price} went to the seller’s practice balance.`
               : paid.seller === 0n ? `${price} is back in your wallet.`
-              : `${usdc(paid.payer)} USDC is back in your wallet and the seller received ${usdc(paid.seller)} USDC.`}</p>
+              : `${usdc(paid.payer)} tUSD is back in your wallet and the seller received ${usdc(paid.seller)} tUSD.`}</p>
             {b.status === "ruled" && <Link className="btn line wide" href={`/bookings/${b.id}/ruling`}>See the ruling <Icon name="out" /></Link>}
             <Link className="btn go wide" href="/bookings" transitionTypes={["back"]}>Done</Link>
           </div>}

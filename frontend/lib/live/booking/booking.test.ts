@@ -98,7 +98,7 @@ test("terms are matched exactly and name the item", () => {
 
 test("terms must say what is about to be paid", () => {
   const asked = { id: id(10), item: "Cooking class", seller, amount: 5_000_000n };
-  const lines = ["Protected booking terms", "", `Booking id: ${id(10)}`, "Item: Cooking class", `Seller: 0x${"B".repeat(40)}`, "Amount: 5.000000 USDC", ""];
+  const lines = ["Protected booking terms", "", `Booking id: ${id(10)}`, "Item: Cooking class", `Seller: 0x${"B".repeat(40)}`, "Amount: 5.000000 tUSD", ""];
   const terms = lines.join("\n");
   assert.ok(termsSay(terms, asked));
   assert.ok(termsSay(terms.replace("5.000000", "0.000001"), { ...asked, amount: 1n }));
@@ -106,7 +106,7 @@ test("terms must say what is about to be paid", () => {
     assert.ok(!termsSay(terms, { ...asked, ...wrong }), String(Object.keys(wrong)));
   assert.ok(!termsSay(`${terms}Seller: ${payer}\n`, asked));
   assert.ok(!termsSay(`${terms}Seller: ${seller}\n`, asked));
-  assert.ok(!termsSay(terms.replace("Amount: 5.000000 USDC", "Amount: 5 USDC"), asked));
+  assert.ok(!termsSay(terms.replace("Amount: 5.000000 tUSD", "Amount: 5 tUSD"), asked));
 });
 
 test("a dispute is signed only when it is the one we would write", () => {

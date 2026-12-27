@@ -26,7 +26,7 @@ export default function DemoDispute() {
   if (!filed && !canReport(b, now)) return <Missing title="You cannot report this now" href={`/bookings/${b.id}`} link="Back to the booking">A problem can be reported after the seller accepts, and until 24 hours after the start time.</Missing>;
 
   const item = ITEMS[b.itemId];
-  const price = `${usdc(b.amount)} USDC`;
+  const price = `${usdc(b.amount)} tUSD`;
   const back = `/bookings/${b.id}`;
 
   const file = () => {
@@ -81,7 +81,7 @@ export default function DemoDispute() {
           <p className="bk-under">Your description stays in this session.</p>
           <div role="alert">
             {!wallet.connected ? null
-              : !wallet.hasGas ? <Stopped title="You need a little ETH" action={<Link className="btn ink" href="/top-up#gas">Get ETH</Link>}>The court fee is paid in ETH, not USDC. Nothing was sent.</Stopped>
+              : !wallet.hasGas ? <Stopped title="You need a little ETH" action={<Link className="btn ink" href="/top-up#gas">Get ETH</Link>}>The court fee is paid in ETH, not tUSD. Nothing was sent.</Stopped>
               : declined ? <Stopped title="You declined in your wallet" action={<button className="btn ink" onClick={() => setDeclined(false)}>Try again</button>}>Nothing was sent.</Stopped>
               : null}
           </div>

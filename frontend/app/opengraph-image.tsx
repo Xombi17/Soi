@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "@/lib/config";
 
-export const alt = `${APP_NAME}: scan a Thai QR or protect a booking with test USDC`;
+export const alt = `${APP_NAME}: scan a Thai QR or protect a booking with test tUSD`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -20,7 +20,7 @@ export default function Preview() {
           <span>One wallet,</span>
           <span style={{ color: "#2348ee" }}>two ways to travel.</span>
         </div>
-        <div style={{ display: "flex", fontSize: 36, color: "#5d5a51" }}>Scan a Thai QR or protect a booking with test USDC</div>
+        <div style={{ display: "flex", fontSize: 36, color: "#5d5a51" }}>Scan a Thai QR or protect a booking with test tUSD</div>
       </div>
     ),
     size,

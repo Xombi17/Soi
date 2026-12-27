@@ -46,7 +46,7 @@ export function termsSay(text: string, { id, item, seller, amount }: { id: Hex; 
     const said = found[0]?.slice(label.length + 2);
     return found.length === 1 && (anyCase ? said?.toLowerCase() === value.toLowerCase() : said === value);
   };
-  const usdc = `${amount / 1_000_000n}.${String(amount % 1_000_000n).padStart(6, "0")} USDC`;
+  const usdc = `${amount / 1_000_000n}.${String(amount % 1_000_000n).padStart(6, "0")} tUSD`;
   return only("Booking id", id, true) && only("Item", item) && only("Seller", seller, true) && only("Amount", usdc);
 }
 

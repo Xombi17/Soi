@@ -49,7 +49,7 @@ export function LiveWallet() {
           ) : (
             <>
               <div className="balance">
-                <p><b>{held === undefined ? "…" : format(held, "USDC")} USDC</b><span>{QUICK ? "For Quick Pay" : "For bookings"}. Test money, no value.</span></p>
+                <p><b>{held === undefined ? "…" : format(held, "tUSD")} tUSD</b><span>{QUICK ? "For Quick Pay" : "For bookings"}. Test money, no value.</span></p>
               </div>
               {(held === 0n || eth === 0n) && funds}
               {failed && <><Note icon="alert">Could not read your {QUICK ? "" : "booking "}balances.</Note><button className="btn line small" onClick={() => void refresh()}>Check again</button></>}
@@ -110,7 +110,7 @@ function BookingBalance() {
   useShownRefresh(refresh);
   return (
     <div className="balance">
-      <p><b>{held === undefined ? "…" : format(held, "USDC")} USDC</b><span>{eth === undefined ? "…" : format(eth, "ETH")} ETH for fees. For bookings, on Arbitrum Sepolia, {QUICK ? "another" : "a"} test network. No value.</span></p>
+      <p><b>{held === undefined ? "…" : format(held, "tUSD")} tUSD</b><span>{eth === undefined ? "…" : format(eth, "ETH")} ETH for fees. For bookings, on Arbitrum Sepolia, {QUICK ? "another" : "a"} test network. No value.</span></p>
     </div>
   );
 }

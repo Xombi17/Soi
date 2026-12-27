@@ -61,7 +61,7 @@ export function ModeMorph({ step, price, usdc }: { step: number; price: string; 
       <svg viewBox="0 0 100 100" onPointerOver={hop}>
         {places.map((transform, i) => <rect key={i} width="1.06" height="1.06" style={{ transform, transitionDelay: `${DELAY[i]}ms` }} />)}
       </svg>
-      <p className="morph-usdc" style={{ top: `${amount.under}%` }}><Roll value={usdc} /> USDC</p>
+      <p className="morph-usdc" style={{ top: `${amount.under}%` }}><Roll value={usdc} /> tUSD</p>
       <i className="finder-corners" />
       <i className="morph-sweep" />
     </div>

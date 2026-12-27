@@ -350,7 +350,7 @@ export async function exportActivityCsv(deps: ActivityDeps, uid: string): Promis
           item.status,
           "Quick Pay",
           amount,
-          "USDC",
+          "tUSD",
           item.status === "refunded" ? amount : "",
           item.payer,
           item.receipt?.ref ?? "",
