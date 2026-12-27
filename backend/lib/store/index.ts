@@ -55,12 +55,21 @@ function createStore(prefix: () => string): Store {
   return createRedisStore(client, prefix());
 }
 
+/**
+ * The tUSD treasury took over from the USDC one on 27 Dec 2026 and goes on with its records: older
+ * receipts, bridge requests and the DEMO- count. Order ids are random, so the two never clash.
+ */
+const SAME_RECORDS: Record<string, string> = {
+  "0x023cb527983155e6cc88e36063fdfeef32ced9e3": "0x2060b2bf9bb9b98edb35ec757ff936139fc715e0",
+};
+
 export function getStore(): Store {
   // Kept on globalThis because Next dev reloads modules.
   return (globals.ethcmStore ??= createStore(() => {
     const { chainId, contract } = getChain().treasury;
     // So mock data, another chain or a replaced contract never share order or payout keys.
-    return `${chainMode()}:${chainId}:${contract.toLowerCase()}:`;
+    const address = contract.toLowerCase();
+    return `${chainMode()}:${chainId}:${SAME_RECORDS[address] ?? address}:`;
   }));
 }
 
