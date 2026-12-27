@@ -9,7 +9,7 @@
 Scan a Thai PromptPay QR and pay from your own crypto wallet.<br/>
 If a prepaid service goes wrong, a Kleros court decides who gets the money.
 
-[**Open the app**](https://soi-eth.vercel.app) · [**Watch the money move**](https://soi-eth.vercel.app/live) · [**Kleros disputes**](https://soi-eth.vercel.app/demo) · [**Demo video**](https://youtu.be/baAMjOs7_Ls)
+[**Open the app**](https://soi-eth.vercel.app) · [**Android APK**](https://github.com/Xombi17/Soi/releases/download/android-v1.0-build2/Soi.apk) · [**Watch the money move**](https://soi-eth.vercel.app/live) · [**Kleros disputes**](https://soi-eth.vercel.app/demo) · [**Demo video**](https://youtu.be/baAMjOs7_Ls)
 
 *Built at ETHChiangMai 2026 · Tracks: **PayFi & RWA** and **Kleros: Build the AI Economy***
 
@@ -42,6 +42,7 @@ Every one of those shops could be paid another way: the PromptPay QR on the coun
 | [soi-eth.vercel.app/live](https://soi-eth.vercel.app/live) | Payments and disputes step by step, with real records replayed from both chains | Nothing |
 | [soi-eth.vercel.app/demo](https://soi-eth.vercel.app/demo) | The agent's dispute, the rulings and a traced payment | Nothing |
 | [soi-eth.vercel.app](https://soi-eth.vercel.app) | The app: scan, pay, bridge, activity | A free account and a wallet with test funds |
+| [Soi.apk](https://github.com/Xombi17/Soi/releases/download/android-v1.0-build2/Soi.apk) ([release notes](https://github.com/Xombi17/Soi/releases/tag/android-v1.0-build2)) | The same app, installed on an Android phone | Android 6 or later, Chrome, and allowing the install |
 | [mysoi-api.vercel.app/api/health](https://mysoi-api.vercel.app/api/health) | The live API: chain, contract and mode | Nothing |
 
 ### Demo video
