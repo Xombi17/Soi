@@ -8,16 +8,23 @@ const network = addresses.optimismSepolia;
 
 export const CHAIN_ID = 11155420;
 export const TREASURY_ADDRESS = network.contracts.PromptPayTreasury.address as Hex;
-export const USDC_ADDRESS = network.usdc as Hex;
+export const TUSD_ADDRESS = network.tusd as Hex;
+// Legacy name kept for code paths that still import it; Quick Pay settles in tUSD.
+export const USDC_ADDRESS = TUSD_ADDRESS;
+/** Quick Pay took USDC before this moment and takes tUSD since. */
+const TUSD_SINCE = Date.UTC(2026, 11, 27, 0, 30);
+export const tokenAt = (ms: number) => (ms < TUSD_SINCE ? "USDC" : "tUSD");
 export const DEPLOY_BLOCK = BigInt(network.contracts.PromptPayTreasury.deployBlock);
 
 /** Ethereum Sepolia, the source of the direct Wormhole bridge on /bridge. */
 export const ETH_SEPOLIA_CHAIN_ID = 11155111;
-export const ETH_SEPOLIA_USDC_ADDRESS = "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238" as Hex;
 export const ETH_SEPOLIA_RPC_URL = process.env.NEXT_PUBLIC_ETHEREUM_SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 
 export const txUrl = (hash: Hex) => `https://sepolia-optimism.etherscan.io/tx/${hash}`;
 export const ethSepoliaTxUrl = (hash: Hex) => `https://sepolia.etherscan.io/tx/${hash}`;
+
+/** The contract that took USDC. `/live` replays its payments. */
+export const USDC_TREASURY = { address: network.contracts.PromptPayTreasuryUsdc.address as Hex, usdc: network.usdc as Hex, deployBlock: BigInt(network.contracts.PromptPayTreasuryUsdc.deployBlock) };
 
 // The public RPC refuses a log query over more blocks.
 const LOG_RANGE = 10_000n;

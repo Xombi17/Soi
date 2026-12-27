@@ -134,7 +134,7 @@ test("split rulings show the refunded and seller halves", () => {
   assert.equal(split.state, "refunded");
   assert.equal(split.partial, true);
   assert.equal(split.refundUsdc, 1_500_000n);
-  assert.match(split.status, /1\.50 USDC refunded, 1\.50 USDC to seller/);
+  assert.match(split.status, /1\.50 tUSD refunded, 1\.50 tUSD to seller/);
   assert.ok(matches(split, "1.50 refunded"));
 
   const full = bookingEntry(stored, chain(STATUS.Ruled, 2), who, now);

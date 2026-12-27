@@ -2,6 +2,7 @@
 // Runs inside the main-branch CI/CD deploy job, using the existing VERCEL_TOKEN secret.
 // It prints environment variable *names* and actions only, never values.
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 const token = process.env.VERCEL_TOKEN;
 const teamId = process.env.VERCEL_TEAM_ID || process.env.VERCEL_ORG_ID;
@@ -106,6 +107,12 @@ console.log(`Vercel backend production env keys: ${[...new Set(envs.filter((e) =
 // Public configuration. AUTH_REQUIRED is deliberately explicit so the demo cannot fall back to off.
 await ensureFixed("AUTH_REQUIRED", "on");
 await ensureFixed("PUBLIC_API_URL", apiUrl.replace(/\/+$/, ""));
+
+// Quick Pay settles in tUSD: point the backend at the existing OP Sepolia tUSD treasury.
+const addresses = JSON.parse(readFileSync(new URL("../shared/contracts/addresses.json", import.meta.url), "utf8"));
+const opSepolia = addresses.optimismSepolia;
+await ensureFixed("TREASURY_ADDRESS", opSepolia.contracts.PromptPayTreasury.address);
+await ensureFixed("TREASURY_CHAIN_ID", String(opSepolia.chainId));
 
 // Secrets that no human needs to read: create once and never rotate automatically.
 await ensureGenerated("DATA_ENCRYPTION_KEY", () => randomBytes(32).toString("base64"));

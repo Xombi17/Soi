@@ -61,7 +61,8 @@ async function view(
   { orderId, thbSatang, tokenAmount, thbPerUsdc }: ReceiptOrder,
   verifiedTx?: Hex,
 ): Promise<OrderResponse> {
-  const { status } = await chain.treasury.getOrder(orderId);
+  let { status } = await chain.treasury.getOrder(orderId);
+  if (status === "none") status = (await chain.treasury.getPastOrder?.(orderId))?.status ?? "none";
   if (status === "none") return { status: "quoted" };
   if (status !== "settled") return { status };
 

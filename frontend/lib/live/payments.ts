@@ -9,7 +9,7 @@ export type Payment = {
   payer: Hex;
   satang: bigint;
   usdc: bigint;
-  /** THB per USDC, as the quote gave it. */
+  /** THB per tUSD, as the quote gave it. */
   rate: string;
   maskedId: string;
   scannedPromptPay?: string;

@@ -101,7 +101,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
   const { status, receipt, txHash, orderId } = payment;
   const done = status === "settled" && !!receipt;
   const stuck = stage === "stuck" && !isFinished(payment);
-  const price = `${usdc(payment.usdc)} USDC`;
+  const price = `${usdc(payment.usdc)} tUSD`;
   const now = useNow(stage === "settling" && !isFinished(payment));
   const slow = stage === "settling" && !isFinished(payment) && slowFrom !== undefined && now >= slowFrom;
   // Held here, so that a refund in progress carries over from slow to stuck.
@@ -124,7 +124,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
       <Simulated />
       <p className="mono">{receipt.ref}</p>
       <Details>
-        <p className="pay-quiet">{receipt.usdc} test USDC on Optimism Sepolia.</p>
+        <p className="pay-quiet">{receipt.usdc} test tUSD on Optimism Sepolia.</p>
         {payment.scannedPromptPay && <p className="pay-quiet">Scanned PromptPay {payment.scannedPromptPay}</p>}
         <ReferenceDetails rows={[
           ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
@@ -140,9 +140,9 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
     body = <>
       <h1>{title}<Dot /></h1>
       <p>{status === "refunded" ? `${price} is back in your wallet. The shop was never paid.`
-        : status === "expired" ? (txHash ? "The payment was rejected on the network, so no USDC moved." : "Nothing was taken from your wallet.")
+        : status === "expired" ? (txHash ? "The payment was rejected on the network, so no tUSD moved." : "Nothing was taken from your wallet.")
         : refund.status === CHAIN_STATUS.Settled ? "The payment is settled. Try again to get your receipt."
-        : refund.owed ? "The test payout is pending. The contract still holds your test USDC."
+        : refund.owed ? "The test payout is pending. The contract still holds your test tUSD."
         : "We could not finish checking this payment."}</p>
       {tx}
       <div className="pay-actions">
@@ -242,7 +242,7 @@ function useRefund(payment: Payment, on: boolean, mayExpire: boolean) {
     }
   };
 
-  const label = `Refund ${usdc(payment.usdc)} USDC`;
+  const label = `Refund ${usdc(payment.usdc)} tUSD`;
   const controls = (
     <>
       {refund?.kind === "wait" && <button className="btn paper wide" disabled>Refund in <b className="tick">{clock((refund.at - now) / 1000)}</b></button>}

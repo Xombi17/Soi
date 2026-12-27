@@ -13,15 +13,15 @@ export type Order = {
 };
 export type ReadResult = "ok" | "unsupported" | "not-listed" | "too-much";
 type Wallet = { connected: boolean; usdcMicro: bigint; hasGas: boolean };
-type Balances = Record<Exclude<TokenId, "USDC">, bigint>;
+type Balances = Record<Exclude<TokenId, "tUSD">, bigint>;
 
-/** `micro` is signed: negative when money left the wallet. `paid` names the amount when it was not paid in USDC. */
+/** `micro` is signed: negative when money left the wallet. `paid` names the amount when it was not paid in tUSD. */
 export type Activity = { id: number; icon: IconName; title: string; note: string; micro: bigint; satang?: bigint; paid?: string };
 
 type Store = {
   activity: Activity[]; log(entry: Omit<Activity, "id">): void;
   wallet: Wallet; order: Order | null;
-  /** Holdings other than USDC, which stays in `wallet.usdcMicro`. */
+  /** Holdings other than tUSD, which stays in `wallet.usdcMicro`. */
   balances: Balances; payWith: TokenId; setPayWith(id: TokenId): void;
   connect(): void; deposit(micro: bigint, gas: boolean): void; spend(usdcMicro: bigint, tokenId?: TokenId): void;
   read(payload: string): ReadResult; requote(): void; clearProblem(): void; markPaid(paidWith?: TokenId): void;
@@ -38,9 +38,9 @@ let orders = 0;
 const newRef = () => `DEMO-${String(++orders).padStart(4, "0")}`;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [wallet, setWallet] = useState<Wallet>({ connected: false, usdcMicro: TOKENS.USDC.balance, hasGas: true });
+  const [wallet, setWallet] = useState<Wallet>({ connected: false, usdcMicro: TOKENS.tUSD.balance, hasGas: true });
   const [balances, setBalances] = useState<Balances>({ USDT: TOKENS.USDT.balance, DAI: TOKENS.DAI.balance, ETH: TOKENS.ETH.balance });
-  const [payWith, setPayWith] = useState<TokenId>("USDC");
+  const [payWith, setPayWith] = useState<TokenId>("tUSD");
   const [order, setOrder] = useState<Order | null>(null);
 
   const [activity, setActivity] = useState<Activity[]>([]);
@@ -62,12 +62,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     wallet, order, activity, log, read, balances, payWith, setPayWith,
     connect: () => setWallet((w) => ({ ...w, connected: true })),
     deposit: (m, gas) => setWallet((w) => ({ ...w, usdcMicro: w.usdcMicro + m, hasGas: w.hasGas || gas })),
-    spend: (m, id = "USDC") => id === "USDC"
+    spend: (m, id = "tUSD") => id === "tUSD"
       ? setWallet((w) => ({ ...w, usdcMicro: w.usdcMicro - m }))
       : setBalances((b) => ({ ...b, [id]: b[id] - tokensFor(m, id) })),
     requote: () => setOrder((o) => o && { ...o, scenario: "ok", expiresAt: Date.now() + QUOTE_MS }),
     clearProblem: () => setOrder((o) => o && { ...o, scenario: "ok" }),
-    markPaid: (paidWith = "USDC") => setOrder((o) => o && { ...o, paidAt: Date.now(), paidWith }),
+    markPaid: (paidWith = "tUSD") => setOrder((o) => o && { ...o, paidAt: Date.now(), paidWith }),
   }), [wallet, order, activity, log, read, balances, payWith]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

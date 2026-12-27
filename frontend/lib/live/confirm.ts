@@ -3,7 +3,7 @@ import { CHAIN_STATUS } from "./settle.ts";
 
 export type Confirmed =
   | { kind: "mined"; hash: Hex }
-  /** The chain has no such order and never will: no USDC moved. */
+  /** The chain has no such order and never will: no tUSD moved. */
   | { kind: "nothing" }
   | { kind: "refunded" }
   | { kind: "gone" }

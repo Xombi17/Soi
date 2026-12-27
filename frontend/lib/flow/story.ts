@@ -69,9 +69,15 @@ const moneyBackStep = (usdc: bigint, afterPayout: boolean, by: string): Step => 
   call: contract("refund", by),
 });
 
+/** The app pays shops in tUSD; the payments and bookings replayed from the chain were in USDC. */
+const inTusd = (story: Story): Story => {
+  const words = (text: string) => text.replaceAll("USDC", "tUSD");
+  return { ...story, token: "tUSD", steps: story.steps.map((s) => ({ ...s, say: words(s.say), moves: s.moves.map((m) => ({ ...m, label: words(m.label) })) })) };
+};
+
 export function simulatePay(outcome: PayOutcome, { satang, usdc }: Price): Story {
   const fails = outcome === "fails";
-  return {
+  return inTusd({
     key: `sim-pay-${outcome}`, flow: "pay", kind: "simulation", title: `${bahtText(satang)} payment`, satang, usdc, open: false,
     steps: [
       quoteStep(satang, usdc, false),
@@ -79,7 +85,7 @@ export function simulatePay(outcome: PayOutcome, { satang, usdc }: Price): Story
       processingStep(satang, usdc, fails),
       fails ? moneyBackStep(usdc, true, "Traveller's wallet") : settledStep(usdc),
     ],
-  };
+  });
 }
 
 const offeredStep = (amount: bigint, what: string): Step => ({

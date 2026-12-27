@@ -3,10 +3,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom";
 import type { Hex } from "@ethcm/api";
 import { useBalance, useConnect, useConnection, useConnectors, useDisconnect, useReadContract, useSwitchChain, type Connector } from "wagmi";
+import { zeroAddress } from "viem";
 import { toast } from "@/components/toast";
 import { USDC_ABI } from "@/lib/live/abi";
 import { BOOKING_CHAIN_ID, BOOKING_USDC_ADDRESS } from "@/lib/live/booking/chain";
-import { CHAIN_ID, ETH_SEPOLIA_CHAIN_ID, ETH_SEPOLIA_USDC_ADDRESS, USDC_ADDRESS } from "@/lib/live/chain";
+import { CHAIN_ID, ETH_SEPOLIA_CHAIN_ID, TUSD_ADDRESS } from "@/lib/live/chain";
 import { isRejected } from "@/lib/live/errors";
 import { METAMASK_ID } from "@/lib/live/metamask";
 import { prepareMetaMask } from "@/lib/live/wagmi";
@@ -30,19 +31,19 @@ function useBooted(busy: boolean) {
 }
 
 const CHAINS = {
-  quickpay: { chainId: CHAIN_ID, usdc: USDC_ADDRESS },
-  booking: { chainId: BOOKING_CHAIN_ID, usdc: BOOKING_USDC_ADDRESS },
-  bridgeSource: { chainId: ETH_SEPOLIA_CHAIN_ID, usdc: ETH_SEPOLIA_USDC_ADDRESS },
+  quickpay: { chainId: CHAIN_ID, token: TUSD_ADDRESS as `0x${string}` | undefined },
+  booking: { chainId: BOOKING_CHAIN_ID, token: BOOKING_USDC_ADDRESS as `0x${string}` | undefined },
+  bridgeSource: { chainId: ETH_SEPOLIA_CHAIN_ID, token: undefined as `0x${string}` | undefined },
 } as const;
 
 export function useWallet(chain: keyof typeof CHAINS = "quickpay") {
-  const { chainId, usdc } = CHAINS[chain];
+  const { chainId, token } = CHAINS[chain];
   const connection = useConnection();
   const { status } = connection;
   const ready = useBooted(status === "connecting" || status === "reconnecting");
   const address: Hex | undefined = ready && status === "connected" ? connection.address : undefined;
   const rightChain = !!address && connection.chainId === chainId;
-  const tokens = useReadContract({ address: usdc, abi: USDC_ABI, functionName: "balanceOf", args: address && [address], chainId, query: { enabled: !!address } });
+  const tokens = useReadContract({ address: token ?? zeroAddress, abi: USDC_ABI, functionName: "balanceOf", args: address && [address], chainId, query: { enabled: !!address && !!token } });
   const gas = useBalance({ address, chainId, query: { enabled: !!address } });
   const { mutateAsync: change } = useSwitchChain();
   const { mutate: leave } = useDisconnect();
@@ -64,7 +65,7 @@ export function useWallet(chain: keyof typeof CHAINS = "quickpay") {
 
   return {
     ready, address, rightChain,
-    usdc: address ? tokens.data : undefined,
+    usdc: address && token ? tokens.data : undefined,
     eth: address ? gas.data?.value : undefined,
     /** A balance could not be read. */
     failed: !!address && (tokens.isError || gas.isError),
