@@ -1,0 +1,18 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "app.soi.wallet"
+    compileSdk 36
+    defaultConfig {
+        applicationId "app.soi.wallet"
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+    // Signed with this computer's debug key: enough to install by hand, not for Play.
+    // public/.well-known/assetlinks.json names that key, so a build elsewhere needs its own line there.
+    buildTypes { release { signingConfig signingConfigs.debug } }
+}
+
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.6.2" }

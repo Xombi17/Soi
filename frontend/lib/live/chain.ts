@@ -12,7 +12,7 @@ export const TUSD_ADDRESS = network.tusd as Hex;
 // Legacy name kept for code paths that still import it; Quick Pay settles in tUSD.
 export const USDC_ADDRESS = TUSD_ADDRESS;
 /** Quick Pay took USDC before this moment and takes tUSD since. */
-const TUSD_SINCE = Date.UTC(2026, 11, 27, 0, 30);
+const TUSD_SINCE = Date.UTC(2026, 11, 27, 0, 34);
 export const tokenAt = (ms: number) => (ms < TUSD_SINCE ? "USDC" : "tUSD");
 export const DEPLOY_BLOCK = BigInt(network.contracts.PromptPayTreasury.deployBlock);
 

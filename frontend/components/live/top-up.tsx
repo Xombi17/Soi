@@ -14,13 +14,14 @@ import "@/app/top-up/top-up.css";
 const QUICK = QUICKPAY === "live";
 const BOOKED = BOOKING === "live";
 
+const USDC_FAUCET = "https://faucet.circle.com";
 const ENOUGH_USDC = 1_000_000n;
 
 type Wallet = ReturnType<typeof useWallet>;
 
 const NETWORKS = {
   optimism: { id: "gas", name: "Optimism", use: "For paying shops", sepolia: "Optimism Sepolia", choose: "OP Sepolia", ethFaucet: "https://console.optimism.io/faucet", enoughEth: parseEther("0.0005") },
-  arbitrum: { id: "bookings", name: "Arbitrum", use: "For bookings", sepolia: "Arbitrum Sepolia", choose: "Arbitrum Sepolia", ethFaucet: "https://www.alchemy.com/faucets/arbitrum-sepolia", enoughEth: parseEther("0.002") },
+  arbitrum: { id: "bookings", name: "Arbitrum", use: "For Kleros disputes", sepolia: "Arbitrum Sepolia", choose: "Arbitrum Sepolia", ethFaucet: "https://www.alchemy.com/faucets/arbitrum-sepolia", enoughEth: parseEther("0.002") },
 } as const;
 
 export function LiveTopUp() {
@@ -71,11 +72,11 @@ export function LiveTopUp() {
 
 function Funds({ side, wallet: { address, usdc, eth, failed } }: { side: keyof typeof NETWORKS; wallet: Wallet }) {
   const n = NETWORKS[side];
-  const row = (label: string, amount: bigint | undefined, token: "tUSD" | "ETH", enough: bigint, href?: string, hint?: string) => {
+  const row = (label: string, amount: bigint | undefined, token: "tUSD" | "USDC" | "ETH", enough: bigint, href?: string, hint?: string) => {
     const external = href?.startsWith("http");
     return (
       <li>
-        <p><span>{label}</span><b>{!address ? "–" : amount === undefined ? "…" : format(amount, token)}</b></p>
+        <p><span>{label}</span><b>{!address ? "–" : amount === undefined ? "…" : format(amount, token === "ETH" ? "ETH" : "tUSD")}</b></p>
         <span className="funds-tick">{amount !== undefined && amount >= enough && <><Icon name="check" /><span className="sr">Enough</span></>}</span>
         {href ? <a href={href} {...(external && { target: "_blank", rel: "noreferrer" })} aria-label={`Get ${token} for ${n.sepolia}`}>Get <Icon name="out" /></a> : <span />}
         {hint && <small>{hint}</small>}
@@ -89,7 +90,9 @@ function Funds({ side, wallet: { address, usdc, eth, failed } }: { side: keyof t
         <div><h2 id={`${n.id}-name`}>{n.name}</h2><p>{n.use}</p></div>
       </header>
       <ul aria-live="polite">
-        {row("tUSD", usdc, "tUSD", ENOUGH_USDC, side === "optimism" && TUSD_BRIDGE ? "/bridge" : undefined, side === "optimism" && TUSD_BRIDGE ? "Bridge ETH on Sepolia to get tUSD" : "Provided for the demo")}
+        {side === "optimism"
+          ? row("tUSD", usdc, "tUSD", ENOUGH_USDC, TUSD_BRIDGE ? "/bridge" : undefined, TUSD_BRIDGE ? "Bridge ETH on Sepolia to get tUSD" : "Provided for the demo")
+          : row("USDC", usdc, "USDC", ENOUGH_USDC, USDC_FAUCET, `Choose ${n.choose}`)}
         {row("ETH for fees", eth, "ETH", n.enoughEth, n.ethFaucet)}
       </ul>
       {failed && <p className="funds-failed" role="alert">Could not read your balances. Try again.</p>}

@@ -17,7 +17,7 @@ function balances(story: Story) {
       if (m.coin !== "usdc") continue;
       const value = step.held > held ? step.held - held : held - step.held;
       assert.ok(m.to === "contract" || m.from === "contract", `${step.id} moves usdc past the contract`);
-      if (step.moves.filter((x) => x.coin === "usdc").length === 1) assert.equal(m.label, usdcText(value));
+      if (step.moves.filter((x) => x.coin === "usdc").length === 1) assert.equal(m.label, usdcText(value).replace("USDC", story.token ?? "USDC"));
     }
     const moved = step.moves.some((m) => m.coin === "usdc");
     if (!moved) assert.equal(step.held, step.id === "quote" ? 0n : held, `${step.id} changed held without a move`);
@@ -43,6 +43,7 @@ test("every simulation", () => {
     assert.equal(ids(story), order);
     balances(story);
   }
+  assert.ok(!JSON.stringify(simulatePay("works", price), (_, v) => (typeof v === "bigint" ? String(v) : v)).includes("USDC"), "shops are paid in tUSD");
   for (const outcome of ["seller", "payer", "split"] as const) {
     const story = simulateBook(outcome);
     assert.equal(ids(story), "offered accepted disputed voting ruled");

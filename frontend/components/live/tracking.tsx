@@ -124,7 +124,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
       <Simulated />
       <p className="mono">{receipt.ref}</p>
       <Details>
-        <p className="pay-quiet">{receipt.usdc} test tUSD on Optimism Sepolia.</p>
+        <p className="pay-quiet">{receipt.usdc} tUSD on Optimism Sepolia.</p>
         {payment.scannedPromptPay && <p className="pay-quiet">Scanned PromptPay {payment.scannedPromptPay}</p>}
         <ReferenceDetails rows={[
           ["Payment transaction ID", receipt.txHash, txUrl(receipt.txHash)],
@@ -142,7 +142,7 @@ function Progress({ payment, stage, slowFrom, retry, tryAgain }: ProgressProps) 
       <p>{status === "refunded" ? `${price} is back in your wallet. The shop was never paid.`
         : status === "expired" ? (txHash ? "The payment was rejected on the network, so no tUSD moved." : "Nothing was taken from your wallet.")
         : refund.status === CHAIN_STATUS.Settled ? "The payment is settled. Try again to get your receipt."
-        : refund.owed ? "The test payout is pending. The contract still holds your test tUSD."
+        : refund.owed ? "The test payout is pending. The contract still holds your tUSD."
         : "We could not finish checking this payment."}</p>
       {tx}
       <div className="pay-actions">

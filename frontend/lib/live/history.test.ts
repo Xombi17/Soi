@@ -1,3 +1,4 @@
+import { tokenAt } from "./chain.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { StoredBooking } from "./booking/store.ts";
@@ -134,7 +135,7 @@ test("split rulings show the refunded and seller halves", () => {
   assert.equal(split.state, "refunded");
   assert.equal(split.partial, true);
   assert.equal(split.refundUsdc, 1_500_000n);
-  assert.match(split.status, /1\.50 tUSD refunded, 1\.50 tUSD to seller/);
+  assert.match(split.status, /1\.50 USDC refunded, 1\.50 USDC to seller/);
   assert.ok(matches(split, "1.50 refunded"));
 
   const full = bookingEntry(stored, chain(STATUS.Ruled, 2), who, now);
@@ -172,4 +173,9 @@ test("server-backed rows convert to the same entries as local rows", () => {
     status: "paid", tusdOut: "1577000", payoutTxHash: hex(6),
   });
   assert.equal(bridgeEntry(bridge).amount, "0.001 ETH → 1.58 tUSD");
+});
+
+test("a payment keeps the token it was made in", () => {
+  assert.equal(tokenAt(Date.UTC(2026, 11, 26, 15, 38)), "USDC");
+  assert.equal(tokenAt(Date.UTC(2026, 11, 27, 1)), "tUSD");
 });

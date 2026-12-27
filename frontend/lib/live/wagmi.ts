@@ -22,7 +22,7 @@ export const wagmiConfig = createConfig({
           projectId,
           metadata: {
             name: APP_NAME,
-            description: "Scan a Thai QR with test tUSD. No money is sent to shops.",
+            description: "Scan a Thai QR with tUSD. No money is sent to shops.",
             url: window.location.origin,
             icons: [],
           },

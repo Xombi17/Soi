@@ -226,7 +226,7 @@ export function Review({ scanned, onTestShop, onSent }: {
     if (left < MIN_PAY_SECONDS) problem = { title: "This price has run out", body: "Nothing was sent. Get a new price to continue.", action: <button className="btn ink" onClick={again}>Get a new price</button> };
     else if (wallet.failed || allowance.isError) problem = { title: "Could not read your wallet", body: "Nothing was sent.", action: <button className="btn ink" onClick={() => { wallet.refresh(); allowance.refetch(); }}>Check again</button> };
     else if (wallet.usdc === undefined || wallet.eth === undefined || allowance.data === undefined) waiting = "Checking your wallet";
-    else if (wallet.usdc < quote.tokenAmount) problem = { title: `You need ${usdc(quote.tokenAmount - wallet.usdc)} more test tUSD`, body: "Nothing was sent.", action: topUp("", "Get test tUSD") };
+    else if (wallet.usdc < quote.tokenAmount) problem = { title: `You need ${usdc(quote.tokenAmount - wallet.usdc)} more tUSD`, body: "Nothing was sent.", action: topUp("", "Get tUSD") };
     else if (wallet.eth < MIN_ETH) problem = { title: "You need a little test ETH", body: "The network fee is paid in ETH, not tUSD. Nothing was sent.", action: topUp("#gas", "Get test ETH") };
     else if (declined) problem = { title: "You declined in your wallet", body: "Nothing was sent. You can try again while the price holds.", action: <button className="btn ink" onClick={() => setDeclined(false)}>Try again</button> };
   }
@@ -237,7 +237,7 @@ export function Review({ scanned, onTestShop, onSent }: {
 
     const who = {
     icon: "qr" as const, name: testShop ? "Test treasury" : "PromptPay recipient",
-    sub: originalPayload ? "The scanned recipient receives nothing" : testShop ? "Test tUSD only" : scannedPromptPay,
+    sub: originalPayload ? "The scanned recipient receives nothing" : testShop ? "tUSD only" : scannedPromptPay,
   };
   const facts = decoded.ok && (
     <div className={styles.details}>
@@ -318,7 +318,7 @@ export function Review({ scanned, onTestShop, onSent }: {
                   </> : testShop ? (
                     <Note>The test treasury is unavailable. No payment was made.</Note>
                   ) : <>
-                    <p className="pay-line">The scanned recipient receives nothing. Test tUSD goes to the test treasury.</p>
+                    <p className="pay-line">The scanned recipient receives nothing. tUSD goes to the test treasury.</p>
                     <button type="button" className="btn go wide" onClick={() => onTestShop(satang)}>Use test treasury · ฿{baht(satang)}</button>
                   </>}
                   <Link className="btn line wide" href="/scan">Scan another QR</Link>
@@ -329,7 +329,7 @@ export function Review({ scanned, onTestShop, onSent }: {
                 </div>
                 {!problem && !unavailable && (
                   <>
-                    {estimate && <p className="pay-line">Test tUSD goes to the treasury. No baht is sent to the shop.</p>}
+                    {estimate && <p className="pay-line">tUSD goes to the treasury. No baht is sent to the shop.</p>}
                     {!busy && needsAllowance && <p className="pay-line">Two steps: first allow the tUSD, then pay.</p>}
                     {quote && left >= MIN_PAY_SECONDS && left < 30 && <p className="pay-line pay-low" role="timer">Price runs out in {clock(left)}</p>}
                     {waiting || !quote ? <button className="btn go wide" disabled aria-busy>{waiting ?? "Getting the price"} <span className="spin" aria-hidden /></button>
